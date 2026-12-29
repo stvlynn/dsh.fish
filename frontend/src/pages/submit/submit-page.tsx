@@ -230,7 +230,7 @@ function Frame({ children }: { children: React.ReactNode }) {
   const t = useT()
   return (
     <div className="mx-auto max-w-lg px-6 py-14">
-      <h1 className="text-2xl font-semibold tracking-tight">{t('submit.title')}</h1>
+      <h1 className="font-display text-4xl tracking-tight [overflow-wrap:anywhere]">{t('submit.title')}</h1>
       {children}
     </div>
   )

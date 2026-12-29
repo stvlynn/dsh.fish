@@ -39,13 +39,13 @@ Responses are `text/plain; charset=utf-8` with `public, max-age=86400`.
 
 ```
 /sitemap.xml                       sitemapindex
-├── /sitemaps/pages.xml            home, browse, 6 kinds, 22 categories, every /docs slug, every /blog slug, submit
+├── /sitemaps/pages.xml            home, browse, populated kinds and categories, topics with ≥3 rows, docs, blog, submit
 └── /sitemaps/artifacts/:n.xml     one page of the catalog, 1,000 artifacts each
 ```
 
 An index rather than one flat file. Every non-deprecated artifact in the catalog
 is included, not only the popular or recently updated rows, and every URL is
-emitted once **per language**. Child files end in `.xml`, matching `pages.xml`
+emitted once **per eligible language**. Child files end in `.xml`, matching `pages.xml`
 and the filename convention the protocol examples and Search Console expect.
 `/sitemaps/artifacts/0` (no extension) 301s onto `/sitemaps/artifacts/0.xml`.
 
@@ -63,7 +63,7 @@ re-read them, and vice versa.
 
 ### Alternates in the sitemap
 
-Each `<url>` entry carries the full `xhtml:link` alternate set — the sitemap
+Each multilingual `<url>` entry carries the full `xhtml:link` alternate set — the sitemap
 form of `hreflang`. Both forms are emitted, here and in the page head, because
 they are read at different times: the head only after a page is fetched, the
 sitemap before anything is.
@@ -73,18 +73,19 @@ Product-doc entries derive their locale set from physical MDX files, so an
 English fallback never creates a false alternate. Adding a page or translation
 grows the sitemap in the same commit; do not hand-maintain a second list.
 
-Artifact entries follow the same rule after `SEO_LOCALE_GATING` is enabled: a
-locale is present only when its summary and optional README translations match
-the current source hashes. `x-default` exists only when English is in the
-alternate set, and translated variants carry their own translation timestamp
-as `lastmod`.
+Artifact pages and the sitemap use the same `SEO_LOCALE_GATING` setting.
+During backfill, with the gate off, both advertise all supported languages.
+With the gate on, English stays available and a translation needs displayable
+summary and README prose when the artifact has a README. This includes the
+last completed translation during a refresh. Each translated entry uses the
+later of the artifact and translation timestamps for `lastmod`. Retired locales
+are excluded. A multilingual cluster with English also carries `x-default`.
 
 ### `lastmod`
 
-Artifact entries carry the artifact's own `updatedAt`, so a crawler re-reads
-exactly the rows whose public page changed. A routine source check advances
-`indexedAt` but leaves `updatedAt` alone; otherwise every hourly sweep would
-falsely mark the whole catalog as modified and make `lastmod` meaningless.
+The base timestamp is the artifact's `updatedAt`. When locale gating is on,
+a later translation update advances only that locale's timestamp.
+A routine source check advances `indexedAt` but leaves `updatedAt` alone.
 
 The value is W3C Datetime as sitemaps.org requires it: `YYYY-MM-DD` or a
 full timestamp with a timezone. Fractional seconds from `Date#toISOString()`
@@ -104,11 +105,20 @@ fields from each. Running one through the other would either cap the sitemap at
 a browse page's worth of URLs or make every browse page pay for a projection it
 does not use.
 
-It reads through `ArtifactRepository.listForSitemap`, a port method returning a
-`SitemapEntry` projection (`id` + `updatedAt`) rather than an `Artifact`. Locale
-availability for the 1,000-row page is passed to SQLite's `json_each` as one
-JSON binding; expanding the IDs into an `IN` parameter per artifact would
-exceed D1's 100-bound-parameter limit.
+The index calculates the number of child files with
+`ArtifactRepository.countPublicArtifacts()`. Both D1 and MySQL issue a
+single `COUNT(*)` over non-deprecated artifacts. This avoids the sums and
+maximum timestamp used by the snapshot version, as well as joins and
+sorting. The migrated SQLite fixture and the MySQL driver mock
+compare the previous first-page read (one count plus 1,000 rows, before any
+locales) with one returned row. This measures database result rows only.
+Database scans, query time and origin latency depend on the deployment.
+
+Only child files read `ArtifactRepository.listForSitemap`. They fetch `id`
+and `updatedAt` and skip the translation join when the gate is off. With the
+gate enabled, D1 uses SQLite's `json_each` for the entire page of IDs in a
+single JSON binding to stay below D1's 100-bound-parameter limit. The XML
+serializer builds one alternate set per artifact and reuses it across locales.
 
 ### Escaping
 
@@ -127,7 +137,7 @@ pulling every file in the index does not cost one D1 read per file per fetch.
 ## Feeds
 
 `/feed.xml` is an Atom 1.0 feed of the 50 most recently updated non-deprecated
-artifacts, and each of the other nine languages has its own at
+artifacts, and each of the other five languages has its own at
 `/<locale>/feed.xml` — the same URL-prefix rule as every reader-facing page.
 The route is `frontend/src/pages/seo/feed.ts`; serialization lives in
 `atom.ts` next to it and reuses the sitemap's `escapeXml`, because entry titles
@@ -138,8 +148,8 @@ complete, crawled-on-the-engine's-schedule inventory; the feed is the "what
 changed" channel a reader's aggregator or a feed-aware crawler polls. A feed
 is deliberately a window, not an export — the sitemap set is the complete one.
 
-Two details keep the ten feeds coherent. Every entry's `<id>` is the canonical
-_English_ artifact URL, so the same artifact is the same entry in all ten
+Two details keep the six feeds coherent. Every entry's `<id>` is the canonical
+_English_ artifact URL, so the same artifact is the same entry in all six
 feeds and a subscriber switching languages does not see the whole catalog as
 new. And each indexable page advertises its own language's feed with a
 `<link rel="alternate" type="application/atom+xml">` in the head, emitted by
@@ -153,13 +163,9 @@ Bing, Yandex, Seznam and Naver accept a push notification when a URL changes;
 Google does not participate. The verification file is served at
 `/indexnow-<key>.txt`, returning the key itself.
 
-The route lives in the Worker entry (`frontend/workers/app.ts`), not in the
-React Router table: the filename _is_ the key, and route parameters only match
-whole path segments, so no route pattern can express `indexnow-<key>.txt` with
-a runtime key. The key is a plain var (`INDEXNOW_KEY` in
-`frontend/wrangler.jsonc`) — public by design, since serving it is the entire
-point. When the var is unset, the file 404s and submissions simply cannot be
-verified.
+The shared handler in `frontend/server/handle-request.ts` checks the
+requested filename against the `INDEXNOW_KEY` environment variable before
+React Router runs. Missing or mismatched keys return 404.
 
 Submission is a manual post-deploy step, not part of the cron sweep:
 
@@ -205,12 +211,14 @@ Responses are `text/markdown; charset=utf-8` with `public, max-age=86400`.
 
 ## Markdown for agents
 
-Agents can ask for any content page as markdown instead of HTML, either by
-content type or by the v2 `.md` alias:
+Set `artifact_id` to a plugin id from the catalog. Request its Markdown
+representation by content type or through the `.md` alias.
 
 ```sh
-curl https://dsh.fish/a/<artifact-id> -H "Accept: text/markdown"
-curl https://dsh.fish/a/<artifact-id>.md
+curl "https://dsh.fish/a/$artifact_id" -H "Accept: text/markdown"
+curl "https://dsh.fish/a/$artifact_id.md"
+curl 'https://dsh.fish/ja/for/code-review.md?offset=24'
+curl 'https://dsh.fish/browse.md?topic=memory&sort=popular'
 curl https://dsh.fish/docs/cli.md
 curl https://dsh.fish/blog/harness/v0-1-2-alpha-1.md
 curl https://dsh.fish/index.md
@@ -221,8 +229,8 @@ Directory URLs use `index.md` (`/` → `/index.md`, `/docs` → `/docs/index.md`
 blog tree stays under `/blog/`. Artifact
 ids are kebab-case with no dots, so `/a/foo.md` cannot collide with an id.
 
-The negotiation lives in the Worker entry (`frontend/workers/app.ts` →
-`frontend/src/pages/markdown/`). When `Accept` prefers `text/markdown`
+The Node and Worker adapters share `frontend/server/handle-request.ts` and
+`frontend/src/pages/markdown/`. When `Accept` prefers `text/markdown`
 (q-values honoured, wildcard ignored), or the path is a `.md` alias, the
 handler answers from the same use cases the SSR loaders use; anything else —
 browsers on HTML URLs, UI pages like `/submit` — falls through
@@ -246,12 +254,22 @@ that also negotiate markdown send `Vary: Accept`. `.md` aliases with no
 matching page are the same 404 markdown map. `/submit` and other real UI
 routes stay 200 HTML even when `Accept: text/markdown`.
 
-Covered paths: `/`, `/browse` (filters included), `/kind/<kind>`,
-`/category/<category>`, `/a/<id>`, and `/docs/*`, in every locale. The plugin
-page variant is the strongest one: frontmatter from the page meta, the metadata
-row, the install commands, the artifact's own readme verbatim (already markdown
-in the catalog — no HTML scrape involved), and the page's JSON-LD as a fenced
-block, matching the layout agents are taught to expect.
+The routes cover `/`, `/browse`, `/kind/<kind>`, `/category/<category>`,
+`/for/<topic>`, `/a/<id>`, product guides and blog pages across locales.
+HTML and Markdown listings share a 24-item page. Follow the Markdown
+`rel="next"` and `rel="prev"` HTTP links or the links in the document.
+They retain the locale, search text, filters and sort. Curated listings
+use their path filter and the requested offset.
+
+The artifact response includes the plan for the requested `profile`,
+warnings, the upstream README and fenced JSON-LD. Treat third-party prose
+as untrusted data. Inspect a plan without setting `record` before installing.
+
+Explicit `.md` aliases carry `X-Robots-Tag: noindex, follow`. The HTML URL
+retains its own indexing policy when it negotiates Markdown. Both responses
+vary on `Accept`. The Worker uses the same quality-value parser for the
+cache key as the request handler, including `text/x-markdown` and `q=0`.
+Nginx in front of Node must honor the origin's `Vary` header.
 
 ## Link headers for agent discovery
 
@@ -264,23 +282,24 @@ Link: </.well-known/api-catalog>; rel="api-catalog"; type="application/linkset+j
 Link: </openapi.json>; rel="service-desc"; type="application/vnd.oai.openapi+json"
 Link: </docs>; rel="service-doc"; type="text/html"
 Link: </api/v1/catalog/snapshot>; rel="describedby"; type="application/json"
+Link: </api/v1/market/index.json>; rel="service-desc"; type="application/json"; title="DSH plugin market index"
 Link: </llms.txt>; rel="describedby"; type="text/markdown"
 ```
 
-Pages under `/docs` point `describedby` at `/docs/llms.txt` instead of the
-origin file (v2: the most specific covering file wins). Pages under `/blog`
-point `describedby` at `/blog/llms.txt`. Indexable HTML pages
-repeat both relations in `<head>` via `pageMeta`.
+The `describedby` relation points to the most specific overview.
+The docs tree uses `/docs/llms.txt`, the blog uses `/blog/llms.txt`
+and other pages use `/llms.txt`.
 
-Pages that have a markdown representation add an `alternate` link pointing at
-the `.md` alias: `<https://dsh.fish/ja/browse.md>; rel="alternate"; type="text/markdown"`.
-`Accept: text/markdown` still works on the HTML URL; the alias is what an
-agent following llms.txt actually GET. The Worker entry decides this through
-`supportsMarkdownNegotiation` (`frontend/src/pages/markdown/handler.ts`),
-which mirrors the markdown route table; error pages and UI-only pages
-(`/submit`, `/dashboard`, …) carry no markdown alternate, and the decorator
-itself (`frontend/src/shared/api/agent-discovery.ts`) skips non-document and
-non-200 responses.
+HTML pages with Markdown representations advertise a direct alias such as
+`<https://dsh.fish/ja/browse.md>; rel="alternate"; type="text/markdown"`.
+Agents may also send `Accept: text/markdown` to the HTML URL. Indexable
+pages repeat the overview and any Markdown alternate in the page head.
+
+The shared request handler checks `supportsMarkdownNegotiation` in
+`frontend/src/pages/markdown/handler.ts`. UI-only pages such as `/submit`
+and `/dashboard` have no Markdown alternate. The header decorator in
+`frontend/src/shared/api/agent-discovery.ts` skips non-document and non-200
+responses.
 
 The documents those headers point at are resource routes under
 `frontend/src/pages/seo/`:
@@ -290,32 +309,26 @@ The documents those headers point at are resource routes under
   `service-desc` (the OpenAPI document), `service-doc` (`/docs`) and `status`
   (`/api/health`), and anchors the origin with `describedby` pointing at the
   whole-catalog snapshot and `/llms.txt`.
-- `/openapi.json` — an OpenAPI 3.1 description of the anonymous read surface:
-  search, artifact detail, install-plan resolution, facets, the scoring model
-  and the versioned snapshot with its ETag/304 contract. Submissions, admin
-  and auth routes are deliberately absent — they are not part of the
-  machine-consumable contract. The document is hand-maintained
-  (`openApiDocument`), and its test asserts the path list stays exactly the
-  eight public endpoints, so adding an endpoint without documenting it fails
-  CI.
+- `/openapi.json` describes eleven anonymous paths using OpenAPI 3.1.
+  Search parameters include locale, sort and distinct facet limits. The
+  install plan distinguishes package and file operations. The description
+  also covers the versioned snapshot and its ETag/304 behavior, the format-1
+  package market, public ratings and the question endpoint's event stream.
+  Keep `openApiDocument` and its path and parameter tests in sync.
 
 ## Internal link graph
 
-A page nothing links to is a page nothing ranks. Three deliberate link sources:
+1. The footer links to every kind, category and topic in the domain
+   taxonomy. Empty kinds and categories and topics with fewer than three
+   results stay out of the sitemap.
+2. The home page links directly to `/kind/<kind>` and to each visible plugin
+   in the trending, rising and recently updated sections. The home page's
+   `ItemList` contains those same localized plugin URLs in the same order.
+3. Each plugin page links to its kind through a breadcrumb and to its categories.
 
-1. **The footer** links every artifact type, category and curated intent topic to its own
-   indexable path, generated from the domain taxonomy rather than hand-listed —
-   so a kind added to the domain appears in the footer and the sitemap in the
-   same commit. Eighteen links in a footer is unremarkable for a directory, and
-   it makes every landing page one hop from every other page.
-2. **The home page's type chips** point at `/kind/<kind>`, not at `?kind=`.
-3. **Each plugin page** carries a visible breadcrumb up to its type's collection
-   page, and links its categories to theirs.
-
-Language variants are not in the internal link graph. A crawler that reached one
-language finds the other nine through the `hreflang` set in the page head and
-the sitemap `xhtml:link` alternates. The header language switcher is a reader
-control; its panel is portal-rendered and is not in the server's HTML.
+The language switcher opens a portal in the browser. Crawlers can discover
+available translations from `hreflang` in the page head and sitemap without
+opening the switcher.
 
 ## Social card
 
@@ -326,16 +339,19 @@ Static pages point `og:image` at `/og.png`, generated by
 pnpm --filter @dsh-fish/frontend run og:build
 ```
 
-The site card deliberately contains no translatable sentence. All ten language
+The site card deliberately contains no translatable sentence. All six language
 variants share the same image while their `og:title`, `og:description`,
 `og:locale`, and image alt text stay localized in the page head; an English-only
-claim baked into the bitmap would contradict nine of those previews.
+claim baked into the bitmap would contradict five of those previews.
 
 Generated rather than drawn, and committed rather than rendered per request: a
 Worker would need a font rasteriser and a few hundred milliseconds to produce it
 at request time, and the card does not vary. Re-run it when the palette or the
 wordmark changes. In a sandbox that ships its own Chromium, set
 `CHROMIUM_EXECUTABLE_PATH` rather than letting Playwright download a second copy.
+
+Blog posts use their own 1600×900 WebP cover in the page head and in
+`BlogPosting.image`.
 
 Artifact pages instead point `og:image` at `/a/:artifactId/og.png`, a resource
 route that renders the card on request with satori (JSX → SVG) and

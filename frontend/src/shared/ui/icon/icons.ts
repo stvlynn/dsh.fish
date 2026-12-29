@@ -17,92 +17,91 @@
  */
 export { GithubIcon, DiscordIcon } from './brand-icons'
 
-export {
-  // Navigation and destinations.
-  NewspaperIcon as BlogIcon,
-  CompassIcon as BrowseIcon,
-  BookOpenTextIcon as DocsIcon,
-  UploadSimpleIcon as SubmitIcon,
-  SquaresFourIcon as DashboardIcon,
-  HouseIcon as HomeIcon,
-  ArrowRightIcon as ForwardIcon,
-  CaretLeftIcon as PreviousPageIcon,
-  // Also the breadcrumb separator: both point one step further into the trail.
-  CaretRightIcon as NextPageIcon,
-  QuestionIcon as UnknownPageIcon,
+// Importing each named entry keeps build and dev transforms scoped to these glyphs.
+// Navigation and destinations.
+export { NewspaperIcon as BlogIcon } from '@phosphor-icons/react/Newspaper'
+export { CompassIcon as BrowseIcon } from '@phosphor-icons/react/Compass'
+export { BookOpenTextIcon as DocsIcon } from '@phosphor-icons/react/BookOpenText'
+export { UploadSimpleIcon as SubmitIcon } from '@phosphor-icons/react/UploadSimple'
+export { SquaresFourIcon as DashboardIcon } from '@phosphor-icons/react/SquaresFour'
+export { HouseIcon as HomeIcon } from '@phosphor-icons/react/House'
+export { ArrowRightIcon as ForwardIcon } from '@phosphor-icons/react/ArrowRight'
+export { CaretLeftIcon as PreviousPageIcon } from '@phosphor-icons/react/CaretLeft'
+// Also the breadcrumb separator: both point one step further into the trail.
+export { CaretRightIcon as NextPageIcon } from '@phosphor-icons/react/CaretRight'
+export { QuestionIcon as UnknownPageIcon } from '@phosphor-icons/react/Question'
 
-  // Controls.
-  MagnifyingGlassIcon as SearchIcon,
-  SortAscendingIcon as SortIcon,
-  ListIcon as MenuIcon,
-  XIcon as CloseIcon,
-  CopyIcon as CopyIcon,
-  CheckIcon as ConfirmIcon,
-  ProhibitIcon as DenyIcon,
-  TranslateIcon as LanguageIcon,
-  SunIcon as LightThemeIcon,
-  MoonIcon as DarkThemeIcon,
-  ArrowSquareOutIcon as ExternalLinkIcon,
-  ShuffleIcon as ShuffleIcon,
+// Controls.
+export { MagnifyingGlassIcon as SearchIcon } from '@phosphor-icons/react/MagnifyingGlass'
+export { SortAscendingIcon as SortIcon } from '@phosphor-icons/react/SortAscending'
+export { ListIcon as MenuIcon } from '@phosphor-icons/react/List'
+export { XIcon as CloseIcon } from '@phosphor-icons/react/X'
+export { CopyIcon } from '@phosphor-icons/react/Copy'
+export { CheckIcon as ConfirmIcon } from '@phosphor-icons/react/Check'
+export { ProhibitIcon as DenyIcon } from '@phosphor-icons/react/Prohibit'
+export { TranslateIcon as LanguageIcon } from '@phosphor-icons/react/Translate'
+export { SunIcon as LightThemeIcon } from '@phosphor-icons/react/Sun'
+export { MoonIcon as DarkThemeIcon } from '@phosphor-icons/react/Moon'
+export { ArrowSquareOutIcon as ExternalLinkIcon } from '@phosphor-icons/react/ArrowSquareOut'
+export { ShuffleIcon } from '@phosphor-icons/react/Shuffle'
 
-  // Account, and the places the project and its maintainer can be reached.
-  SignInIcon as SignInIcon,
-  SignOutIcon as SignOutIcon,
-  XLogoIcon as XIcon,
-  EnvelopeSimpleIcon as EmailIcon,
+// Account, and the places the project and its maintainer can be reached.
+export { SignInIcon } from '@phosphor-icons/react/SignIn'
+export { SignOutIcon } from '@phosphor-icons/react/SignOut'
+export { XLogoIcon as XIcon } from '@phosphor-icons/react/XLogo'
+export { EnvelopeSimpleIcon as EmailIcon } from '@phosphor-icons/react/EnvelopeSimple'
 
-  // Facts a catalog row carries.
-  SealCheckIcon as VerifiedIcon,
-  StarIcon as StarsIcon,
-  CloudArrowDownIcon as DownloadsIcon,
-  DownloadSimpleIcon as InstallsIcon,
-  ScalesIcon as LicenseIcon,
-  ClockCounterClockwiseIcon as UpdatedIcon,
-  GaugeIcon as ScoreIcon,
-  TrendUpIcon as RisingIcon,
-  GitCommitIcon as CommitIcon,
+// Facts a catalog row carries.
+export { SealCheckIcon as VerifiedIcon } from '@phosphor-icons/react/SealCheck'
+export { StarIcon as StarsIcon } from '@phosphor-icons/react/Star'
+export { CloudArrowDownIcon as DownloadsIcon } from '@phosphor-icons/react/CloudArrowDown'
+export { DownloadSimpleIcon as InstallsIcon } from '@phosphor-icons/react/DownloadSimple'
+export { ScalesIcon as LicenseIcon } from '@phosphor-icons/react/Scales'
+export { ClockCounterClockwiseIcon as UpdatedIcon } from '@phosphor-icons/react/ClockCounterClockwise'
+export { GaugeIcon as ScoreIcon } from '@phosphor-icons/react/Gauge'
+export { TrendUpIcon as RisingIcon } from '@phosphor-icons/react/TrendUp'
+export { GitCommitIcon as CommitIcon } from '@phosphor-icons/react/GitCommit'
 
-  // Installing.
-  TerminalWindowIcon as CliIcon,
-  RobotIcon as AgentIcon,
-  ChatTextIcon as AskIcon,
-  SidebarSimpleIcon as AskPanelClosedIcon,
-  SidebarIcon as AskPanelOpenIcon,
-  // Outcomes and states.
-  WarningIcon as WarningIcon,
-  WarningCircleIcon as ErrorIcon,
-  ClockIcon as PendingIcon,
-  CheckCircleIcon as ApprovedIcon,
-  XCircleIcon as RejectedIcon,
-  ShieldCheckIcon as SecureIcon,
+// Installing.
+export { TerminalWindowIcon as CliIcon } from '@phosphor-icons/react/TerminalWindow'
+export { RobotIcon as AgentIcon } from '@phosphor-icons/react/Robot'
+export { ChatTextIcon as AskIcon } from '@phosphor-icons/react/ChatText'
+export { SidebarSimpleIcon as AskPanelClosedIcon } from '@phosphor-icons/react/SidebarSimple'
+export { SidebarIcon as AskPanelOpenIcon } from '@phosphor-icons/react/Sidebar'
+// Outcomes and states.
+export { WarningIcon } from '@phosphor-icons/react/Warning'
+export { WarningCircleIcon as ErrorIcon } from '@phosphor-icons/react/WarningCircle'
+export { ClockIcon as PendingIcon } from '@phosphor-icons/react/Clock'
+export { CheckCircleIcon as ApprovedIcon } from '@phosphor-icons/react/CheckCircle'
+export { XCircleIcon as RejectedIcon } from '@phosphor-icons/react/XCircle'
+export { ShieldCheckIcon as SecureIcon } from '@phosphor-icons/react/ShieldCheck'
 
-  // Artifact kinds.
-  PackageIcon as BundleIcon,
-  StackIcon as ProfileIcon,
-  LightningIcon as SkillIcon,
-  SlidersHorizontalIcon as AgentPresetIcon,
+// Artifact kinds.
+export { PackageIcon as BundleIcon } from '@phosphor-icons/react/Package'
+export { StackIcon as ProfileIcon } from '@phosphor-icons/react/Stack'
+export { LightningIcon as SkillIcon } from '@phosphor-icons/react/Lightning'
+export { SlidersHorizontalIcon as AgentPresetIcon } from '@phosphor-icons/react/SlidersHorizontal'
 
-  // Categories. One mark per browse id, none of them the same drawing as a kind.
-  LayoutIcon as UiCategoryIcon,
-  ChartBarIcon as UsageCategoryIcon,
-  PaletteIcon as ThemeCategoryIcon,
-  BrainIcon as ModelCategoryIcon,
-  IdentificationCardIcon as IdentityCategoryIcon,
-  ChatsCircleIcon as SessionCategoryIcon,
-  HardDrivesIcon as MemoryCategoryIcon,
-  WrenchIcon as ToolsCategoryIcon,
-  GlobeIcon as BrowserCategoryIcon,
-  EyeIcon as VisionCategoryIcon,
-  MicrophoneIcon as VoiceCategoryIcon,
-  DatabaseIcon as DocsCategoryIcon,
-  PuzzlePieceIcon as SkillCategoryIcon,
-  FlowArrowIcon as WorkflowCategoryIcon,
-  GitBranchIcon as GitCategoryIcon,
-  BellIcon as NotifyCategoryIcon,
-  CodeBlockIcon as DevCategoryIcon,
-  LockKeyIcon as SecurityCategoryIcon,
-  CloudIcon as RemoteCategoryIcon,
-  StorefrontIcon as MarketCategoryIcon,
-  ConfettiIcon as FunCategoryIcon,
-  DotsThreeCircleIcon as OtherCategoryIcon,
-} from '@phosphor-icons/react'
+// Categories. One mark per browse id, none of them the same drawing as a kind.
+export { LayoutIcon as UiCategoryIcon } from '@phosphor-icons/react/Layout'
+export { ChartBarIcon as UsageCategoryIcon } from '@phosphor-icons/react/ChartBar'
+export { PaletteIcon as ThemeCategoryIcon } from '@phosphor-icons/react/Palette'
+export { BrainIcon as ModelCategoryIcon } from '@phosphor-icons/react/Brain'
+export { IdentificationCardIcon as IdentityCategoryIcon } from '@phosphor-icons/react/IdentificationCard'
+export { ChatsCircleIcon as SessionCategoryIcon } from '@phosphor-icons/react/ChatsCircle'
+export { HardDrivesIcon as MemoryCategoryIcon } from '@phosphor-icons/react/HardDrives'
+export { WrenchIcon as ToolsCategoryIcon } from '@phosphor-icons/react/Wrench'
+export { GlobeIcon as BrowserCategoryIcon } from '@phosphor-icons/react/Globe'
+export { EyeIcon as VisionCategoryIcon } from '@phosphor-icons/react/Eye'
+export { MicrophoneIcon as VoiceCategoryIcon } from '@phosphor-icons/react/Microphone'
+export { DatabaseIcon as DocsCategoryIcon } from '@phosphor-icons/react/Database'
+export { PuzzlePieceIcon as SkillCategoryIcon } from '@phosphor-icons/react/PuzzlePiece'
+export { FlowArrowIcon as WorkflowCategoryIcon } from '@phosphor-icons/react/FlowArrow'
+export { GitBranchIcon as GitCategoryIcon } from '@phosphor-icons/react/GitBranch'
+export { BellIcon as NotifyCategoryIcon } from '@phosphor-icons/react/Bell'
+export { CodeBlockIcon as DevCategoryIcon } from '@phosphor-icons/react/CodeBlock'
+export { LockKeyIcon as SecurityCategoryIcon } from '@phosphor-icons/react/LockKey'
+export { CloudIcon as RemoteCategoryIcon } from '@phosphor-icons/react/Cloud'
+export { StorefrontIcon as MarketCategoryIcon } from '@phosphor-icons/react/Storefront'
+export { ConfettiIcon as FunCategoryIcon } from '@phosphor-icons/react/Confetti'
+export { DotsThreeCircleIcon as OtherCategoryIcon } from '@phosphor-icons/react/DotsThreeCircle'

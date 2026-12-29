@@ -51,7 +51,7 @@ export type ArtifactDetail = ArtifactDetailDto
  * that genuinely need to stand out: a verified badge and the primary action.
  */
 export const KIND_CHIP =
-  'inline-flex items-center gap-1.5 rounded-full border border-border bg-muted px-2.5 py-0.5 text-xs font-medium text-muted-foreground'
+  'inline-flex items-center gap-1.5 rounded-full bg-muted px-2.5 py-1 text-xs font-medium text-foreground'
 
 /**
  * Per-grade presentation.

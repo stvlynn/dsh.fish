@@ -14,23 +14,14 @@ only.
 
 ### Register the origin with the engines
 
-Nothing below matters until an engine knows the site exists. Submit
-`https://dsh.fish/sitemap.xml` to Google Search Console and Bing Webmaster
-Tools, and verify the property. Bing's submission also feeds DuckDuckGo. For a
-DeepSeek-adjacent audience, submit to Baidu Ziyuan and Yandex Webmaster as well
-— the Chinese and Russian catalogs are otherwise unlikely to be discovered at
-all.
+The Google domain property is verified and the sitemap was submitted.
+See the [first Search Console export](search-console.md). Inspect `/`,
+`/browse`, `/docs` and `/ko/a/dsh-better-edit` with URL Inspection.
+Check reciprocal `hreflang` values in the served HTML and sitemap, including
+the Korean page's eligibility under the locale quality gate.
 
-Then, in Search Console, check the **International Targeting** report. It is the
-only place a broken `hreflang` cluster shows up as an error rather than as
-silence.
-
-The domain property is verified and the sitemap is submitted. The first export
-is in [`search-console.md`](search-console.md). Remaining operator work from
-that export: URL Inspection on `/`, `/browse`, `/docs`, and
-`/ko/a/dsh-better-edit`; the International Targeting report for `hreflang`
-errors. HTTP and retired-locale URLs already 301 — do not add a second
-redirect, wait for them to leave the page report.
+Confirm sitemap registration with Bing Webmaster Tools and consider
+Baidu Ziyuan and Yandex Webmaster for the Chinese and Russian catalogs.
 
 ### Confirm `PUBLIC_BASE_URL` is the production origin
 
@@ -60,11 +51,9 @@ Console export that forced this is in [`search-console.md`](search-console.md).
 
 ### Keep sitemap modification times truthful
 
-The crawler records every source check in `indexedAt`, while sitemap `lastmod`
-comes from `updatedAt`. Only a change to public artifact content or metadata may
-advance `updatedAt`; a no-op sweep must leave it untouched. The domain aggregate
-enforces this distinction and its regression tests remain part of the release
-gate.
+The crawler records every source check in `indexedAt`. A no-op sweep must
+leave `updatedAt` untouched. When locale gating is on, use the later of the
+artifact and translation updates for that language's sitemap `lastmod`.
 
 ---
 
@@ -73,11 +62,8 @@ gate.
 ### A `SoftwareApplication` rich result
 
 `offers` is deliberately absent (see [`structured-data.md`](structured-data.md)).
-One honest route to the rich result remains:
-
-- **`offers` with `price: 0`** once the catalog records a licence classification
-  it can stand behind — that is a factual claim about a free, open-source
-  artifact, not an invented one.
+Only publish a zero price when the registry can verify a free offer for
+that artifact. A license classification alone cannot establish a price.
 
 `aggregateRating` shipped with the reviews feature: artifacts with at least one
 real harness-submitted rating emit the node (see
@@ -85,14 +71,12 @@ real harness-submitted rating emit the node (see
 stars — a GitHub star is not a rating, and asserting that it is invites a
 manual action.
 
-### Translate the highest-traffic artifact summaries
+### Review the highest-traffic artifact translations
 
-The catalog is deliberately not machine-translated. But a _curated_ translation
-of the summary for the top ~100 artifacts, stored as a distinct field and
-attributed as an editorial translation, would make those pages genuinely
-competitive in the non-English clusters instead of ranking on their frame alone.
-This needs a schema change (`artifact_translations` keyed by artifact + locale)
-and an editorial process. Do not start it without the second half.
+The site already serves generated summaries and README translations when
+available. Review the top landing pages in each language for missing prose,
+stale translations and inaccurate technical terms. Check the source and
+translation side by side before changing the locale quality gate.
 
 ### Measure which languages earn their keep
 
@@ -109,18 +93,10 @@ the catalog has been fully crawled is a candidate to drop.
 
 ### Core Web Vitals
 
-The pages are server-rendered and light, but this has not been measured against
-field data. Two known candidates once there is a real page to measure:
-
-- The Google Fonts stylesheet in `root.tsx` is a render-blocking request to a
-  third-party origin. Self-hosting IBM Plex as a `woff2` subset with
-  `font-display: swap` removes a DNS lookup, a TLS handshake and a round trip
-  from the critical path.
-- The plugin page's rendered readme is unbounded in height. A very long readme
-  ships a large DOM on a page whose above-the-fold content is the header and the
-  install panel.
-
-Measure first. Neither is worth doing on suspicion.
+Compare field LCP, INP and CLS by route and device. The front end already
+serves local font files through Fontsource. Check how quickly the responsive
+home image loads and how much layout work long plugin READMEs add on mobile.
+Local transfer sizes and lab timings alone cannot establish a field result.
 
 ---
 
@@ -160,8 +136,8 @@ and require at least three results before indexing.
 
 ### `IndexNow` — done
 
-Implemented. The verification file is served at `/indexnow-<key>.txt` from the
-Worker entry (`INDEXNOW_KEY` var), and
+Implemented. The verification file is served at `/indexnow-<key>.txt` by the
+shared request handler (`INDEXNOW_KEY` var), and
 `frontend/scripts/indexnow-submit.mjs` pushes the sitemap URL set to Bing,
 Yandex, Seznam and Naver as a manual post-deploy step. See
 [`crawling.md`](crawling.md#indexnow). Google does not participate, so the
@@ -178,5 +154,5 @@ rather than someone re-submitting the whole set by hand.
   pages that already have canonical homes; indexing them would compete with
   those pages rather than add reach.
 - **Prerendering the whole catalog to static files.** The site is already
-  server-rendered from D1 in one round trip, and a catalog that re-crawls every
-  hour would need a rebuild on the same cadence to stay correct.
+  server-rendered. Full static output would require regeneration as the catalog
+  and translations change.

@@ -1,40 +1,6 @@
-/**
- * Content negotiation for agents.
- *
- * An agent asks for markdown with `Accept: text/markdown`; a browser never
- * sends that type, so HTML stays the default. The q-value rules are the
- * HTTP ones: an explicit `q=0` refuses the type, and a type that is more
- * acceptable than `text/html` wins.
- */
-export function prefersMarkdown(acceptHeader: string | null): boolean {
-  if (acceptHeader === null) return false
+import { prefersMarkdown } from '@/shared/lib/prefers-markdown'
 
-  let markdownQ: number | undefined
-  let htmlQ: number | undefined
-  let anyQ: number | undefined
-
-  for (const part of acceptHeader.split(',')) {
-    const [rawType, ...params] = part.trim().split(';')
-    const type = rawType?.trim().toLowerCase()
-    if (type === undefined || type === '') continue
-    const qParam = params
-      .map((param) => param.trim())
-      .find((param) => param.startsWith('q='))
-    const q = qParam === undefined ? 1 : Number(qParam.slice(2))
-    if (Number.isNaN(q)) continue
-
-    if (type === 'text/markdown' || type === 'text/x-markdown') markdownQ = q
-    else if (type === 'text/html') htmlQ = q
-    else if (type === '*/*') anyQ = q
-  }
-
-  if (markdownQ === undefined || markdownQ === 0) return false
-  // An explicit text/html with a higher q wins; a wildcard does not — an agent
-  // that names text/markdown at all is asking for it.
-  if (htmlQ !== undefined && htmlQ > markdownQ) return false
-  void anyQ
-  return true
-}
+export { prefersMarkdown }
 
 /**
  * Whether a 404 should be served as markdown rather than the HTML error page.

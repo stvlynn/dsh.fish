@@ -1,15 +1,36 @@
 import { DEFAULT_LOCALE, type Locale } from './locales'
+import { splitLocalePath } from './path'
 import { en, ja, ko, ru, zhCN, zhTW, type Catalog, type MessageKey } from './messages'
 
-/** Every catalog, keyed by the same codes the locale registry uses. */
-export const CATALOGS: Readonly<Record<Locale, Catalog>> = Object.freeze({
-  en,
-  'zh-CN': zhCN,
-  'zh-TW': zhTW,
-  ja,
-  ko,
-  ru,
+// Every request on the server can have a different locale. In the browser
+// a language switch is a full navigation, so only the document's catalog
+// and the English fallback are needed before hydration.
+const assets = import.meta.glob<string>(['./messages/*.json', '!./messages/en.json'], {
+  eager: true,
+  import: 'default',
+  query: '?url&no-inline',
 })
+
+export function catalogUrl(locale: Locale): string | undefined {
+  if (locale === DEFAULT_LOCALE) return undefined
+  const url = assets[`./messages/${locale}.json`]
+  if (!url) throw new Error(`Missing catalog for ${locale}`)
+  return url
+}
+
+async function documentCatalogs(locale: Locale) {
+  const url = catalogUrl(locale)
+  if (!url) return { en }
+  const response = await fetch(url)
+  if (!response.ok) throw new Error(`Failed to load ${locale} catalog: ${response.status}`)
+  return { en, [locale]: (await response.json()) as Catalog }
+}
+
+export const CATALOGS: Readonly<Partial<Record<Locale, Catalog>>> = Object.freeze(
+  import.meta.env.SSR
+    ? ({ en, 'zh-CN': zhCN, 'zh-TW': zhTW, ja, ko, ru } satisfies Record<Locale, Catalog>)
+    : await documentCatalogs(splitLocalePath(window.location.pathname).locale),
+)
 
 export type { Catalog, MessageKey }
 

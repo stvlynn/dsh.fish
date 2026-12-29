@@ -1,40 +1,17 @@
+import { previewTokens } from '../../frontend/src/app/styles/palette.ts'
 import { mkdirSync, readFileSync } from 'node:fs'
 import { expect, test, type Page } from '@playwright/test'
 
 const catalogOg = `${process.cwd()}/e2e/catalog-og`
-const stylesheet = `${process.cwd()}/frontend/src/app/styles/app.css`
 // Review artifacts, not assertions: `OG_SHOTS_DIR` points the hosted runner at
 // its artifact mount, and everywhere else the captures land in the gitignored
 // Playwright output tree.
 const shots = process.env.OG_SHOTS_DIR ?? `${process.cwd()}/test-results/catalog-og`
 
-/**
- * The product's own tokens, lifted out of `app.css` and rewritten onto the
- * selectors this fixture uses.
- *
- * The fixture used to restate the palette inline, which is how it ended up
- * asserting contrast against a set of colours the product had already left behind.
- * Reading the stylesheet means a palette change cannot pass this suite by being
- * invisible to it. Only the `:root` and `:root.dark` blocks are taken: the
- * `prefers-color-scheme` copy is the same palette, and this fixture switches theme
- * by adding a class.
- */
-function designTokens(): string {
-  const css = readFileSync(stylesheet, 'utf8')
-  const block = (from: string, to: string) => {
-    const body = css.slice(css.indexOf(from) + from.length, css.indexOf(to))
-    return body.slice(0, body.lastIndexOf('}'))
-  }
-  return [
-    `:root {${block(':root {', ':root.dark {')}}`,
-    `html.dark {${block(':root.dark {', '@media (prefers-color-scheme: dark)')}}`,
-  ].join('\n')
-}
-
 async function openPreview(page: Page, theme: 'light' | 'dark') {
   const html = readFileSync(`${catalogOg}/og-card-preview.html`, 'utf8').replace(
     '/* {{TOKENS}} */',
-    designTokens(),
+    previewTokens(`${process.cwd()}/frontend`),
   )
   await page.route('**/og-card-preview.html', (route) =>
     route.fulfill({ contentType: 'text/html; charset=utf-8', body: html }),
@@ -76,10 +53,10 @@ test.describe('catalog card Social preview', () => {
     expect(imgStyles.filter).toContain('blur')
 
     const titleColor = await title.evaluate((el) => getComputedStyle(el).color)
-    const oklch = titleColor.match(/oklch\(\s*([0-9.]+)/)
-    expect(oklch?.[1]).toBeDefined()
-    // Light-theme ink stays dark enough to read on the washed preview.
-    expect(Number(oklch?.[1])).toBeLessThan(0.35)
+    // Chromium normalizes the HSL foreground to an sRGB triplet.
+    const rgb = titleColor.match(/^rgb\((\d+), (\d+), (\d+)\)$/)
+    expect(rgb).not.toBeNull()
+    expect(Math.max(...rgb!.slice(1).map(Number))).toBeLessThan(64)
   })
 
   test('captures light and dark treatments', async ({ page }) => {

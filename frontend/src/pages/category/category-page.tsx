@@ -1,4 +1,5 @@
 import type { Route } from './+types/category-page'
+import { cardPage, DEFAULT_PAGE_SIZE, listingOffset } from '@/entities/artifact'
 import { hubContext } from '@/shared/api/hub-context'
 import { CatalogGrid } from '@/widgets/catalog-grid/catalog-grid'
 import { CatalogPagination } from '@/widgets/catalog-pagination/catalog-pagination'
@@ -6,8 +7,6 @@ import { CATEGORIES, isCategory } from '@/entities/artifact/model/types'
 import { CategoryIcon } from '@/entities/artifact/ui/category-icon'
 import { requireLocale, translate, useT } from '@/shared/config/i18n'
 import { breadcrumbLd, collectionLd, errorMeta, pageMeta } from '@/shared/lib/seo'
-
-const PAGE_SIZE = 24
 
 /** The message key for a category id, from the taxonomy that owns it. */
 function categoryLabelKey(id: string): string {
@@ -71,17 +70,18 @@ export async function loader({ context, params, request }: Route.LoaderArgs) {
   }
 
   const { container } = context.get(hubContext)
-  const offset = Math.max(0, Number(new URL(request.url).searchParams.get('offset') ?? 0) || 0)
+  const offset = listingOffset(new URL(request.url).searchParams)
+  if (offset === undefined) throw new Response(null, { status: 404, statusText: 'Not Found' })
 
   const results = await container.useCases.searchArtifacts.execute({
     locale,
     categories: [category],
     sort: 'popular',
-    limit: PAGE_SIZE,
+    limit: DEFAULT_PAGE_SIZE,
     offset,
   })
 
-  return { results, category, locale, offset, origin: container.config.baseUrl }
+  return { results: cardPage(results), category, locale, offset, origin: container.config.baseUrl }
 }
 
 export default function CategoryPage({ loaderData }: Route.ComponentProps) {
@@ -92,7 +92,7 @@ export default function CategoryPage({ loaderData }: Route.ComponentProps) {
   return (
     <div className="mx-auto max-w-6xl px-6 py-10">
       <header className="mb-8">
-        <h1 className="flex items-center gap-2.5 text-2xl font-semibold tracking-tight">
+        <h1 className="flex items-center gap-2.5 font-display text-4xl tracking-tight [overflow-wrap:anywhere]">
           <CategoryIcon id={category} className="size-7 shrink-0 text-muted-foreground" />
           {t('collection.category.title', { category: name })}
         </h1>

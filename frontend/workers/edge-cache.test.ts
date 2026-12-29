@@ -13,6 +13,13 @@ describe('isCacheableRequest', () => {
     expect(isCacheableRequest(new Request('https://dsh.fish/browse', { method: 'HEAD' }))).toBe(true)
   })
 
+  it.each(['__dsh_accept=markdown', '__storage_generation=1'])(
+    'does not cache a caller-supplied variant key %s',
+    (query) => {
+      expect(isCacheableRequest(new Request(`https://dsh.fish/browse?${query}`))).toBe(false)
+    },
+  )
+
   it('rejects other methods', () => {
     expect(isCacheableRequest(new Request('https://dsh.fish/browse', { method: 'POST' }))).toBe(
       false,
@@ -48,6 +55,18 @@ describe('buildCacheKey', () => {
       }),
     )
     expect(new URL(key.url).searchParams.get('__dsh_accept')).toBe('markdown')
+  })
+
+  it.each([
+    ['Text/Markdown', true],
+    ['text/x-markdown', true],
+    ['text/html, text/markdown;q=0.2', false],
+    ['text/markdown;Q=0', false],
+    ['text/markdown;q=2', false],
+    ['text/markdown;q=0.6, text/x-markdown;q=0', true],
+  ] as const)('uses the negotiated representation for %s', (accept, isMarkdown) => {
+    const key = buildCacheKey(new Request('https://dsh.fish/browse', { headers: { accept } }))
+    expect(new URL(key.url).searchParams.has('__dsh_accept')).toBe(isMarkdown)
   })
 
   it('always builds a GET key so HEAD lookups hit what a GET stored', () => {

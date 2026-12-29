@@ -5,6 +5,7 @@ every page the site owns, including every plugin it indexes.
 
 ## Documents
 
+- [Search and agent research](evidence.md) and [registry measurements](../quality/discovery.md).
 - [`url-strategy.md`](url-strategy.md) — language prefixes, canonical URLs, redirects.
 - [`indexation.md`](indexation.md) — what is offered to the index and what is withheld.
 - [`structured-data.md`](structured-data.md) — the schema.org graph and where each node comes from.
@@ -15,24 +16,16 @@ every page the site owns, including every plugin it indexes.
 Language conventions for writing code — adding a locale, adding a key — are in
 [`../frontend/i18n.md`](../frontend/i18n.md).
 
-## Why this matters more here than for most sites
+## Discovery requirements
 
-A plugin registry is a search product with no traffic of its own. Nobody has a
-bookmark to `dsh.fish/a/acme-release-notes`; they arrive because they searched
-for "release notes skill for DeepSeek Harness", possibly in Japanese. Every
-indexed artifact is a page whose entire audience arrives through an engine, and
-whose only inbound link is the one this site emits in its own sitemap.
-
-That produces three requirements the rest of the product does not have:
-
-1. **Server rendering is not optional.** `ssr: true` in `react-router.config.ts`
-   is load-bearing, not a preference.
-2. **Every artifact must be discoverable without a link.** Hence the sitemap set
-   in [`crawling.md`](crawling.md).
-3. **A language must be a URL.** Content negotiation is invisible to a crawler,
-   which sends no `Accept-Language`. A reader's explicit choice is remembered
-   in a cookie and honoured with a 302 on bare URLs. See
-   [`url-strategy.md`](url-strategy.md).
+1. **Server-render public content.** Crawlers and readers without JavaScript
+   need the initial HTML to contain the page's title, content and links.
+2. **Expose the public catalog.** The [sitemap](crawling.md) covers every
+   non-deprecated plugin in its eligible languages, including plugins that
+   have no external links. Markdown listings and the API provide additional
+   ways to reach the same catalog.
+3. **Give each language a URL.** The site honors an explicit preference
+   cookie on bare HTML visits. See [URL strategy](url-strategy.md).
 
 ## The shape of it
 
@@ -41,9 +34,11 @@ That produces three requirements the rest of the product does not have:
 | Locale registry, catalogs, `translate` | `frontend/src/shared/config/i18n/` |
 | URL prefixing, canonical redirects | `frontend/src/shared/config/i18n/path.ts` |
 | Head tags: canonical, hreflang, OG, Twitter | `frontend/src/shared/lib/seo/meta.ts` |
-| schema.org nodes (site, breadcrumb, collection) | `frontend/src/shared/lib/seo/structured-data.ts` |
+| schema.org nodes (site, breadcrumb, collection, article) | `frontend/src/shared/lib/seo/structured-data.ts` |
 | schema.org node for an artifact | `frontend/src/entities/artifact/lib/artifact-ld.ts` |
 | robots.txt, ads.txt, sitemaps, llms.txt | `frontend/src/pages/seo/` |
+| Markdown representations and negotiation | `frontend/src/pages/markdown/` |
+| Discovery headers | `frontend/src/shared/api/agent-discovery.ts` |
 | Sitemap read model | `backend/src/application/use-case/list-sitemap-entries.ts` |
 | Social card generator | `frontend/scripts/build-og-image.mjs` |
 | Per-artifact social card, README badge | `frontend/src/pages/artifact-og/`, `frontend/src/pages/artifact-badge/` |
@@ -67,19 +62,20 @@ pnpm run test          # locale parity, meta builders, sitemap serialisation
 pnpm run dev
 ```
 
-Then, against `http://localhost:5173`:
+Check the local responses.
 
 ```sh
-curl -s /robots.txt
-curl -s /ads.txt
-curl -s /llms.txt
-curl -s /docs/llms.txt
-curl -s /blog/llms.txt
-curl -s /docs/cli.md | head
-curl -s /blog/harness/v0-1-2-alpha-1.md | head
-curl -s /sitemap.xml
-curl -s /sitemaps/artifacts/0.xml | head
-curl -sI /sitemaps/artifacts/0   # expect 301 → /sitemaps/artifacts/0.xml
-curl -sI /en/browse            # expect 301 → /browse
-curl -s /ja/kind/skill | grep -E 'canonical|hreflang|<html'
+origin=http://localhost:5173
+curl -s "$origin"/robots.txt
+curl -s "$origin"/ads.txt
+curl -s "$origin"/llms.txt
+curl -s "$origin"/docs/llms.txt
+curl -s "$origin"/blog/llms.txt
+curl -s "$origin"/docs/cli.md | head
+curl -s "$origin"/blog/harness/v0-1-2-alpha-1.md | head
+curl -s "$origin"/sitemap.xml
+curl -s "$origin"/sitemaps/artifacts/0.xml | head
+curl -sI "$origin"/sitemaps/artifacts/0   # expect 301 → /sitemaps/artifacts/0.xml
+curl -sI "$origin"/en/browse            # expect 301 → /browse
+curl -s "$origin"/ja/kind/skill | grep -Ei 'canonical|hreflang|<html'
 ```

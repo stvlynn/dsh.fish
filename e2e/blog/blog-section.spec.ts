@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test'
 import { mkdirSync } from 'node:fs'
 import { resolve } from 'node:path'
+import { awaitHydration } from '../lib/hydration'
 import { E2E_ORIGIN } from '../lib/origin'
 
 /**
@@ -34,9 +35,8 @@ async function openBlog(
   await quietChrome(page, theme)
   await page.goto(path, { waitUntil: 'domcontentloaded' })
   await expect(page.locator('article h1')).toBeVisible()
-  await expect(page.locator('header a[href*="sign-in"]')).toBeVisible({
-    timeout: 20_000,
-  })
+  await awaitHydration(page)
+  await expect(page.locator('header a[href*="sign-in"]')).toBeVisible()
 }
 
 async function shot(page: Page, name: string): Promise<void> {

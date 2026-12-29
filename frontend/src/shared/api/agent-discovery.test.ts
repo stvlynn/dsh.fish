@@ -34,16 +34,33 @@ describe('withDiscoveryLinks', () => {
     expect(links).not.toContain('</llms.txt>; rel="describedby"')
   })
 
-  it('advertises the markdown alias, without the query', () => {
+  it('preserves browse state, dropping campaign parameters and duplicate filters', () => {
     const response = withDiscoveryLinks(
       htmlResponse(),
-      'https://dsh.fish/ja/browse?kind=skill',
+      'https://dsh.fish/ja/browse?kind=skill&q=git%26tag&topic=code-review&kind=skill&kind=bundle&offset=24&utm_source=private',
       true,
     )
 
     expect(response.headers.get('link')).toContain(
-      '<https://dsh.fish/ja/browse.md>; rel="alternate"; type="text/markdown"',
+      '<https://dsh.fish/ja/browse.md?q=git%26tag&kind=bundle&kind=skill&topic=code-review&offset=24>; rel="alternate"; type="text/markdown"',
     )
+  })
+
+  it.each([
+    ['/a/example?profile=local-dsh&record=true', '/a/example.md?profile=local-dsh'],
+    ['/for/memory?offset=24&kind=bundle', '/for/memory.md?offset=24'],
+    ['/ja/category/git?sort=recent', '/ja/category/git.md'],
+    ['/docs/cli?code=private', '/docs/cli.md'],
+  ])('exports only relevant query parameters for %s', (path, target) => {
+    const response = withDiscoveryLinks(htmlResponse(), `https://dsh.fish${path}`, true)
+    expect(response.headers.get('link')).toContain(`<https://dsh.fish${target}>; rel="alternate"`)
+  })
+
+  it('keeps .md aliases out of search results without suppressing the HTML URL', () => {
+    const alias = withDiscoveryLinks(markdownResponse(), 'https://dsh.fish/browse.md', false)
+    expect(alias.headers.get('x-robots-tag')).toBe('noindex, follow')
+    const negotiated = withDiscoveryLinks(markdownResponse(), 'https://dsh.fish/browse', false)
+    expect(negotiated.headers.has('x-robots-tag')).toBe(false)
   })
 
   it('varies negotiated HTML by Accept without discarding existing fields', () => {

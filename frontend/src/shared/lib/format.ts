@@ -10,8 +10,8 @@ import { localeDefinition, type Locale } from '@/shared/config/i18n'
  * star count. The suffixes are conventional in developer tooling in every
  * language this site serves.
  *
- * Split into parts so NumberFlow can animate the numeric side without calling
- * `Intl` itself.
+ * Keep the numeric part and its suffix separate without requiring
+ * `Intl` to choose a compact suffix.
  */
 export interface CompactNumberParts {
   readonly value: number

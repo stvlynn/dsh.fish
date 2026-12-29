@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test'
 import { mkdirSync } from 'node:fs'
 import { resolve } from 'node:path'
+import { awaitHydration } from '../lib/hydration'
 import { E2E_ORIGIN } from '../lib/origin'
 
 const SHOTS = resolve(process.env.E2E_SCREENSHOTS ?? 'test-results/screenshots')
@@ -16,9 +17,8 @@ async function openQuiet(page: Page, path: string): Promise<void> {
     .addCookies([{ name: 'community', value: 'discord.x.feedback', url: E2E_ORIGIN }])
   await page.goto(path, { waitUntil: 'domcontentloaded' })
   await expect(page.locator('article h1')).toBeVisible()
-  await expect(page.locator('header a[href*="sign-in"]')).toBeVisible({
-    timeout: 20_000,
-  })
+  await awaitHydration(page)
+  await expect(page.locator('header a[href*="sign-in"]')).toBeVisible()
 }
 
 test.describe('product docs on a phone', () => {

@@ -72,7 +72,7 @@ the old URLs to drop out of the page report.
 
 ## Crawl budget
 
-Five artifact sitemaps are live. In the first week Google spent the burst on
+Five artifact sitemaps were live at the time of this export. In the first week Google spent the burst on
 plugin URLs, including locale variants of long-tail rows, and did not fetch a
 single `/docs` page. That matches the query mix: package names, not guides.
 
@@ -83,8 +83,8 @@ only thing Korea can be shown.
 ## Operator follow-up
 
 1. Search Console → URL Inspection on `https://dsh.fish/`, `/browse`, `/docs`,
-   `/ko/a/dsh-better-edit`. Request indexing. Check the International Targeting
-   report for `hreflang` errors.
+   `/ko/a/dsh-better-edit`. Request indexing. Compare the reciprocal `hreflang` links
+   in the served HTML with the corresponding sitemap entries.
 2. After the next crawl, compare CTR on `/a/dsh-better-edit` and on South
    Korea. Those two numbers are the test of the title and favicon change.
 3. Do not enable `SEO_LOCALE_GATING` on the back of this export.

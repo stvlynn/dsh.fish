@@ -1,8 +1,8 @@
-import { localizedPath, splitLocalePath } from '@/shared/config/i18n'
+import { splitLocalePath } from '@/shared/config/i18n'
 import {
   coveringLlmsTxt,
   htmlPathFromMarkdownAlias,
-  markdownPath,
+  markdownUrl,
 } from '@/shared/lib/seo'
 
 /**
@@ -28,11 +28,6 @@ const DISCOVERY_LINKS = [
   '</api/v1/market/index.json>; rel="service-desc"; type="application/json"; title="DSH plugin market index"',
 ] as const
 
-function unlocalizedHtmlPath(pathname: string): string {
-  const { path } = splitLocalePath(pathname)
-  return htmlPathFromMarkdownAlias(path) ?? path
-}
-
 export function withDiscoveryLinks(
   response: Response,
   requestUrl: string,
@@ -44,16 +39,21 @@ export function withDiscoveryLinks(
   if (response.status !== 200 || (!isHtml && !isMarkdown)) return response
 
   const url = new URL(requestUrl)
-  const htmlPath = unlocalizedHtmlPath(url.pathname)
-  const { locale } = splitLocalePath(url.pathname)
+  const { locale, path } = splitLocalePath(url.pathname)
+  const htmlPath = htmlPathFromMarkdownAlias(path) ?? path
   const decorated = new Response(response.body, response)
   for (const link of DISCOVERY_LINKS) decorated.headers.append('Link', link)
   decorated.headers.append(
     'Link',
     `<${coveringLlmsTxt(htmlPath)}>; rel="describedby"; type="text/markdown"`,
   )
+  // Explicit aliases duplicate the human-facing URL. Never apply this to
+  // Accept negotiation on the canonical URL itself.
+  if (isMarkdown && htmlPath !== path) {
+    decorated.headers.set('X-Robots-Tag', 'noindex, follow')
+  }
   if (isHtml && hasMarkdownAlternate) {
-    const markdownHref = `${url.origin}${localizedPath(locale, markdownPath(htmlPath))}`
+    const markdownHref = markdownUrl(url.origin, locale, htmlPath, url.searchParams)
     decorated.headers.append('Link', `<${markdownHref}>; rel="alternate"; type="text/markdown"`)
     decorated.headers.append('Vary', 'Accept')
   }

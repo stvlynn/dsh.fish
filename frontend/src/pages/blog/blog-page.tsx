@@ -91,6 +91,9 @@ export function meta({
     index: availableLocales.includes(locale),
     availableLocales,
     type,
+    ...(loaderData.kind === 'post'
+      ? { image: { path: loaderData.cover, type: 'image/webp', width: 1600, height: 900, alt: title } }
+      : {}),
     jsonLd,
   })
 }
@@ -209,6 +212,7 @@ export function loader({ context, params }: Route.LoaderArgs) {
         title: data.title,
         description: data.description,
         datePublished: date,
+        cover: data.cover,
         author: data.author,
       }),
     ],

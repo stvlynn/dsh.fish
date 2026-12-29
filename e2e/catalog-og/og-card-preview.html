@@ -10,8 +10,8 @@
       /* {{TOKENS}} */
       :root {
         font-family: 'IBM Plex Sans', ui-sans-serif, system-ui, sans-serif;
-        color: var(--fg);
-        background: var(--bg);
+        color: var(--foreground);
+        background: var(--background);
       }
       html.dark {
         color-scheme: dark;
@@ -19,7 +19,7 @@
       body {
         margin: 0;
         padding: 32px;
-        background: var(--bg);
+        background: var(--background);
         -webkit-font-smoothing: antialiased;
       }
       h1 {
@@ -40,7 +40,7 @@
         flex-direction: column;
         overflow: hidden;
         border-radius: 12px;
-        border: 1px solid var(--line);
+        border: 1px solid var(--border);
         background: var(--card);
         padding: 20px;
         min-height: 200px;
@@ -76,12 +76,12 @@
       .chip {
         display: inline-flex;
         width: fit-content;
-        border: 1px solid var(--line);
+        border: 1px solid var(--border);
         background: var(--muted);
         border-radius: 999px;
         padding: 2px 10px;
         font-size: 12px;
-        color: var(--muted-fg);
+        color: var(--muted-foreground);
       }
       .title {
         margin: 12px 0 0;
@@ -93,14 +93,14 @@
         margin: 6px 0 0;
         font-size: 14px;
         line-height: 1.55;
-        color: var(--muted-fg);
+        color: var(--muted-foreground);
         text-wrap: pretty;
         flex: 1;
       }
       .meta {
         margin-top: 16px;
         font-size: 12px;
-        color: var(--muted-fg);
+        color: var(--muted-foreground);
         font-variant-numeric: tabular-nums;
       }
     </style>

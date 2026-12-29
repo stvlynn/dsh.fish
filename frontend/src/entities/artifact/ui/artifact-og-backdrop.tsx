@@ -13,7 +13,7 @@ export function ArtifactOgBackdrop({ src }: { src: string }) {
 
   return (
     <div className="artifact-og" aria-hidden>
-      <img src={src} alt="" onError={() => setFailed(true)} />
+      <img loading="lazy" decoding="async" fetchPriority="low" src={src} alt="" onError={() => setFailed(true)} />
     </div>
   )
 }

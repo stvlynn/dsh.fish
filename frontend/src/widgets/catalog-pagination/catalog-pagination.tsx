@@ -49,7 +49,7 @@ export function CatalogPagination({
           to={build(Math.max(0, offset - limit))}
           rel="prev"
           aria-label={t('browse.previous')}
-          className="press inline-flex h-11 items-center gap-1.5 rounded-lg border border-border px-4 font-medium hover:border-border-strong"
+          className="press inline-flex h-11 items-center gap-1.5 material-face rounded-full px-4 font-medium"
         >
           <PreviousPageIcon className="size-4" weight="bold" />
           <span className="hidden sm:inline">{t('browse.previous')}</span>
@@ -65,7 +65,7 @@ export function CatalogPagination({
           to={build(offset + limit)}
           rel="next"
           aria-label={t('browse.next')}
-          className="press inline-flex h-11 items-center gap-1.5 rounded-lg border border-border px-4 font-medium hover:border-border-strong"
+          className="press inline-flex h-11 items-center gap-1.5 material-face rounded-full px-4 font-medium"
         >
           <span className="hidden sm:inline">{t('browse.next')}</span>
           <NextPageIcon className="size-4" weight="bold" />

@@ -69,6 +69,41 @@ export function markdownPath(unlocalizedPath: string): string {
 }
 
 /**
+ * Follow a document into Markdown without losing filters or copying unrelated
+ * request parameters (campaigns, private links) into response headers.
+ */
+export function markdownUrl(
+  origin: string,
+  locale: Locale,
+  path: string,
+  params = new URLSearchParams(),
+  offset?: number,
+): string {
+  const url = new URL(absoluteUrl(origin, locale, markdownPath(path)))
+  if (path === '/browse') {
+    const text = params.get('q')
+    if (text) url.searchParams.set('q', text.trim().slice(0, 200))
+    for (const key of ['kind', 'category', 'topic']) {
+      for (const value of [...new Set(params.getAll(key))].sort()) {
+        url.searchParams.append(key, value)
+      }
+    }
+    if (params.get('verified') === 'true') url.searchParams.set('verified', 'true')
+    const sort = params.get('sort')
+    if (sort) url.searchParams.set('sort', sort)
+  }
+  if (path === '/browse' || /^\/(?:kind|category|for)\//.test(path)) {
+    const start = offset ?? Number(params.get('offset'))
+    if (Number.isSafeInteger(start) && start > 0) url.searchParams.set('offset', String(start))
+  }
+  if (path.startsWith('/a/')) {
+    const profile = params.get('profile')
+    if (profile) url.searchParams.set('profile', profile)
+  }
+  return url.href
+}
+
+/**
  * The HTML path a `.md` alias maps back to, or `undefined` when the path is
  * not an alias. `/index.md` is the home page; any other `…/index.md` drops
  * that last segment.
@@ -103,7 +138,7 @@ export function hasMarkdownAlternate(unlocalizedPath: string): boolean {
   if (unlocalizedPath === '/' || unlocalizedPath === '/browse') return true
   if (/^\/a\/[^/]+$/.test(unlocalizedPath)) return true
   if (/^\/kind\/[^/]+$/.test(unlocalizedPath)) return true
-  if (/^\/category\/[^/]+$/.test(unlocalizedPath)) return true
+  if (/^\/(?:category|for)\/[^/]+$/.test(unlocalizedPath)) return true
   if (unlocalizedPath === '/docs') return true
   if (unlocalizedPath.startsWith('/docs/') && unlocalizedPath !== '/docs/search') return true
   if (unlocalizedPath === '/blog') return true

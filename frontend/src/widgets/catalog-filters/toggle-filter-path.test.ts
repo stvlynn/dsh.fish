@@ -14,6 +14,11 @@ describe('toggleFilterPath', () => {
     expect(toggleFilterPath(new URLSearchParams('category=git&offset=48'), 'category', 'git')).toBe('/browse')
   })
 
+  it('replaces an explicit false flag instead of emitting conflicting values', () => {
+    expect(toggleFilterPath(new URLSearchParams('verified=false&offset=24'), 'verified', 'true')).toBe('/browse?verified=true')
+    expect(toggleFilterPath(new URLSearchParams('verified=true'), 'verified', 'true')).toBe('/browse')
+  })
+
   it('keeps unrelated parameters in a fixed order', () => {
     expect(toggleFilterPath(new URLSearchParams('sort=recent&q=git&kind=skill'), 'category', 'ui')).toBe(
       '/browse?q=git&kind=skill&category=ui&sort=recent',

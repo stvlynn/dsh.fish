@@ -9,7 +9,7 @@ import type { ArtifactDetail } from '../model/types'
  *
  * `SoftwareApplication` rather than `SoftwareSourceCode`: what the page offers
  * is an installable thing with a runtime and an install command, and the
- * repository it was read from is carried as `codeRepository` on the same node.
+ * GitHub source is a separate SoftwareSourceCode node linked by isBasedOn.
  *
  * It lives with the entity rather than in `shared/lib/seo` because it is the
  * one structured-data node that has to know what an artifact is — its kind, its
@@ -58,7 +58,16 @@ export function artifactLd(
     applicationSubCategory: translate(locale, kindLabelKey(artifact.kind)),
     operatingSystem: 'Linux, macOS, Windows',
     softwareRequirements: translate(locale, 'nav.harness'),
-    codeRepository: artifact.sourceUrl,
+    identifier: artifact.id,
+    mainEntityOfPage: url,
+    image: `${origin}/a/${artifact.id}/og.png`,
+    isBasedOn: artifact.sourceOrigin === 'github'
+      ? {
+          '@type': 'SoftwareSourceCode',
+          codeRepository: artifact.sourceUrl,
+          ...(artifact.sourceCommitUrl ? { url: artifact.sourceCommitUrl } : {}),
+        }
+      : artifact.sourceUrl,
     datePublished: artifact.publishedAt,
     dateModified: artifact.updatedAt,
     inLanguage: localeDefinition(locale).tag,
@@ -75,7 +84,15 @@ export function artifactLd(
             ...(portrait === undefined ? {} : { image: portrait }),
           },
         }),
-    ...(command === undefined ? {} : { softwareHelp: command }),
+    ...(command === undefined
+      ? {}
+      : {
+          softwareHelp: {
+            '@type': 'CreativeWork',
+            name: translate(locale, 'install.title'),
+            text: command,
+          },
+        }),
     ...(interactions.length === 0 ? {} : { interactionStatistic: interactions }),
     ...(rating === undefined
       ? {}

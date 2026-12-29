@@ -46,15 +46,33 @@ function testContainer() {
   } as unknown as Container
 }
 
-function testApp() {
+function testApp(container = testContainer()) {
   const app = new Hono<HubBindings>()
   app.use('*', async (context, next) => {
-    context.set('container', testContainer())
+    context.set('container', container)
     await next()
   })
   app.route('/api/v1', catalogRoutes())
   return app
 }
+
+describe('agent catalog queries', () => {
+  it.each([['false', false], ['true', true], ['0', false], ['1', true]] as const)(
+    'reads record=%s literally for hub previews and installs',
+    async (flag, expected) => {
+      const app = testApp({
+        useCases: {
+          resolveInstallPlan: { execute: async (input: unknown) => input },
+          searchArtifacts: { execute: async (input: unknown) => input },
+        },
+      } as unknown as Container)
+      const plan = await app.request(`/api/v1/artifacts/dsh-alpha/install-plan?record=${flag}`)
+      expect(await plan.json()).toEqual({ artifactId: 'dsh-alpha', recordInstall: expected })
+      const search = await app.request(`/api/v1/artifacts?verified=${flag}&locale=ja&topic=memory`)
+      expect(await search.json()).toEqual({ verifiedOnly: expected, locale: 'ja', topics: ['memory'] })
+    },
+  )
+})
 
 describe('catalog snapshot endpoints', () => {
   it('serves the full catalog with an ETag and shared-cache directives', async () => {

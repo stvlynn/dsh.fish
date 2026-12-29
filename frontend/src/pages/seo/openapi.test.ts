@@ -20,6 +20,7 @@ describe('openApiDocument', () => {
       '/api/v1/catalog/snapshot',
       '/api/v1/catalog/version',
       '/api/v1/facets',
+      '/api/v1/market/index.json',
       '/api/v1/scoring',
     ])
   })
@@ -38,6 +39,7 @@ describe('openApiDocument', () => {
     )
     expect(parameters).toEqual([
       'q',
+      'locale',
       'kind',
       'category',
       'topic',
@@ -46,6 +48,18 @@ describe('openApiDocument', () => {
       'limit',
       'offset',
     ])
+  })
+
+  it('documents the bounded query vocabulary and the actual install plan discriminators', () => {
+    const parameters = document.paths['/api/v1/artifacts'].get.parameters
+    expect(parameters.find(({ name }) => name === 'topic')?.schema).toMatchObject({
+      maxItems: 2,
+      items: { enum: expect.arrayContaining(['memory']) },
+    })
+    expect(document.components.schemas.InstallStep.oneOf.map((step) => step.properties.type.const))
+      .toEqual(['add-package', 'write-file'])
+    const plan = document.paths['/api/v1/artifacts/{id}/install-plan'].get
+    expect(plan.parameters.find(({ name }) => name === 'record')?.schema).toMatchObject({ default: false })
   })
 
   it('documents the snapshot ETag contract', () => {

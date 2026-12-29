@@ -54,55 +54,40 @@ import { t } from 'shared/i18n';
 - ✅ Prefer: `bg-bg`, `text-text`, `border-border`, `text-muted`.
 - Theme differences must live in one place (global theme file or CSS variables). Do not scatter `dark:` or media queries across components.
 
-### The accent is the brand mark's hue
+### Sunbeam surfaces and type
 
-The palette is a near-neutral ground and exactly one accent. That accent is hue 263,
-sampled from `icons/whale-brand.png` rather than chosen: the whale's body is
-`oklch(0.529 0.257 263)` over 44% of the mark and its shadow is the same hue, and the
-plugin tiles on the social card are drawn in it too. The whale's cyan belly is part
-of the artwork, not a second accent this UI may spend.
+Use [Sunbeam](https://github.com/AstraFoundry/design/tree/main/packages/web)
+through the published `@astrafoundry/design` package. The registry imports
+the color scale, material utilities and CJK stacks directly in `app.css`.
+The narrower imports keep unused demo styles out of the Tailwind scan.
+The local `fallbacks.css` carries the metrics from the design repository
+until the package ships them. Fontsource serves Fraunces, IBM Plex Sans
+and JetBrains Mono from the same origin as the HTML.
 
-Every neutral shares one cool hue (250), so the greys never disagree with each other
-or look dirty under a blue accent. Dark mode's ground sits close to the social card's
-own `oklch(0.148 0.035 242)`, so arriving from a shared link is continuous.
+Use `font-display` at regular weight for display headings. Use the sans
+stack for the rest of the UI. Flat controls use `material-face`. The main
+search action uses `material-face-primary text-brand-foreground`. Existing
+`text-primary` links, verification and focus indicators use high-contrast
+ink. Never use yellow text on the paper surface. The logo and social
+previews retain the blue whale.
 
-Do not add a token in a new hue. If a state needs distinguishing, use lightness,
-weight or a glyph.
+Kinds and categories keep their translated labels and glyphs. A change
+of shape or weight must accompany a change of colour. Grade and
+maintenance colours come from the maps in `entities/artifact/model/types.ts`.
+Keep the letter or status visible beside those colours.
 
-### Colour is scarce; shape is not
+### Discovery without scripting
 
-The accent is spent on two things only: the primary action and a verified badge. Do
-not give a taxonomy entry a hue — per-kind colours encode nothing a reader can learn
-and compete with the one accent.
+Home, browse and collection loaders narrow the public summary DTO to
+`CardData` before serializing the document. Preserve the full API contract.
+The server paints each result as a visible article with a linked heading.
+Exact counts are available through `data[value]`, and decorative images
+are lazy, low-priority resources. Leave visibility independent of hydration.
 
-A glyph is the opposite trade and is encouraged: it is one mark per entry, it
-survives translation into six languages where the word does not, and it stays
-legible without colour vision. So a kind or a category is told apart by its word and
-its mark, never by a colour.
-
-Where a state does use the accent, it must also change shape or weight, so the state
-is never carried by hue alone.
-
-Trust signals are the one exception to the no-new-hue rule, and they spend muted
-Tailwind hues, not tokens: a quality grade wears gold/emerald/sky/grey
-(`GRADE_BADGE`) and a maintenance status wears its own muted border and text
-(`MAINTENANCE_CHIP`). Here the hue *is* the information — "S is gold" is
-learnable in a way "bundle is violet" was not — and the letter or word is always
-rendered beside it, so nothing is carried by colour alone. Both maps live in
-`entities/artifact/model/types.ts`; components never pick their own status hue.
-
-### Every colour must be inside sRGB
-
-`oklch()` accepts a chroma no display can produce, and the browser then gamut-maps
-it — so the colour that ships is not the colour that was authored, and two tokens
-authored at different chromas can silently render as the same thing. Three tokens
-used to do this.
-
-`app/styles/palette.test.ts` fails the build on that, on a contrast regression in any
-pair the UI renders, on a token drifting off the accent or neutral hue, and on the
-two copies of the dark block disagreeing. Change a token, run the frontend tests, and
-then regenerate the social cards with
-`pnpm --filter @dsh-fish/frontend run og:build` — they inline the same values.
+The category, topic, type and verification filters are links. Each selection
+resets the offset. Active links provide a localized removal description.
+Keep the search action and sorting in a GET form. See the
+[discovery measurements](../quality/discovery.md) for regression checks.
 
 ## Functional icons
 
@@ -138,8 +123,10 @@ rather than a judgement:
 | Beside a label at 500–600, and on icon-only controls | `bold` | 2.25px at 24px |
 | Selected, applied, or affirmed | `fill` | solid |
 
-`ICON_WEIGHT` in `shared/ui/icon/icon.tsx` names these three roles. `regular` is the
-document default; state the others at the call site.
+`ICON_WEIGHT` in `shared/ui/icon/weights.ts` names these three roles. `regular` is the
+document default. State the others at the call site. The production build keeps
+only these drawings from each Phosphor weight map. Import the individual glyph
+entry points from `shared/ui/icon/icons.ts` so builds skip unused definitions.
 
 GitHub and Discord ignore `weight`. A trademarked silhouette is not an outline
 that can thicken; the `Icon` prop stays so call sites do not special-case them.
@@ -299,15 +286,12 @@ toast stack.
 
 ## Animated counts
 
-User-facing counts (stars, downloads, the home total) go through
-`shared/ui/animated-number.tsx`, which wraps `@number-flow/react`.
+User-facing counts go through `shared/ui/animated-number.tsx`.
 
-- Format with `compactNumberParts` in `shared/lib/format.ts`. Do not pass
-  `notation: 'compact'` to NumberFlow — ICU compact notation hydrates
-  differently on the Worker and in the browser.
-- Pin `locales="en"` and explicit `minimumFractionDigits` / `maximumFractionDigits`.
-- Keep `font-variant-numeric: tabular-nums` so changing digits do not shift layout.
-- First paint is static. Do not add extra entrance motion around the number.
+- Keep the exact count in a `data` element's `value` and the compact number as
+  plain text so a crawler can recover both without executing JavaScript.
+- Use `compactNumber` in `shared/lib/format.ts` for deterministic rounding on the server and client.
+- Keep tabular digits. Only animate a change in the visible value, and respect reduced motion.
 
 ## Components are small and focused
 

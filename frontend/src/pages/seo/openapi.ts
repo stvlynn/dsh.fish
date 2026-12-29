@@ -1,4 +1,13 @@
 import type { Route } from './+types/openapi'
+import {
+  ARTIFACT_KINDS,
+  ARTIFACT_SORTS,
+  CATEGORIES,
+  DEFAULT_PAGE_SIZE,
+  FACET_VALUE_LIMITS,
+  MAX_PAGE_SIZE,
+  TOPICS,
+} from '@/entities/artifact'
 import { hubContext } from '@/shared/api/hub-context'
 import { LOCALE_CODES } from '@/shared/config/i18n'
 
@@ -16,14 +25,43 @@ import { LOCALE_CODES } from '@/shared/config/i18n'
 export function loader({ context }: Route.LoaderArgs) {
   const { baseUrl } = context.get(hubContext).container.config
 
-  return new Response(JSON.stringify(openApiDocument(baseUrl), null, 2), {
+  return new Response(JSON.stringify(openApiDocument(baseUrl)), {
     headers: {
       'content-type': 'application/vnd.oai.openapi+json; charset=utf-8',
       'cache-control': 'public, max-age=86400',
     },
   })
 }
-const ARTIFACT_KINDS = ['bundle', 'profile', 'skill', 'agent-preset']
+
+const summaryRef = { $ref: '#/components/schemas/ArtifactSummary' } as const
+
+const installStepSchema = {
+  oneOf: [
+    {
+      type: 'object',
+      required: ['type', 'profile', 'spec', 'requiresBuildAllowance'],
+      properties: {
+        type: { const: 'add-package' },
+        profile: { type: 'string' },
+        spec: { type: 'string' },
+        requiresBuildAllowance: {
+          type: 'boolean',
+          description: 'A build script executes third-party code and requires explicit approval.',
+        },
+      },
+    },
+    {
+      type: 'object',
+      required: ['type', 'root', 'relativePath', 'downloadUrl'],
+      properties: {
+        type: { const: 'write-file' },
+        root: { type: 'string', enum: ['dsh-home', 'profile'] },
+        relativePath: { type: 'string' },
+        downloadUrl: { type: 'string', format: 'uri' },
+      },
+    },
+  ],
+} as const
 
 const artifactSummarySchema = {
   type: 'object',
@@ -182,12 +220,14 @@ export function openApiDocument(baseUrl: string) {
       title: 'dsh.fish catalog API',
       version: '1.0.0',
       description:
-        'Read-only access to the dsh plugin registry: search, artifact detail, install plans, facets, the public scoring model, a versioned whole-catalog snapshot, and (when enabled) a streaming ask against GitHub-sourced artifacts. All endpoints listed here are anonymous. Agents can also request any HTML page as markdown via `Accept: text/markdown`. Ask is omitted from the snapshot contract and is never cached: it is a POST that streams `text/event-stream`.',
+        'Public access to the dsh plugin registry through search, artifact detail, install plans, facets, the public scoring model, a versioned whole-catalog snapshot, and (when enabled) a streaming ask against GitHub-sourced artifacts. All endpoints listed here are anonymous. Agents can also request catalog, guide and blog pages as Markdown via `Accept: text/markdown`. Ask is omitted from the snapshot contract and is never cached: it is a POST that streams `text/event-stream`.',
     },
     servers: [{ url: baseUrl }],
     components: {
       schemas: {
         Error: errorComponentSchema,
+        ArtifactSummary: artifactSummarySchema,
+        InstallStep: installStepSchema,
       },
     },
     paths: {
@@ -212,9 +252,19 @@ export function openApiDocument(baseUrl: string) {
           parameters: [
             { name: 'q', in: 'query', schema: { type: 'string', maxLength: 200 }, description: 'Free-text query.' },
             {
+              name: 'locale',
+              in: 'query',
+              schema: { type: 'string', enum: LOCALE_CODES },
+              description: 'Search localized text and return translated summaries where available.',
+            },
+            {
               name: 'kind',
               in: 'query',
-              schema: { type: 'array', items: { type: 'string', enum: ARTIFACT_KINDS } },
+              schema: {
+                type: 'array',
+                maxItems: FACET_VALUE_LIMITS.kinds,
+                items: { type: 'string', enum: ARTIFACT_KINDS },
+              },
               style: 'form',
               explode: true,
               description: 'Repeatable kind filter.',
@@ -222,7 +272,11 @@ export function openApiDocument(baseUrl: string) {
             {
               name: 'category',
               in: 'query',
-              schema: { type: 'array', items: { type: 'string' } },
+              schema: {
+                type: 'array',
+                maxItems: FACET_VALUE_LIMITS.categories,
+                items: { type: 'string', enum: CATEGORIES.map(({ id }) => id) },
+              },
               style: 'form',
               explode: true,
               description: 'Repeatable category filter.',
@@ -232,10 +286,8 @@ export function openApiDocument(baseUrl: string) {
               in: 'query',
               schema: {
                 type: 'array',
-                items: {
-                  type: 'string',
-                  enum: ['memory', 'code-review', 'web-search', 'vision-ocr', 'multi-agent', 'ui-themes'],
-                },
+                maxItems: FACET_VALUE_LIMITS.topics,
+                items: { type: 'string', enum: TOPICS.map(({ id }) => id) },
               },
               style: 'form',
               explode: true,
@@ -244,11 +296,15 @@ export function openApiDocument(baseUrl: string) {
             {
               name: 'sort',
               in: 'query',
-              schema: { type: 'string', enum: ['relevance', 'popular', 'recent', 'name', 'rising'] },
+              schema: { type: 'string', enum: ARTIFACT_SORTS },
               description: '`rising` ranks by star velocity and needs about a week of metric history.',
             },
             { name: 'verified', in: 'query', schema: { type: 'boolean' } },
-            { name: 'limit', in: 'query', schema: { type: 'integer', minimum: 1, maximum: 100 } },
+            {
+              name: 'limit',
+              in: 'query',
+              schema: { type: 'integer', minimum: 1, maximum: MAX_PAGE_SIZE, default: DEFAULT_PAGE_SIZE },
+            },
             { name: 'offset', in: 'query', schema: { type: 'integer', minimum: 0 } },
           ],
           responses: {
@@ -256,7 +312,7 @@ export function openApiDocument(baseUrl: string) {
               type: 'object',
               required: ['items', 'total', 'limit', 'offset'],
               properties: {
-                items: { type: 'array', items: artifactSummarySchema },
+                items: { type: 'array', items: summaryRef },
                 total: { type: 'integer' },
                 limit: { type: 'integer' },
                 offset: { type: 'integer' },
@@ -282,10 +338,10 @@ export function openApiDocument(baseUrl: string) {
           ],
           responses: {
             '200': jsonResponse('The artifact detail.', {
-              ...artifactSummarySchema,
-              required: [...artifactSummarySchema.required, 'payload', 'publishedAt', 'availableLocales'],
+              allOf: [summaryRef],
+              type: 'object',
+              required: ['payload', 'publishedAt', 'availableLocales', 'ask'],
               properties: {
-                ...artifactSummarySchema.properties,
                 payload: { type: 'object', description: 'Kind-specific installation data.' },
                 readmeMarkdown: { type: 'string' },
                 readmeLocale: { type: 'string', enum: LOCALE_CODES },
@@ -360,12 +416,16 @@ export function openApiDocument(baseUrl: string) {
           summary: 'Concrete steps that install the artifact',
           parameters: [
             { name: 'id', in: 'path', required: true, schema: { type: 'string' } },
-            { name: 'profile', in: 'query', schema: { type: 'string', maxLength: 64 } },
+            {
+              name: 'profile',
+              in: 'query',
+              schema: { type: 'string', maxLength: 64, pattern: '^[a-z0-9][a-z0-9-]*$', default: 'web' },
+            },
             {
               name: 'record',
               in: 'query',
-              schema: { type: 'boolean' },
-              description: 'Only the real installer sets this; it counts the install.',
+              schema: { type: 'boolean', default: false },
+              description: 'Omit on preview. Only a real installer should pass true to count the install.',
             },
           ],
           responses: {
@@ -378,16 +438,14 @@ export function openApiDocument(baseUrl: string) {
                 profile: { type: 'string' },
                 steps: {
                   type: 'array',
-                  items: {
-                    type: 'object',
-                    description: 'One of addPackage or writeFile.',
-                  },
+                  items: { $ref: '#/components/schemas/InstallStep' },
                 },
                 manualCommands: { type: 'array', items: { type: 'string' } },
                 warningKeys: { type: 'array', items: { type: 'string' } },
                 scannedAtCommit: { type: 'string' },
               },
             }),
+            '400': jsonResponse('Invalid profile or record flag.', errorSchema),
             '404': jsonResponse('No artifact with that id.', errorSchema),
             '500': internalError,
           },
@@ -507,6 +565,36 @@ export function openApiDocument(baseUrl: string) {
           },
         },
       },
+      '/api/v1/market/index.json': {
+        get: {
+          operationId: 'getMarketIndex',
+          summary: 'DSH format-1 plugin market for package-installable bundles and profiles',
+          responses: {
+            '200': jsonResponse('The package market. Use catalog search for skills and presets.', {
+              type: 'object',
+              required: ['format', 'title', 'metadata', 'plugins'],
+              properties: {
+                format: { const: 1 },
+                title: { type: 'object' },
+                metadata: { type: 'object' },
+                plugins: {
+                  type: 'array',
+                  items: {
+                    type: 'object',
+                    required: ['name', 'metadata', 'versions'],
+                    properties: {
+                      name: { type: 'string' },
+                      metadata: { type: 'object' },
+                      versions: { type: 'array', items: { type: 'object' }, minItems: 1 },
+                    },
+                  },
+                },
+              },
+            }),
+            '500': internalError,
+          },
+        },
+      },
       '/api/v1/catalog/version': {
         get: {
           operationId: 'getCatalogVersion',
@@ -538,9 +626,10 @@ export function openApiDocument(baseUrl: string) {
                 'application/json': {
                   schema: {
                     ...catalogMetaSchema(),
+                    required: [...catalogMetaSchema().required, 'artifacts'],
                     properties: {
                       ...catalogMetaSchema().properties,
-                      artifacts: { type: 'array', items: artifactSummarySchema },
+                      artifacts: { type: 'array', items: summaryRef },
                     },
                   },
                 },

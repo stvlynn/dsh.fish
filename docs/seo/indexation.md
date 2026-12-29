@@ -10,13 +10,14 @@ canonical home of something.
 | URL                                 | Indexed              | Why                                                                                                                                                                             |
 | ----------------------------------- | -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `/` and `/:locale`                  | ✅                   | The landing page, per language.                                                                                                                                                 |
-| `/a/:artifactId`                    | ✅                   | The reason the site exists. One per indexed plugin, per language.                                                                                                               |
-| `/kind/:kind`                       | ✅ (page 1)          | "Skills for DeepSeek Harness" is a phrase people type. Retired `/kind/mcp-server` and `/kind/hook-bridge` 301 onto `/browse`.                                                  |
-| `/category/:category`               | ✅ (page 1)          | The "what is it for" axis people search along.                                                                                                                                  |
+| `/a/:artifactId`                    | ✅                   | One per eligible locale under the translation gate.                                                                                                               |
+| `/kind/:kind`                       | ✅ (nonempty page 1) | "Skills for DeepSeek Harness" is a phrase people type. Retired `/kind/mcp-server` and `/kind/hook-bridge` 301 onto `/browse`.                                                  |
+| `/category/:category`               | ✅ (nonempty page 1) | The "what is it for" axis people search along.                                                                                                                                  |
 | `/for/:topic`                       | ✅ (page 1, ≥3 rows) | Curated workflow pages; thin and paginated variants remain `noindex, follow`.                                                                                                   |
 | `/browse` (bare)                    | ✅                   | The catalog itself.                                                                                                                                                             |
 | `/browse?…` any query               | ❌ robots `Disallow` | A view of a listing that already has a canonical home. Also `noindex, follow` for crawlers that ignore robots.txt. Over-bound facet unions return 404.                          |
-| `/kind/…?offset=`                   | ❌ `noindex, follow` | Page two is a real page but not the page to land on for the term.                                                                                                               |
+| Later kind, category or topic pages | ❌ `noindex, follow` | Page two is a real page but not the page to land on for the term.                                                                                                               |
+| Explicit `.md` aliases              | ❌ `noindex, follow` | The HTML URL owns indexing. The alias sends the directive as an HTTP header. |
 | `/docs`                             | ✅                   | "How do I publish a dsh plugin" is a question people search.                                                                                                                    |
 | `/docs/…` (MDX pages)               | ✅                   | One URL per physical locale guide (`/docs/cli`, `/docs/publish/skill`, …). Retired `/docs/publish/mcp-server` and `/docs/publish/hook-bridge` 301 onto `/docs/plugins`. Generated from the Fumadocs source into `pages.xml`; fallback-only locales are not advertised. |
 | `/docs/search`                      | ❌                   | JSON title/description index for the section. Not a document.                                                                                                                   |
@@ -35,7 +36,7 @@ indexing, but the links out of it lead to pages that are.
 ## Faceted navigation
 
 The catalog can mint effectively unlimited URLs: any combination of `kind`,
-`category`, `sort`, `verified`, `q` and `offset` is a distinct query string
+`category`, `topic`, `sort`, `verified`, `q` and `offset` is a distinct query string
 over the same rows. This is the classic way a directory burns its crawl budget.
 
 These mechanisms work together:
@@ -57,8 +58,9 @@ These mechanisms work together:
    set-valued filters sorted and de-duplicated, so the same selection is one
    cache key whatever order it was clicked in.
 5. **Filter links carry `rel="nofollow"`.** The canonical home of a single-facet
-   listing is `/kind/<kind>` or `/category/<category>`, which the footer links
-   and the sitemap carries. A combination filter is a view of it.
+   listing is `/kind/<kind>`, `/category/<category>` or `/for/<topic>`. The
+   sitemap includes populated kinds and categories and topics with at least
+   three results. A combination filter is a view of it.
 6. **The single-facet listings get real paths**, so the terms worth ranking for
    have a stable, linkable, canonical document instead of a query string.
 
@@ -72,12 +74,12 @@ and 3 stop compliant and non-compliant crawlers respectively. Admission
 
 ## Locale quality gate
 
-Artifact translations are indexable when generated summary (and README, when
-the artifact has one) prose is still on the row — the current completed
-translation, or the previous completed body retained while a replacement is
-queued. `availableLocales` exposes that decision to
-the page head and sitemap. `SEO_LOCALE_GATING=false` preserves the previous
-all-locale behavior during backfill; enable it only after checking coverage.
+English is always eligible. With `SEO_LOCALE_GATING=true`, a translation
+needs displayable summary prose and, if the artifact has a README, displayable
+README prose. This includes a previous completed body while a replacement is
+queued. The page head uses `availableLocales` and the sitemap query uses the
+same eligibility criteria. With the gate off, both use every supported locale.
+Check coverage before enabling the gate.
 
 ## Pagination
 
@@ -89,6 +91,11 @@ Page one is the bare path: the widget deletes `offset` rather than writing
 `?offset=0`, so the first page has exactly one URL. Later pages are `noindex,
 follow`, which keeps them crawlable as a path to the plugin pages on them while
 keeping the term's landing page unambiguous.
+
+Markdown shares the 24-item page size with HTML. Discovery headers link to
+the same page and preserve only supported parameters. On artifact pages
+the Markdown alternate carries `profile`, while the HTML canonical and
+language alternates stay independent of the profile.
 
 ## Deprecated artifacts
 

@@ -1,19 +1,22 @@
 import { Form } from 'react-router'
+import smallWhale from './assets/breach-420.avif'
+import largeWhale from './assets/breach-750.avif'
 import type { Route } from './+types/home-page'
 import { hubContext } from '@/shared/api/hub-context'
 import { settleTogether } from '@/shared/lib/settle-together'
 import { CatalogGrid } from '@/widgets/catalog-grid/catalog-grid'
+import { cardData } from '@/entities/artifact'
 import { KindIcon } from '@/entities/artifact/ui/kind-icon'
 import { kindDescriptionKey, kindPluralKey } from '@/entities/artifact/model/types'
 import { ForwardIcon, SearchIcon } from '@/shared/ui/icon'
 import { requireLocale, translate, useT } from '@/shared/config/i18n'
 import { LocaleLink, useLocalePath } from '@/shared/ui/locale-link'
-import { errorMeta, organizationLd, pageMeta, websiteLd } from '@/shared/lib/seo'
+import { collectionLd, errorMeta, organizationLd, pageMeta, websiteLd } from '@/shared/lib/seo'
 import { AnimatedNumber } from '@/shared/ui/animated-number'
 
 export function meta({ loaderData, params }: Route.MetaArgs): Route.MetaDescriptors {
   if (!loaderData) return errorMeta(params.locale)
-  const { origin, locale } = loaderData
+  const { origin, locale, trending, rising, recent } = loaderData
   return pageMeta({
     origin,
     locale,
@@ -25,7 +28,19 @@ export function meta({ loaderData, params }: Route.MetaArgs): Route.MetaDescript
     description: translate(locale, 'app.description'),
     // The site-level nodes are emitted once, here, and referenced by `@id`
     // from every other page rather than repeated on each of them.
-    jsonLd: [websiteLd(origin, locale), organizationLd(origin, locale)],
+    jsonLd: [
+      websiteLd(origin, locale),
+      organizationLd(origin, locale),
+      collectionLd(origin, locale, {
+        path: '/',
+        name: translate(locale, 'home.heroTitle'),
+        description: translate(locale, 'home.heroSubtitle'),
+        items: [...trending, ...rising, ...recent].map((item) => ({
+          name: item.displayName,
+          path: `/a/${item.id}`,
+        })),
+      }),
+    ],
   })
 }
 
@@ -59,83 +74,87 @@ export async function loader({ context, params }: Route.LoaderArgs) {
   for (const item of rising) shown.add(item.id)
   const recent = recentPool.items.filter((item) => !shown.has(item.id)).slice(0, 3)
 
-  return { trending, rising, recent, facets, locale, origin: container.config.baseUrl }
+  return {
+    trending: trending.items.map(cardData),
+    rising: rising.map(cardData),
+    recent: recent.map(cardData),
+    kinds: facets.kinds.map(({ kind, count }) => ({ kind, count })),
+    locale,
+    origin: container.config.baseUrl,
+  }
 }
 
 export default function HomePage({ loaderData }: Route.ComponentProps) {
-  const { trending, rising, recent, facets } = loaderData
+  const { trending, rising, recent, kinds } = loaderData
   const t = useT()
   const localePath = useLocalePath()
-  const total = facets.kinds.reduce((sum, facet) => sum + facet.count, 0)
+  const total = kinds.reduce((sum, facet) => sum + facet.count, 0)
 
   return (
     <>
-      <section className="relative overflow-hidden border-b border-border">
-        {/* A single soft wash, not a full-bleed gradient: it gives the hero
-            depth without turning the page into a marketing landing. */}
-        <div
-          aria-hidden
-          className="pointer-events-none absolute left-1/2 top-0 size-[36rem] -translate-x-1/2 -translate-y-1/2 rounded-full bg-primary/10 blur-3xl"
-        />
-        <div className="relative mx-auto max-w-4xl px-6 py-16 text-center sm:py-24">
-          <h1 className="text-balance text-4xl font-semibold tracking-tight sm:text-6xl">
+      <section className="mx-auto grid max-w-6xl items-center gap-4 px-5 pb-10 pt-6 sm:px-6 md:grid-cols-[1.12fr_1fr] md:gap-6 md:py-14 lg:py-16">
+        <div className="min-w-0">
+          <h1 className="font-display text-balance [overflow-wrap:anywhere] text-[clamp(2.6rem,5vw,4.1rem)] leading-[1.02] tracking-[-0.035em]">
             {t('home.heroTitle')}
           </h1>
-          <p className="mx-auto mt-4 max-w-xl text-pretty text-lg leading-relaxed text-muted-foreground">
+          <p className="mt-4 max-w-[47ch] text-pretty text-base leading-relaxed text-muted-foreground lg:text-lg">
             {t('home.heroSubtitle')}
           </p>
 
           <Form
+            role="search"
             action={localePath('/browse')}
             method="get"
-            className="mx-auto mt-8 flex max-w-lg gap-2"
+            className="mt-6 flex items-center gap-2 rounded-full border border-border-strong bg-card p-1.5 pl-5 focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-ring"
           >
-            <div className="relative flex-1">
-              <SearchIcon className="pointer-events-none absolute left-4 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
-              <input
-                type="search"
-                name="q"
-                aria-label={t('nav.search')}
-                placeholder={t('home.searchPlaceholder')}
-                className="h-12 w-full rounded-lg border border-border bg-card pl-11 pr-4 text-sm outline-none transition-colors placeholder:text-muted-foreground focus:border-border-strong"
-              />
-            </div>
+            <SearchIcon className="size-5 shrink-0 text-muted-foreground" weight="bold" />
+            <input
+              type="search"
+              name="q"
+              aria-label={t('nav.search')}
+              placeholder={t('home.searchPlaceholder')}
+              className="h-11 min-w-0 flex-1 bg-transparent px-1 text-base outline-none placeholder:text-muted-foreground"
+            />
             <button
               type="submit"
-              className="press inline-flex h-12 items-center gap-2 rounded-lg bg-primary px-6 text-sm font-medium text-primary-foreground"
+              className="press material-face-primary inline-flex h-11 shrink-0 items-center gap-2 rounded-full px-5 text-sm font-semibold text-brand-foreground"
             >
-              <SearchIcon className="size-4" weight="bold" />
               {t('home.searchAction')}
+              <ForwardIcon className="hidden size-4 sm:block" weight="bold" />
             </button>
           </Form>
 
-          <p className="mt-7 text-sm text-muted-foreground">
-            <AnimatedNumber value={total} /> {t('home.statsArtifacts')}
-          </p>
-
-          {/* Each chip goes to that type's own indexable page rather than to a
-              `?kind=` filter, so the site's most linked-to internal pages are
-              the ones a crawler can rank. */}
-          <div className="mt-3 flex flex-wrap items-center justify-center gap-2">
-            {facets.kinds.map((facet) => (
+          <nav aria-label={t('home.byKind')} className="mt-4 flex flex-wrap items-center gap-1.5">
+            {kinds.map((facet) => (
               <LocaleLink
                 key={facet.kind}
                 to={`/kind/${facet.kind}`}
                 title={t(kindDescriptionKey(facet.kind))}
-                className="press inline-flex min-h-9 items-center gap-2 rounded-full border border-border bg-card px-3 py-1.5 text-xs font-medium text-muted-foreground hover:border-border-strong hover:text-foreground"
+                className="press material-face inline-flex min-h-9 items-center gap-1.5 rounded-full px-3 text-[13px] font-medium"
               >
                 <KindIcon kind={facet.kind} className="size-4 shrink-0" />
                 {t(kindPluralKey(facet.kind))}
-                <span className="tabular-nums opacity-60">{facet.count}</span>
+                <span className="text-xs text-muted-foreground tabular-nums">{facet.count}</span>
               </LocaleLink>
             ))}
-          </div>
+          </nav>
         </div>
+
+        <img
+          width="750"
+          fetchPriority="high"
+          height="500"
+          alt=""
+          src={largeWhale}
+          srcSet={`${smallWhale} 420w, ${largeWhale} 750w`}
+          sizes="(max-width: 767px) 225px, (max-width: 1152px) 44vw, 500px"
+          className="row-start-1 mx-auto w-52 sm:w-64 md:col-start-2 md:w-full"
+        />
       </section>
 
-      <div className="mx-auto max-w-6xl space-y-14 px-6 py-16">
-        <Rail title={t('home.trending')} to="/browse?sort=popular" linkKey="home.browseAll">
-          <CatalogGrid artifacts={trending.items} />
+      <div className="mx-auto max-w-6xl space-y-12 px-5 pb-16 sm:px-6">
+        <Rail title={t('home.trending')} to="/browse" linkKey="home.browseAll" total={total}>
+          <CatalogGrid artifacts={trending} />
         </Rail>
 
         {rising.length > 0 ? (
@@ -158,23 +177,30 @@ function Rail({
   title,
   to,
   linkKey,
+  total,
   children,
 }: {
   title: string
   to: string
   linkKey: string
+  total?: number
   children: React.ReactNode
 }) {
   const t = useT()
   return (
     <section>
-      <div className="mb-5 flex items-baseline justify-between">
-        <h2 className="text-xl font-semibold tracking-tight">{title}</h2>
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+        <h2 className="font-display text-[2rem] leading-tight tracking-tight">{title}</h2>
         <LocaleLink
           to={to}
-          className="inline-flex items-center gap-1 text-sm text-muted-foreground transition-colors hover:text-foreground"
+          className="inline-flex min-h-10 items-center gap-1.5 text-sm font-medium hover:underline"
         >
           {t(linkKey)}
+          {total !== undefined ? (
+            <span className="text-muted-foreground">
+              (<AnimatedNumber value={total} /><span className="sr-only"> {t('home.statsArtifacts')}</span>)
+            </span>
+          ) : null}
           <ForwardIcon className="size-3.5" weight="bold" />
         </LocaleLink>
       </div>

@@ -32,6 +32,9 @@ function capturingRepository() {
     incrementInstalls: async () => {},
     recordMetricsSnapshot: async () => {},
     listIdsByOrigin: async () => [],
+    countPublicArtifacts: async () => {
+      throw new Error('not used')
+    },
     listForSitemap: async () => {
       throw new Error('not used')
     },

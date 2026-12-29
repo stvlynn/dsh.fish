@@ -236,8 +236,8 @@ asserting CSS-pixel layout, not engine differences.
 
 **Catalog-card Social preview** (`e2e/catalog-og/`) is a fixture page that uses
 the same `--artifact-og-*` tokens as `app.css`. Playwright fulfills
-`/og-card-preview.html` and its PNGs from that folder (the spec cannot import
-`node:` modules — the loader is ESM and those compile to `require`). It asserts
+`/og-card-preview.html` and its PNGs from that folder. The preview reads the
+installed Sunbeam palette and the local surface overrides. It asserts
 image opacity, blur and title contrast, and writes treatment screenshots. Run
 that project alone with `pnpm exec playwright test --project=catalog-og`.
 
@@ -269,8 +269,10 @@ The suite asserts what only a browser can show:
 
 Interactions wait on hydration before clicking: `domcontentloaded` returns while
 the page is still the server's HTML, and the theme and menu toggles only know their
-state after an effect. `awaitHydration` uses the account slot, which is blank until
-the session resolves in the browser. The clipboard is stubbed, because headless
+state after an effect. `awaitHydration` waits for the `data-hydrated` attribute
+set by the app's first effect. Anonymous sign-in links now ship in the HTML.
+The `public-session` project checks anonymous navigation, tab resume and stale
+credentials. The clipboard is stubbed, because headless
 Chromium's is unreliable and the subject is the mark that swaps after a successful
 write.
 
@@ -387,21 +389,13 @@ pnpm run test:dsh
 
 ## Design tokens
 
-`frontend/src/app/styles/palette.test.ts` parses `app.css` — it never restates a
-colour — and asserts what a stylesheet cannot check for itself: every value is inside
-sRGB, every foreground/background pair the UI renders meets its WCAG threshold, the
-accent and neutral hues have not drifted, the three stacked surfaces stay
-distinguishable, and the dark block says the same thing in both places the cascade
-forces it to be written.
-
-Borders are deliberately absent from the contrast table. `--line` and `--line-strong`
-draw structure and hover feedback on surfaces a reader identifies by their content,
-so holding them to a component threshold would make the interface heavier for no
-accessibility gain.
-
-The `catalog-og` fixture reads its tokens out of `app.css` for the same reason. It
-used to restate them, which is how it ended up asserting contrast against a palette
-the product had already left behind.
+`frontend/src/app/styles/palette.test.ts` resolves the installed Sunbeam
+scale and the application's semantic aliases. The tests check sRGB gamut,
+WCAG contrast for foregrounds, focus and primary actions, separation
+between page, card and muted surfaces, and parity between explicit and
+system dark mode. The catalog social-preview fixture shares this token
+reader. Check the rendered site at mobile and desktop widths in both
+themes after changes to the token mapping.
 
 ## Test data
 

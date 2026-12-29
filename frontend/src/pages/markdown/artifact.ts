@@ -26,8 +26,8 @@ export function artifactMarkdown(
 
   const lines: string[] = [
     '---',
-    `title: ${artifact.displayName}`,
-    `description: ${oneLine(artifact.summary)}`,
+    `title: ${JSON.stringify(oneLine(artifact.displayName))}`,
+    `description: ${JSON.stringify(oneLine(artifact.summary))}`,
     `image: ${origin}/a/${artifact.id}/og.png`,
     '---',
     '',
@@ -53,6 +53,7 @@ export function artifactMarkdown(
     `- **${t('artifact.score')}:** ${artifact.score} (${artifact.grade})`,
     `- **${t('artifact.maintenanceLabel')}:** ${t(`artifact.maintenance.${artifact.maintenanceStatus}`)}`,
   )
+  if (artifact.deprecated) lines.push(`- **${t('artifact.deprecated')}**`)
   if (artifact.verified) lines.push(`- **${t('artifact.verified')}** ✓`)
   if (artifact.sourceCommitUrl && artifact.sourceCommitSha) {
     lines.push(
@@ -61,14 +62,8 @@ export function artifactMarkdown(
   }
   lines.push(`- **${t('artifact.updated')}:** ${artifact.updatedAt}`)
 
-  lines.push(
-    '',
-    `## ${t('install.title')}`,
-    '',
-    '```sh',
-    `npx @dsh-fish/cli add ${artifact.id}`,
-    '```',
-  )
+  lines.push('', `## ${t('install.title')}`, '', ...plan.warningKeys.map((key) => `- ${t(key)}`))
+  // The domain already emits the CLI command with the selected profile.
   for (const command of plan.manualCommands) {
     lines.push('', '```sh', command, '```')
   }
@@ -84,7 +79,7 @@ export function artifactMarkdown(
   lines.push(
     '',
     '```json',
-    JSON.stringify(artifactLd(origin, locale, artifact, plan.manualCommands), null, 2),
+    JSON.stringify(artifactLd(origin, locale, artifact, plan.manualCommands)),
     '```',
     '',
   )
@@ -98,8 +93,9 @@ export function listingItemMarkdown(
   locale: Locale,
   item: { id: string; displayName: string; summary: string },
 ): string {
-  const url = `${origin}${localizedPath(locale, `/a/${item.id}`)}`
-  return `- [${item.displayName}](${url}) — ${oneLine(item.summary)}`
+  const url = `${origin}${localizedPath(locale, `/a/${item.id}.md`)}`
+  const name = oneLine(item.displayName).replace(/([\\[\]])/g, '\\$1')
+  return `- [${name}](${url}) — ${oneLine(item.summary)}`
 }
 
 function oneLine(text: string): string {

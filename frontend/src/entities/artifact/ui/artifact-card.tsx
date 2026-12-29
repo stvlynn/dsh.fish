@@ -1,6 +1,5 @@
-import { motion, useReducedMotion } from 'motion/react'
 import { DownloadsIcon, StarsIcon, VerifiedIcon, WarningIcon } from '@/shared/ui/icon'
-import type { Artifact } from '../model/types'
+import type { CardData } from '../model/card-data'
 import { KindChip } from './kind-chip'
 import { GradeBadge } from './grade-badge'
 import { MaintenanceChip } from './maintenance-chip'
@@ -9,8 +8,6 @@ import { ArtifactOgBackdrop } from './artifact-og-backdrop'
 import { useT } from '@/shared/config/i18n'
 import { LocaleLink } from '@/shared/ui/locale-link'
 import { AnimatedNumber } from '@/shared/ui/animated-number'
-import { EASE_OUT } from '@/shared/lib/ease'
-import { cn } from '@/shared/lib/utils'
 
 /**
  * One catalog row.
@@ -27,26 +24,19 @@ import { cn } from '@/shared/lib/utils'
  * A GitHub Social preview, when the source has one, is a blurred texture
  * behind the type — never a second copy of the title.
  */
-export function ArtifactCard({ artifact, index = 0 }: { artifact: Artifact; index?: number }) {
+export function ArtifactCard({ artifact }: { artifact: CardData }) {
   const t = useT()
-  const reduce = useReducedMotion()
 
   return (
-    <motion.article
-      initial={reduce ? false : { opacity: 0, y: 8 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{
-        duration: 0.28,
-        ease: EASE_OUT,
-        // Staggered by position, capped so a full page never feels slow.
-        delay: reduce ? 0 : Math.min(index, 8) * 0.03,
-      }}
-      className="group relative isolate flex h-full flex-col overflow-hidden rounded-xl border border-border bg-card p-5 transition-[border-color] duration-150 hover:border-border-strong"
+    <article
+      data-artifact-id={artifact.id}
+      data-kind={artifact.kind}
+      className="group relative isolate flex h-full min-w-0 flex-col overflow-hidden rounded-2xl border border-border bg-card p-5 transition-colors hover:border-border-strong focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-ring"
     >
       {artifact.ogImageUrl ? <ArtifactOgBackdrop src={artifact.ogImageUrl} /> : null}
 
       <div className="relative flex h-full flex-col">
-        <div className="flex items-start justify-between gap-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <KindChip kind={artifact.kind} />
           <span className="flex shrink-0 items-center gap-2">
             <GradeBadge grade={artifact.grade} />
@@ -58,14 +48,14 @@ export function ArtifactCard({ artifact, index = 0 }: { artifact: Artifact; inde
                 {/* Filled, unlike every other mark on the card: verification is
                     an affirmed state, and it is one of the two places this palette
                     spends its single accent. */}
-                <VerifiedIcon className="size-3.5" weight="fill" />
+                <VerifiedIcon className="size-4" weight="fill" />
                 {t('artifact.verified')}
               </span>
             ) : null}
           </span>
         </div>
 
-        <h3 className="mt-3 text-balance text-base font-semibold leading-snug tracking-tight">
+        <h3 className="mt-3 text-lg font-semibold leading-snug tracking-tight [overflow-wrap:anywhere]">
           <LocaleLink
             to={`/a/${artifact.id}`}
             className="after:absolute after:inset-0 after:content-['']"
@@ -74,18 +64,19 @@ export function ArtifactCard({ artifact, index = 0 }: { artifact: Artifact; inde
           </LocaleLink>
         </h3>
 
-        <p className="mt-1.5 line-clamp-2 flex-1 text-pretty text-sm leading-relaxed text-muted-foreground">
+        <p className="mt-1.5 line-clamp-2 text-pretty [overflow-wrap:anywhere] text-sm leading-relaxed text-muted-foreground">
           {artifact.summary}
         </p>
 
-        <div className="mt-4 flex items-center gap-3 text-xs text-muted-foreground">
+        <div className="mt-auto flex flex-wrap items-center gap-2 pt-5 text-[13px] text-muted-foreground">
           {artifact.author ? (
             <span className="truncate font-medium">{artifact.author.name}</span>
           ) : null}
-          <span className="ml-auto flex shrink-0 items-center gap-3">
+          <span className="ml-auto flex flex-wrap items-center gap-3">
             {artifact.stats.stars > 0 ? (
               <Stat
                 icon={<StarsIcon className="size-3.5" />}
+                label={t('artifact.stars')}
                 value={artifact.stats.stars}
               />
             ) : null}
@@ -95,6 +86,7 @@ export function ArtifactCard({ artifact, index = 0 }: { artifact: Artifact; inde
             {artifact.stats.downloads > 0 ? (
               <Stat
                 icon={<DownloadsIcon className="size-3.5" />}
+                label={t('artifact.downloads')}
                 value={artifact.stats.downloads}
               />
             ) : null}
@@ -113,15 +105,16 @@ export function ArtifactCard({ artifact, index = 0 }: { artifact: Artifact; inde
           </div>
         ) : null}
       </div>
-    </motion.article>
+    </article>
   )
 }
 
-function Stat({ icon, value }: { icon: React.ReactNode; value: number }) {
+function Stat({ icon, label, value }: { icon: React.ReactNode; label: string; value: number }) {
   return (
-    <span className={cn('inline-flex items-center gap-1 tabular-nums')}>
+    <span title={label} className="inline-flex items-center gap-1 tabular-nums">
       {icon}
       <AnimatedNumber value={value} />
+      <span className="sr-only"> {label}</span>
     </span>
   )
 }

@@ -38,7 +38,7 @@ export default function SignInPage() {
 
   return (
     <div className="mx-auto flex min-h-[70vh] max-w-sm flex-col justify-center px-6 py-12">
-      <h1 className="text-2xl font-semibold tracking-tight">{t('auth.signInTitle')}</h1>
+      <h1 className="font-display text-4xl tracking-tight [overflow-wrap:anywhere]">{t('auth.signInTitle')}</h1>
       <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{t('auth.signInSubtitle')}</p>
 
       <button

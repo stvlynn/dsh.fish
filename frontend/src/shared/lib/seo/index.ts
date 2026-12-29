@@ -10,6 +10,7 @@ export {
   htmlPathFromMarkdownAlias,
   hreflangFor,
   markdownPath,
+  markdownUrl,
   type Alternate,
 } from './url'
 export {
@@ -20,6 +21,7 @@ export {
   interactionLd,
   organizationLd,
   websiteLd,
+  techArticleLd,
   type Crumb,
   type Ld,
   type ListedItem,

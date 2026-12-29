@@ -75,9 +75,16 @@ from the catalog snapshot and from edge cache.
 
 See [`adr-0004-artifact-ask-via-ada.md`](../decisions/adr-0004-artifact-ask-via-ada.md).
 
+## Preview and filter flags
+
+`GET /api/v1/artifacts/{id}/install-plan` previews the selected `profile`
+when `record` is absent, `false` or `0`. Only real installations should pass
+`record=true` or `record=1` to increment the counter. The catalog's `verified`
+filter accepts the same boolean values. Other values return HTTP 400.
+
 ## Pagination
 
-Catalog listings (`GET /api/v1/artifacts`, the browse/kind/category loaders)
+Catalog listings (`GET /api/v1/artifacts`, the HTML and Markdown browse, kind, category and topic loaders)
 use **offset pagination**. The HTML pages must stay crawlable as real
 `?offset=` links, and the Worker already calls the use case in-process, so a
 cursor token would not save a D1 hop.

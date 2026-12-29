@@ -12,7 +12,7 @@ dsh.fish 是 DeepSeek Harness 的公開外掛中心。本頁是開發者入口�
 - OpenAPI 3.1：`/openapi.json`
 - API catalog（RFC 9727）：`/.well-known/api-catalog`
 
-匿名 JSON（無需工作階段）：`GET /api/health`、`GET /api/v1/artifacts`、`GET /api/v1/artifacts/{id}`、`GET /api/v1/catalog/snapshot`、`GET /api/v1/catalog/version`、`GET /api/v1/facets`、`GET /api/v1/scoring`、`GET /api/v1/artifacts/{id}/reviews`、`GET /api/v1/artifacts/{id}/install-plan`、`POST /api/v1/artifacts/{id}/ask`（SSE）。
+公開端點（無需工作階段）：`GET /api/health`、`GET /api/v1/artifacts`、`GET /api/v1/artifacts/{id}`、`GET /api/v1/market/index.json`、`GET /api/v1/catalog/snapshot`、`GET /api/v1/catalog/version`、`GET /api/v1/facets`、`GET /api/v1/scoring`、`GET /api/v1/artifacts/{id}/reviews`、`GET /api/v1/artifacts/{id}/install-plan`、`POST /api/v1/artifacts/{id}/ask`（SSE）。
 
 示例見 [dsh.fish REST API](/docs/api)。
 
@@ -34,7 +34,7 @@ dsh.fish 是 DeepSeek Harness 的公開外掛中心。本頁是開發者入口�
 
 ## Markdown
 
-傳送 `Accept: text/markdown` 或使用 `.md` 別名。curl 預設 `*/*`（不含 `text/html`）時，HTTP 404 會给出 Markdown 指引。
+傳送 `Accept: text/markdown` 或使用 `.md` 別名。curl 預設 `*/*`（不含 `text/html`）時，HTTP 404 會給出 Markdown 指引。
 
 ## 認證
 

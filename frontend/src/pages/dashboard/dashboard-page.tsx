@@ -174,7 +174,7 @@ function Frame({ identity, children }: { identity?: Identity; children: React.Re
       <div className="flex items-center gap-4">
         {identity ? <Avatar src={identity.image} name={identity.name} size="lg" /> : null}
         <div className="min-w-0">
-          <h1 className="text-2xl font-semibold tracking-tight">{t('dashboard.title')}</h1>
+          <h1 className="font-display text-4xl tracking-tight [overflow-wrap:anywhere]">{t('dashboard.title')}</h1>
           {identity ? (
             <p className="truncate text-sm text-muted-foreground">{identity.name}</p>
           ) : null}

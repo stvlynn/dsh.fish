@@ -16,19 +16,20 @@ Machine-readable contract:
 - OpenAPI 3.1: `/openapi.json`
 - API catalog (RFC 9727): `/.well-known/api-catalog`
 
-Anonymous JSON endpoints (no session cookie):
+These endpoints work without a session cookie.
 
 | Method | Path | Purpose |
 | --- | --- | --- |
 | `GET` | `/api/health` | Liveness `{ "status": "ok" }` |
-| `GET` | `/api/v1/artifacts` | Search. Query: `q`, `kind`, `category`, `topic`, `sort`, `verified`, `limit`, `offset` |
+| `GET` | `/api/v1/artifacts` | Search by `q`, `locale`, `kind`, `category`, `topic`, `sort`, `verified`, `limit`, `offset` |
 | `GET` | `/api/v1/artifacts/{id}` | Artifact detail |
+| `GET` | `/api/v1/market/index.json` | Format-1 package market for bundles and profiles |
 | `GET` | `/api/v1/catalog/snapshot` | Full catalog JSON (ETag / 304) |
 | `GET` | `/api/v1/catalog/version` | Snapshot version |
-| `GET` | `/api/v1/facets` | Kind and tag counts |
+| `GET` | `/api/v1/facets` | Kind, category and topic counts |
 | `GET` | `/api/v1/scoring` | Ranking weights |
 | `GET` | `/api/v1/artifacts/{id}/reviews` | Public reviews |
-| `GET` | `/api/v1/artifacts/{id}/install-plan` | Install plan |
+| `GET` | `/api/v1/artifacts/{id}/install-plan` | Preview a plan with `profile`. Omit `record` for previews. |
 | `POST` | `/api/v1/artifacts/{id}/ask` | SSE Q&A over the artifact |
 
 See [dsh.fish REST API](/docs/api) for query examples. The site map for agents is `/llms.txt`.
@@ -41,7 +42,7 @@ Failed `/api/*` responses use `application/json` (including unknown paths, HTTP 
 {
   "error": {
     "code": "NOT_FOUND",
-    "message": "No route matches this path.",
+    "message": "No API route matches this path.",
     "hint": "List endpoints with GET /openapi.json. Start at /llms.txt or /docs/developers.",
     "details": {}
   }
@@ -52,7 +53,9 @@ Failed `/api/*` responses use `application/json` (including unknown paths, HTTP 
 
 ## Markdown without JavaScript
 
-Send `Accept: text/markdown` (or `text/x-markdown`, or a `.md` URL alias) for catalog pages: home, browse, kind, category, artifact, and docs. Agents that send `*/*` without `text/html` receive markdown on HTTP 404 pages so a missing URL still lists `/llms.txt`, `/sitemap.xml`, and this page.
+Use `Accept: text/markdown`, `text/x-markdown` or a `.md` URL on home, browse, kind, category, topic, artifact, docs and blog pages. Start at `/browse.md?topic=memory` or `/for/code-review.md` and follow the next or previous links. Listings use the same 24 items per page as HTML.
+
+Agents that send `*/*` without `text/html` receive markdown on HTTP 404 pages so a missing URL still lists `/llms.txt`, `/sitemap.xml`, and this page.
 
 ## Authentication
 

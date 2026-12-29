@@ -6,6 +6,7 @@ import tailwindcss from '@tailwindcss/vite'
 import { fumadocsMdx } from 'fumadocs-mdx/vite'
 import { defineConfig, type Plugin } from 'vite'
 import tsconfigPaths from 'vite-tsconfig-paths'
+import { iconWeights } from './scripts/icon-weights'
 
 /**
  * `@types/mdx` is a .d.ts package whose `index.d.ts` imports `mdx/types` and
@@ -66,8 +67,25 @@ function stubMdxTypesPackage(): Plugin {
 }
 
 export default defineConfig({
+  // Keep the shared glyphs together instead of issuing a module request
+  // per icon. Leave React in the framework's shared runtime.
+  environments: {
+    client: {
+      build: {
+        rollupOptions: {
+          output: {
+            onlyExplicitManualChunks: true,
+            manualChunks(id) {
+              if (id.includes('/@phosphor-icons/react/dist/')) return 'icons'
+            },
+          },
+        },
+      },
+    },
+  },
   ssr: { noExternal: ['@dsh-fish/backend'] },
   plugins: [
+    iconWeights(),
     stubMdxTypesPackage(),
     ...(process.env.DSH_RUNTIME === 'node'
       ? [

@@ -17,7 +17,7 @@ an agent drives.
 | Concern                   | Choice                                                                           |
 | ------------------------- | -------------------------------------------------------------------------------- |
 | Runtime                   | Node 24 on Singapore VPS; retained Cloudflare Worker adapter                     |
-| Frontend                  | React 19 + React Router 8 (SSR), Tailwind CSS 4, beui components                 |
+| Frontend                  | React 19 + React Router 8 (SSR), Tailwind CSS 4, Sunbeam, beui                 |
 | Backend                   | Hono, layered DDD                                                                |
 | Database                  | TencentDB MySQL over the private network; frozen D1 source retained; Drizzle ORM |
 | Cache / secondary storage | Redis (Node); Cloudflare KV (retained Worker adapter)                            |
@@ -104,6 +104,13 @@ from the GitHub OAuth profile, opening a beui popover that carries the dashboard
 link and sign-out. Nothing about the account is duplicated in the navigation,
 at any width. Sign-in is GitHub only; there is no email/password path.
 
+The root loader passes only the presence of a Better Auth session cookie to the
+header. With no such cookie, a public document renders the localized sign-in
+link immediately. A possible session loads the Better Auth client and verifies
+the session before displaying the portrait. Restoring a tab or a cached page
+also triggers verification because another tab may have signed the reader in.
+The hint grants no permissions. The API always verifies credentials.
+
 The plugin page header gives the repository author their own card, in the
 column the install panel occupies below: beui's Avatar, the name the catalog
 stored, and an outbound link to the profile. The source link sits directly
@@ -158,7 +165,7 @@ is in-column chrome beside `SiteHeader`. `widgets/docs-scoring` renders
 `DescribeScoring` so the documented formula cannot drift from
 `GET /api/v1/scoring`. `widgets/docs-media` renders controlled, responsive
 video with a localized caption and transcript. `fumadocs-ui` is not a dependency: theme is the
-existing cookie on `<html>`, and the palette stays hue 263.
+existing cookie on `<html>`, and the page shares the registry palette.
 
 Two same-layer imports are allowed so the slug list exists once:
 
@@ -569,37 +576,20 @@ resolved value straight into each utility, so a theme key defined as
 `var(--color-background)` bakes the light value into `bg-background` and no dark
 override can reach it.
 
-### The palette is derived from the brand mark, not chosen
+### Registry design and delivery
 
-The one accent is the whale's own blue. `icons/whale-brand.png` is hue 263 over
-two thirds of the mark — `oklch(0.529 0.257 263)` for the body, the same hue at
-`0.320 0.164` for its shadow — and the plugin tiles on the social card are drawn
-in that hue too, so the accent is hue 263 at whatever lightness each theme can
-carry. The whale's cyan belly is part of the artwork and is not a second accent
-the UI may spend.
+The site uses Sunbeam foundations from `@astrafoundry/design` with the
+existing React Router shell and semantic utilities. The blue whale remains
+the product mark. The registry's warm surfaces, flat controls, yellow
+search action, locally served fonts and script-independent cards are
+described in [UI patterns](../frontend/ui-patterns.md). Share previews
+use their own blue identity.
 
-Every neutral shares one cool hue, because the ground the brand is drawn on is
-cool: the social card is `oklch(0.148 0.035 242)`. An earlier palette mixed a
-warm paper ground with a cool foreground, which left the greys disagreeing with
-each other. Dark mode's ground now sits close to the card's own value, so
-arriving from a shared link is continuous rather than a step onto a lighter,
-flatter page.
-
-`app/styles/palette.test.ts` holds the authored values to what a stylesheet
-cannot check for itself: that every colour is inside sRGB, that the pairs the UI
-renders meet their contrast threshold, and that the dark block — which the
-cascade forces to be written twice — says the same thing both times.
-
-The social cards inline the same tokens, so regenerate them with
-`pnpm --filter @dsh-fish/frontend run og:build` after any palette change.
-
-### One accent, and kinds are named not coloured
-
-Artifact kinds are distinguished by their label and their mark, not by a hue.
-Per-kind colours competed with the accent and encoded nothing a reader could
-learn; the chip says "Skill" in words and carries the kind's glyph, both of
-which are unambiguous, translatable and readable without colour vision. Colour
-is reserved for the primary action and the verified badge.
+The public API retains complete summaries. Listing loaders send only
+the fields needed for cards, pagination and metadata to the browser.
+Home projects the type counts separately and describes the same ordered
+set of links in its schema.org collection. Keep metadata and rendered
+items derived from one result set.
 
 ### Catalog cards use the repository Social preview as texture
 
@@ -619,13 +609,12 @@ with a `var(--card)` gradient scrim. Type stays on `--fg` / `--muted-fg`.
 Opacity, blur and the scrim are CSS variables in `app.css` — theme
 differences do not scatter as `dark:` on the component.
 
-### Counts tick through a shared NumberFlow wrapper
+### Counts in catalog rows
 
-`@number-flow/react` is wrapped in `shared/ui/animated-number.tsx`. Compact
-formatting (`1.2k`) stays in `compactNumberParts` so Cloudflare's ICU and
-the browser cannot disagree at hydration. The wrapper pins `locales="en"`
-and explicit fraction digits. First paint is static; digits only spin if
-that instance's value later changes, so scanning the grid does not animate.
+`shared/ui/animated-number.tsx` renders a native `data` element with the exact
+count and its compact text. Both server and browser use `compactNumber`.
+A changed label animates with the Web Animations API unless reduced motion is
+enabled. The initial render has no animation or per-counter shadow tree.
 
 ### Readmes are third-party content, rendered structurally
 

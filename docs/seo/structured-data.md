@@ -10,7 +10,8 @@ One connected graph, emitted as `application/ld+json` through React Router's
 | `WebSite` (+ `SearchAction`) | Home, per language | `websiteLd` |
 | `Organization` | Home, per language | `organizationLd` |
 | `BreadcrumbList` | Artifact, kind, category, topic, browse, docs, blog, submit | `breadcrumbLd` |
-| `CollectionPage` + `ItemList` | Browse, kind, category, topic, blog index, blog series | `collectionLd` |
+| `CollectionPage` + `ItemList` | Home, browse, kind, category, topic, blog index, blog series | `collectionLd` |
+| `TechArticle` | Product guides below `/docs` | `techArticleLd` |
 | `BlogPosting` | Blog post | `blogPostingLd` |
 | `SoftwareApplication` | Artifact detail | `artifactLd` |
 
@@ -24,9 +25,14 @@ mark.
 `shared/config/site.ts`. Adding a profile the project does not control would
 claim an identity it cannot back.
 
-`WebSite` and `Organization` are emitted **once**, on the home page, and
-referenced by `@id` from every other page (`isPartOf`, `publisher`). Repeating
-them on every page would restate the same facts a few thousand times per crawl.
+Each localized home page emits `WebSite` and `Organization`. Other nodes
+refer to their stable `@id` values through `isPartOf` and `publisher`.
+
+The home's `CollectionPage` lists the plugin cards in display order. The
+loader selects up to six trending plugins, up to three rising plugins with
+positive seven-day star velocity and up to three recently updated plugins.
+It removes repeats across sections before passing the same lists to the
+HTML grid and the `ItemList` builder. Empty sections add no entries.
 
 `WebSite.alternateName` is `dsh`, the abbreviation a brand query actually
 types. `name` stays `dsh.fish`, which is the sitename Google prints on a
@@ -60,28 +66,28 @@ weekly downloads and stars as `InteractionCounter` nodes. Those are measured
 numbers, and it is the one place schema.org lets a registry state popularity
 without inventing a rating.
 
-`softwareHelp` carries the install command, but only a real one: a plan's
-`manualCommands` can include comment lines (`# Copy the composition to …`) that
-are instructions to a reader, and publishing one would tell a machine that `#`
-is how you install this.
+`SoftwareApplication.identifier` is the stable catalog id. `mainEntityOfPage`
+points to the localized HTML URL and `image` names the artifact's generated
+preview. A GitHub source is linked through `isBasedOn` to a
+`SoftwareSourceCode` node with `codeRepository` and, if known, its pinned
+commit URL. Other sources use their source URL directly.
 
-`BlogPosting` is emitted on a post with facts the page has: `headline`,
-`description`, `datePublished`, `author` as a `Person` name. `wordCount` and
-a dedicated `image` are omitted — counting words for a crawler is invention,
-and the site-wide Open Graph card is not the article's photograph.
+`softwareHelp` is a `CreativeWork` with the first executable install command
+as its text. The builder skips comments in the plan.
+
+`BlogPosting` and `TechArticle` share the guide or post's canonical URL,
+headline, description, publisher and language. The post also supplies its
+author, publication date and real WebP cover, the same image used for Open
+Graph and Twitter previews. Guides lack publication dates and author fields
+in their source, so the builder omits these properties.
 
 ## Language
 
-Every node carries `inLanguage` set to the same tag as `<html lang>` — the
-locale registry's `tag` field, so `zh-Hans` rather than `zh-CN`, matching the
-`hreflang` set.
-
-The artifact node's `name`, `description` and `keywords` come from the crawled
-manifest and stay in whatever language the author wrote. Only the frame around
-them is translated: `applicationSubCategory` (the artifact's type),
-`softwareRequirements`, and the breadcrumb names. See
-[`../frontend/i18n.md`](../frontend/i18n.md) for why the catalog itself is not
-translated.
+Localized creative works carry `inLanguage` from the locale registry's
+`tag` field, matching `hreflang`. Artifact names and keywords come from
+the manifest. The description uses the same localized summary selected for
+the page, with the source summary as fallback. See
+[`../frontend/i18n.md`](../frontend/i18n.md).
 
 ## Adding a node
 

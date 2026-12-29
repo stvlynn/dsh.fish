@@ -1,3 +1,5 @@
+import { getSessionCookie } from 'better-auth/cookies'
+import { useEffect } from 'react'
 import {
   isRouteErrorResponse,
   Links,
@@ -15,6 +17,7 @@ import { SiteFooter } from '@/widgets/site-footer/site-footer'
 import { CommunityToasts, readDismissedToasts } from '@/widgets/community-toasts'
 import {
   DEFAULT_LOCALE,
+  catalogUrl,
   LocaleProvider,
   localizedPath,
   splitLocalePath,
@@ -36,12 +39,6 @@ export const links: Route.LinksFunction = () => [
   { rel: 'icon', href: '/favicon-48.png', type: 'image/png', sizes: '48x48' },
   { rel: 'icon', href: '/favicon-96.png', type: 'image/png', sizes: '96x96' },
   { rel: 'apple-touch-icon', href: '/apple-touch-icon.png', sizes: '180x180' },
-  { rel: 'preconnect', href: 'https://fonts.googleapis.com' },
-  { rel: 'preconnect', href: 'https://fonts.gstatic.com', crossOrigin: 'anonymous' },
-  {
-    rel: 'stylesheet',
-    href: 'https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap',
-  },
 ]
 
 /**
@@ -78,6 +75,9 @@ export function loader({ request, context }: Route.LoaderArgs) {
   // locale and would silently flip the document to the default language.
   const pathname = url.pathname.replace(/\.data$/, '')
   return {
+    // A hint for the header only. Never serialize the credential or use
+    // cookie presence as proof of identity.
+    hasSessionCookie: getSessionCookie(request) !== null,
     theme: readThemeCookie(cookie),
     locale: splitLocalePath(pathname).locale,
     dismissedToasts: readDismissedToasts(cookie),
@@ -99,6 +99,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
   const gaMeasurementId = data?.gaMeasurementId
   const adsensePublisherId = data?.adsensePublisherId
   const { lang, dir } = documentLanguage(locale)
+  const messages = catalogUrl(locale)
 
   return (
     <html lang={lang} dir={dir} className={theme === 'system' ? undefined : theme}>
@@ -106,6 +107,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
         <meta charSet="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
         <meta name="color-scheme" content="light dark" />
+        {messages ? <link rel="preload" href={messages} as="fetch" crossOrigin="anonymous" /> : null}
         <Meta />
         <Links />
         {gaMeasurementId ? <GoogleAnalytics measurementId={gaMeasurementId} /> : null}
@@ -131,6 +133,14 @@ export function Layout({ children }: { children: React.ReactNode }) {
 }
 
 export default function App() {
+  useEffect(() => {
+    // The anonymous account link is already present in the server HTML.
+    // Give browser tests a signal independent of the viewer's session.
+    document.documentElement.dataset.hydrated = 'true'
+    return () => {
+      delete document.documentElement.dataset.hydrated
+    }
+  }, [])
   const data = useRouteLoaderData<typeof loader>('root')
   const { pathname } = useLocation()
   const { path } = splitLocalePath(pathname.replace(/\.data$/, ''))
@@ -141,8 +151,8 @@ export default function App() {
 
   return (
     <div className="flex min-h-screen min-w-0 flex-col">
-      <SiteHeader />
-      <main id="main" className="min-w-0 flex-1">
+      <SiteHeader hasSessionCookie={data?.hasSessionCookie === true} />
+      <main id="main" tabIndex={-1} className="min-w-0 flex-1 scroll-mt-20">
         <Outlet />
       </main>
       {footerInPage ? null : <SiteFooter />}

@@ -1,5 +1,6 @@
 import { data } from 'react-router'
 import type { Route } from './+types/artifact-detail-page'
+import { isDomainError } from '@/entities/artifact'
 import { hubContext } from '@/shared/api/hub-context'
 import { ArtifactReviews } from '@/widgets/artifact-reviews/artifact-reviews'
 import { ArtifactAsk, ArtifactAskSuggestions } from '@/widgets/artifact-ask'
@@ -30,7 +31,8 @@ import {
   WarningIcon,
   type Icon,
 } from '@/shared/ui/icon'
-import { isLocale, requireLocale, translate, useLocale, useT } from '@/shared/config/i18n'
+import { isLocale, LOCALE_CODES, requireLocale, translate, useLocale, useT } from '@/shared/config/i18n'
+import { OG_IMAGE } from '@/shared/config/site'
 import { LocaleLink } from '@/shared/ui/locale-link'
 import { Markdown } from '@/shared/ui/markdown'
 import { artifactSearchTitle, breadcrumbLd, errorMeta, pageMeta } from '@/shared/lib/seo'
@@ -45,11 +47,12 @@ import { AnimatedNumber } from '@/shared/ui/animated-number'
  * stored, including the previous completed version while a replacement runs.
  * The rest of the page frame is localized from the checked-in message catalogs.
  */
-export function meta({ loaderData, params }: Route.MetaArgs): Route.MetaDescriptors {
+export function meta({ loaderData, params, location }: Route.MetaArgs): Route.MetaDescriptors {
   // A 404 renders the error boundary, so loaderData is absent there.
   if (!loaderData) return errorMeta(params.locale)
 
-  const { artifact, plan, reviews, origin, locale, localeIndexable } = loaderData
+  const { artifact, plan, reviews, origin, locale, indexLocales } = loaderData
+  const localeIndexable = indexLocales.includes(locale)
   const kindName = translate(locale, kindLabelKey(artifact.kind))
 
   return pageMeta({
@@ -58,16 +61,17 @@ export function meta({ loaderData, params }: Route.MetaArgs): Route.MetaDescript
     // Deliberately without `?profile=`: previewing the plan for another profile
     // is the same document, and every one of them must fold into this URL.
     path: `/a/${artifact.id}`,
+    markdownParams: new URLSearchParams(location.search),
     // A per-artifact social card drawn from the catalog row, served by the
     // `/a/<id>/og.png` route, instead of the site-wide default card.
-    imagePath: `/a/${artifact.id}/og.png`,
+    image: { ...OG_IMAGE, path: `/a/${artifact.id}/og.png`, alt: artifact.displayName },
     title: artifactSearchTitle(locale, artifact.displayName, artifact.summary),
     description: translate(locale, 'seo.artifact.description', {
       summary: artifact.summary,
       kind: kindName,
     }),
     index: localeIndexable,
-    availableLocales: artifact.availableLocales.filter(isLocale),
+    availableLocales: indexLocales,
     type: 'article',
     jsonLd: localeIndexable ? [
       artifactLd(
@@ -96,23 +100,25 @@ export async function loader({ context, params, request }: Route.LoaderArgs) {
   const { container } = context.get(hubContext)
   const profile = new URL(request.url).searchParams.get('profile') ?? undefined
 
-  const artifact = await container.useCases.getArtifactDetail
-    .execute(params.artifactId, locale)
-    .catch(() => undefined)
+  const preview = await container.useCases.getArtifactDetail
+    .preview(params.artifactId, locale, profile)
+    .catch((error: unknown) => {
+      // Temporary storage errors must not tell crawlers to drop a real plugin.
+      if (
+        isDomainError(error) &&
+        (error.code === 'NOT_FOUND' || (error.code === 'INVALID_ARGUMENT' && 'raw' in error.details))
+      ) {
+        return undefined
+      }
+      throw error
+    })
 
-  if (!artifact) {
+  if (!preview) {
     throw data({ message: translate(locale, 'notFound.body') }, { status: 404 })
   }
 
-  // Previewing a plan is not installing: `recordInstall` stays off here, so the
-  // install counter never becomes a page-view counter.
-  const [plan, reviews] = await Promise.all([
-    container.useCases.resolveInstallPlan.execute({
-      artifactId: artifact.id,
-      ...(profile === undefined ? {} : { profile }),
-    }),
-    container.useCases.getArtifactReviews.execute(artifact.id),
-  ])
+  const { artifact, plan } = preview
+  const reviews = await container.useCases.getArtifactReviews.forArtifact(artifact)
 
   return {
     artifact,
@@ -121,8 +127,10 @@ export async function loader({ context, params, request }: Route.LoaderArgs) {
     locale,
     now: Date.now(),
     origin: container.config.baseUrl,
-    localeIndexable:
-      !container.config.seoLocaleGating || artifact.availableLocales.includes(locale),
+    // Match the sitemap even during backfill, when gating is disabled.
+    indexLocales: container.config.seoLocaleGating
+      ? artifact.availableLocales.filter(isLocale)
+      : LOCALE_CODES,
   }
 }
 
@@ -189,7 +197,7 @@ export default function ArtifactDetailPage({ loaderData }: Route.ComponentProps)
               ) : null}
             </div>
 
-            <h1 className="mt-4 text-3xl font-semibold tracking-tight">{artifact.displayName}</h1>
+            <h1 className="mt-4 font-display text-4xl tracking-tight [overflow-wrap:anywhere]">{artifact.displayName}</h1>
             <p className="mt-2 max-w-2xl text-lg leading-relaxed text-muted-foreground">
               {artifact.summary}
             </p>

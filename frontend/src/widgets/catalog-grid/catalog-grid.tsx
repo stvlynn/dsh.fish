@@ -1,5 +1,5 @@
 import { ArtifactCard } from '@/entities/artifact/ui/artifact-card'
-import type { Artifact } from '@/entities/artifact/model/types'
+import type { CardData } from '@/entities/artifact'
 import { useT } from '@/shared/config/i18n'
 import { LocaleLink } from '@/shared/ui/locale-link'
 import { BrowseIcon, SearchIcon, SubmitIcon } from '@/shared/ui/icon'
@@ -8,7 +8,7 @@ import { BrowseIcon, SearchIcon, SubmitIcon } from '@/shared/ui/icon'
  * The result grid. Empty state is a real state, not a blank area: it says what
  * happened and offers the two ways forward.
  */
-export function CatalogGrid({ artifacts }: { artifacts: readonly Artifact[] }) {
+export function CatalogGrid({ artifacts }: { artifacts: readonly CardData[] }) {
   const t = useT()
 
   if (artifacts.length === 0) {
@@ -47,8 +47,8 @@ export function CatalogGrid({ artifacts }: { artifacts: readonly Artifact[] }) {
 
   return (
     <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-      {artifacts.map((artifact, index) => (
-        <ArtifactCard key={artifact.id} artifact={artifact} index={index} />
+      {artifacts.map((artifact) => (
+        <ArtifactCard key={artifact.id} artifact={artifact} />
       ))}
     </div>
   )

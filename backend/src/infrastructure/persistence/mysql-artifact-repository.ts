@@ -309,7 +309,15 @@ export class MysqlArtifactRepository implements ArtifactRepository {
     })
   }
 
-  async listForSitemap(request: PageRequest): Promise<Page<SitemapEntry>> {
+  async countPublicArtifacts(): Promise<number> {
+    const [row] = await this.db
+      .select({ total: sql<number>`count(*)` })
+      .from(artifacts)
+      .where(eq(artifacts.deprecated, false))
+    return Number(row?.total ?? 0)
+  }
+
+  async listForSitemap(request: PageRequest, includeLocales = true): Promise<Page<SitemapEntry>> {
     // A deprecated artifact still resolves and is still linked from the pages
     // that reference it, but it is not something to invite a crawler to.
     const where = eq(artifacts.deprecated, false)
@@ -331,7 +339,7 @@ export class MysqlArtifactRepository implements ArtifactRepository {
 
     const ids = pageRows.map((row) => row.id)
     const localeRows =
-      ids.length === 0
+      !includeLocales || ids.length === 0
         ? []
         : await this.db
             .select({
@@ -354,11 +362,6 @@ export class MysqlArtifactRepository implements ArtifactRepository {
             )
             .where(
               and(
-                // D1 allows at most 100 bound parameters per statement. A
-                // sitemap page contains 1,000 artifacts, so expanding `ids`
-                // with `inArray` makes the whole endpoint fail before it can
-                // emit XML. `json_each` keeps the complete page in one query
-                // while binding the id set as a single JSON value.
                 inArray(artifactSummaryTranslations.artifactId, ids),
                 displayableLocalizedProse(),
               ),

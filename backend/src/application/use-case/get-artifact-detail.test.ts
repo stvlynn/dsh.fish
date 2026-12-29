@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { Artifact } from '../../domain/artifact/artifact.js'
 import type { ArtifactRepository } from '../../domain/artifact/artifact-repository.js'
 import type {
@@ -13,6 +13,8 @@ import type {
 import type { Slug } from '../../domain/shared/slug.js'
 import { readmeDigest } from '../lib/readme-digest.js'
 import { GetArtifactDetail } from './get-artifact-detail.js'
+import { GetArtifactReviews } from './get-artifact-reviews.js'
+import { ResolveInstallPlan } from './resolve-install-plan.js'
 
 const artifact = Artifact.create({
   id: 'dsh-hello',
@@ -37,6 +39,9 @@ function artifactRepository(): ArtifactRepository {
     incrementInstalls: async () => {},
     recordMetricsSnapshot: async () => {},
     listIdsByOrigin: async () => [],
+    countPublicArtifacts: async () => {
+      throw new Error('not used')
+    },
     listForSitemap: async () => {
       throw new Error('not used')
     },
@@ -210,5 +215,48 @@ describe('GetArtifactDetail README localization', () => {
 
     expect(detail.summary).toBe('ドキュメントなし。')
     expect(detail.readmeMarkdown).toBeUndefined()
+  })
+})
+
+describe('GetArtifactDetail document preview', () => {
+  it('uses one row for detail, install preview and reviews without counting an install', async () => {
+    const repo = artifactRepository()
+    const lookup = vi.spyOn(repo, 'findById')
+    const installs = vi.spyOn(repo, 'incrementInstalls')
+    const useCase = new GetArtifactDetail(repo, translations(), summaryTranslations())
+    const reviews = new GetArtifactReviews(
+      {
+        save: async () => {},
+        summarize: async () => ({ count: 0, distribution: [0, 0, 0, 0, 0] }),
+        listByArtifact: async () => [],
+      },
+      repo,
+    )
+    const { artifact: detail, plan } = await useCase.preview(artifact.id, 'ja', 'local-dsh')
+    await reviews.forArtifact(detail)
+    expect(lookup).toHaveBeenCalledExactlyOnceWith(artifact.id)
+    expect(installs).not.toHaveBeenCalled()
+
+    const installPlan = await new ResolveInstallPlan(repo).execute({
+      artifactId: artifact.id,
+      profile: 'local-dsh',
+      recordInstall: true,
+    })
+    expect(installPlan).toEqual(plan)
+    expect(installs).toHaveBeenCalledExactlyOnceWith(artifact.id, 1)
+  })
+
+  it('defaults to web and keeps missing-artifact and invalid-profile errors', async () => {
+    const repo = artifactRepository()
+    const installs = vi.spyOn(repo, 'incrementInstalls')
+    const useCase = new GetArtifactDetail(repo, translations(), summaryTranslations())
+    expect((await useCase.preview(artifact.id, 'en')).plan).toMatchObject({
+      profile: 'web',
+    })
+    await expect(useCase.preview('missing', 'en')).rejects.toMatchObject({ code: 'NOT_FOUND' })
+    await expect(useCase.preview(artifact.id, 'en', '#')).rejects.toMatchObject({
+      code: 'INVALID_ARGUMENT',
+    })
+    expect(installs).not.toHaveBeenCalled()
   })
 })

@@ -19,7 +19,7 @@ test.describe('catalog facet bounds', () => {
 
     const rail = page.locator('aside')
     // The three selected chips stay links, so each can be cleared.
-    await expect(rail.locator('a[aria-pressed="true"]')).toHaveCount(CATEGORY_LIMIT)
+    await expect(rail.locator('a[data-selected="true"]')).toHaveCount(CATEGORY_LIMIT)
     // Every other category is still shown, but nothing links to a fourth.
     const unavailable = rail.locator('span[aria-disabled="true"]')
     await expect(unavailable.first()).toBeVisible()

@@ -1,7 +1,8 @@
-import type {
-  ArtifactQuery,
-  ArtifactRepository,
-  ArtifactSort,
+import {
+  ARTIFACT_SORTS,
+  type ArtifactQuery,
+  type ArtifactRepository,
+  type ArtifactSort,
 } from '../../domain/artifact/artifact-repository.js'
 import { artifactKind } from '../../domain/artifact/artifact-kind.js'
 import { category } from '../../domain/artifact/category.js'
@@ -42,8 +43,6 @@ export interface HomeRailCache {
     page: PageDto<ArtifactSummaryDto>,
   ): Promise<void>
 }
-
-const SORTS: readonly ArtifactSort[] = ['relevance', 'popular', 'recent', 'name', 'rising']
 
 /**
  * The one read path behind the site's browse page, the home page rails, the
@@ -157,9 +156,9 @@ function assertCategory(raw: string) {
 function resolveSort(raw: string | undefined, text: string | undefined): ArtifactSort {
   const hasText = text !== undefined && text.trim() !== ''
   if (raw === undefined) return hasText ? 'relevance' : 'popular'
-  const match = SORTS.find((sort) => sort === raw)
+  const match = ARTIFACT_SORTS.find((sort) => sort === raw)
   if (!match) {
-    throw DomainError.invalid('Unknown sort.', { raw, supported: SORTS })
+    throw DomainError.invalid('Unknown sort.', { raw, supported: ARTIFACT_SORTS })
   }
   if (match === 'relevance' && !hasText) return 'popular'
   return match
