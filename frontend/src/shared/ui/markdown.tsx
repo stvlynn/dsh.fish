@@ -167,7 +167,7 @@ const COMPONENTS: Components = {
         alt={alt ?? ''}
         loading="lazy"
         decoding="async"
-        className="inline-block h-auto max-w-full align-middle"
+        className="art-figure inline-block h-auto max-w-full align-middle"
       />
     ) : null,
 
@@ -230,7 +230,7 @@ const COMPONENTS: Components = {
     // The wrapper draws the frame, so the last row must not draw a rule under
     // itself onto it. Only a selector can tell which row is last.
     <div className="my-5 max-w-full min-w-0 overflow-x-auto material-panel rounded-continuous-xl [&_tbody_tr:last-child>td]:border-0 [scrollbar-width:thin]">
-      <table className="min-w-full border-collapse text-sm">{children}</table>
+      <table className="min-w-full border-collapse text-sm [overflow-wrap:normal]">{children}</table>
     </div>
   ),
   // `style` carries the column alignment the author wrote into the delimiter row.

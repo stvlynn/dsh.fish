@@ -83,7 +83,7 @@ export function BlogPostList({ posts }: { posts: readonly BlogPostCard[] }) {
                 height={900}
                 loading={index < 2 ? 'eager' : 'lazy'}
                 fetchPriority={index === 0 ? 'high' : 'auto'}
-                className="aspect-video w-full object-cover transition-opacity duration-150 group-hover:opacity-90"
+                className="art-cover aspect-video w-full object-cover"
               />
             </div>
             <p className="mt-2.5 text-xs text-muted-foreground">

@@ -65,6 +65,8 @@
   "category.market": "마켓",
   "category.fun": "재미",
   "category.other": "기타",
+  "home.pauseArt": "일러스트 일시 정지",
+  "home.playArt": "일러스트 재생",
   "home.heroTitle": "DeepSeek Harness 플러그인 허브",
   "home.heroSubtitle": "명령 한 줄로 설치하거나 에이전트에 맡기세요.",
   "home.searchPlaceholder": "Postgres, 코드 리뷰…",

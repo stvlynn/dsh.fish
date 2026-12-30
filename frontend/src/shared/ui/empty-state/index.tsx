@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { observeArt } from '@/shared/ui/observe-art'
 import beacon from './art/beacon.avif'
 import boat from './art/boat.avif'
 import book from './art/book.avif'
@@ -28,16 +29,19 @@ export function EmptyState({
       data-empty={scene}
       className="flex min-w-0 flex-col items-center gap-2 py-3 text-center text-sm text-muted-foreground [overflow-wrap:anywhere]"
     >
-      <img
-        src={illustrations[scene]}
-        width={504}
-        height={407}
-        decoding="async"
-        loading={size === 'page' ? 'eager' : 'lazy'}
-        fetchPriority={size === 'page' ? 'auto' : 'low'}
-        className={sizes[size]}
-        alt=""
-      />
+      <span ref={observeArt} data-art={scene} className={sizes[size]}>
+        <img
+          src={illustrations[scene]}
+          width={504}
+          height={407}
+          decoding="async"
+          loading={size === 'page' ? 'eager' : 'lazy'}
+          fetchPriority={size === 'page' ? 'auto' : 'low'}
+          className="w-full"
+          alt=""
+        />
+        <span aria-hidden className="sea-light" />
+      </span>
       {children}
     </div>
   )

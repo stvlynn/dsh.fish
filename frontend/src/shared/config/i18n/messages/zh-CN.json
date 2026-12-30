@@ -65,6 +65,8 @@
   "category.market": "市场",
   "category.fun": "趣味",
   "category.other": "其他",
+  "home.pauseArt": "暂停插画动画",
+  "home.playArt": "播放插画动画",
   "home.heroTitle": "DeepSeek Harness 插件中心",
   "home.heroSubtitle": "一行命令安装，或交给 Agent。",
   "home.searchPlaceholder": "Postgres、代码审查…",

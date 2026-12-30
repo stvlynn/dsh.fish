@@ -1,6 +1,5 @@
 import { Form } from 'react-router'
-import smallWhale from './assets/breach-420.avif'
-import largeWhale from './assets/breach-750.avif'
+import { Breach } from './breach'
 import type { Route } from './+types/home-page'
 import { hubContext } from '@/shared/api/hub-context'
 import { settleTogether } from '@/shared/lib/settle-together'
@@ -137,16 +136,7 @@ export default function HomePage({ loaderData }: Route.ComponentProps) {
           </nav>
         </div>
 
-        <img
-          width="750"
-          fetchPriority="high"
-          height="500"
-          alt=""
-          src={largeWhale}
-          srcSet={`${smallWhale} 420w, ${largeWhale} 750w`}
-          sizes="(max-width: 639px) 207px, (max-width: 767px) 256px, (max-width: 1152px) 44vw, 500px"
-          className="row-start-1 mx-auto w-[min(54vw,13rem,36svh)] sm:w-64 md:col-start-2 md:w-full"
-        />
+        <Breach />
       </section>
 
       <div className="mx-auto flex max-w-6xl flex-col gap-10 px-[clamp(.75rem,5vw,1.5rem)] pb-14">

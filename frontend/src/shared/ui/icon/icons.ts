@@ -105,3 +105,6 @@ export { CloudIcon as RemoteCategoryIcon } from '@phosphor-icons/react/Cloud'
 export { StorefrontIcon as MarketCategoryIcon } from '@phosphor-icons/react/Storefront'
 export { ConfettiIcon as FunCategoryIcon } from '@phosphor-icons/react/Confetti'
 export { DotsThreeCircleIcon as OtherCategoryIcon } from '@phosphor-icons/react/DotsThreeCircle'
+
+export { PauseIcon as PauseArtIcon } from '@phosphor-icons/react/Pause'
+export { PlayIcon as PlayArtIcon } from '@phosphor-icons/react/Play'

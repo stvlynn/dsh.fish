@@ -64,7 +64,7 @@ export function SiteHeader({ hasSessionCookie }: { hasSessionCookie: boolean }) 
             alt=""
             width="32"
             height="32"
-            className="size-8 object-contain"
+            className="art-mark size-8 object-contain"
             aria-hidden
           />
           <span className="hidden min-[384px]:inline md:hidden lg:inline">{t('app.name')}</span>

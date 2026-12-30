@@ -65,6 +65,8 @@
   "category.market": "Маркет",
   "category.fun": "Развлечения",
   "category.other": "Прочее",
+  "home.pauseArt": "Приостановить анимацию",
+  "home.playArt": "Воспроизвести анимацию",
   "home.heroTitle": "Каталог плагинов DeepSeek Harness",
   "home.heroSubtitle": "Установка одной командой или через агента.",
   "home.searchPlaceholder": "Postgres, ревью кода…",

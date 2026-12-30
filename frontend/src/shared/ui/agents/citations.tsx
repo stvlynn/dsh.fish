@@ -100,7 +100,7 @@ export function CitationFavicon({
           width={16}
           height={16}
           referrerPolicy="no-referrer"
-          className="size-4 rounded-sm object-contain"
+          className="art-badge size-4 rounded-sm object-contain"
         />
       ) : (
         <Globe2 className="size-3.5" />

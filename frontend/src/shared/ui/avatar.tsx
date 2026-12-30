@@ -56,7 +56,7 @@ export function Avatar({ src, name, size = 'md', className }: AvatarProps) {
           decoding="async"
           ref={showLoadedPortrait}
           onLoad={(event) => showLoadedPortrait(event.currentTarget)}
-          className="invisible absolute inset-0 size-full object-cover"
+          className="art-portrait invisible absolute inset-0 size-full object-cover"
         />
       ) : null}
     </span>

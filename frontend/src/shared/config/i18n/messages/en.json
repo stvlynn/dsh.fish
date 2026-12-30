@@ -65,6 +65,8 @@
   "category.market": "Market",
   "category.fun": "Fun",
   "category.other": "Other",
+  "home.pauseArt": "Pause illustration",
+  "home.playArt": "Play illustration",
   "home.heroTitle": "DeepSeek Harness Plugin Hub",
   "home.heroSubtitle": "Install with one command or ask your agent.",
   "home.searchPlaceholder": "Postgres, code review…",

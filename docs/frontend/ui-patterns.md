@@ -132,6 +132,19 @@ text. Offer a retry when submission history fails to load.
 the selected image loads. Use `page` for eager loading and `panel` (default)
 or `inline` for low-priority lazy loading.
 
+### Illustration motion
+
+Keep the entire illustration in one image with its intrinsic dimensions.
+The home gulls reuse the AVIF selected by `srcset` after it loads. The
+waves, spray and highlights use CSS. The pause button stops every layer
+and keeps its state when the image scrolls out of view and back.
+
+Use `observeArt` for visibility. Empty scenes play once per entrance,
+for at most 4.8 seconds. Keep reading material still until the user
+interacts. Put motion inside `prefers-reduced-motion: no-preference`.
+Print, reduced motion and pages without scripting keep the complete
+static illustration.
+
 ## Functional icons
 
 Every functional mark comes from [Phosphor](https://phosphoricons.com) through

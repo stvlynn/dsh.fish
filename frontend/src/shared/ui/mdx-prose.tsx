@@ -91,7 +91,7 @@ export function proseMdxComponents(): IntrinsicMdxComponents {
       <img
         {...props}
         alt={alt ?? ''}
-        className="my-6 h-auto w-full material-panel rounded-continuous-xl"
+        className="art-figure my-6 h-auto w-full material-panel rounded-continuous-xl"
       />
     ),
     hr: () => <hr className="my-8 h-px border-0 material-groove" />,

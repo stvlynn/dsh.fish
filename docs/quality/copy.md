@@ -3,17 +3,17 @@
 Compared with `e0bea5e`, the six catalogs contain **52.91% fewer characters
 of explanatory text, feedback and suggested questions**. Every language
 clears 50% on this measure. Counting all strings, including controls,
-accessible names and search metadata, the reduction is **31.67%**.
+accessible names and search metadata, the reduction is **31.23%**.
 
 | Language | UI prose before | UI prose after | Removed | All strings before | All strings after |
 |---|---:|---:|---:|---:|---:|
-| English | 3,628 | 1,719 | 52.62% | 7,461 | 5,027 |
-| Japanese | 2,060 | 958 | 53.50% | 4,458 | 3,079 |
-| Korean | 2,128 | 984 | 53.76% | 4,370 | 2,916 |
-| Russian | 3,709 | 1,762 | 52.49% | 7,942 | 5,428 |
-| Simplified Chinese | 1,477 | 700 | 52.61% | 3,291 | 2,307 |
-| Traditional Chinese | 1,518 | 715 | 52.90% | 3,344 | 2,334 |
-| **Total** | **14,520** | **6,838** | **52.91%** | **30,866** | **21,091** |
+| English | 3,628 | 1,719 | 52.62% | 7,461 | 5,062 |
+| Japanese | 2,060 | 958 | 53.50% | 4,458 | 3,095 |
+| Korean | 2,128 | 984 | 53.76% | 4,370 | 2,933 |
+| Russian | 3,709 | 1,762 | 52.49% | 7,942 | 5,472 |
+| Simplified Chinese | 1,477 | 700 | 52.61% | 3,291 | 2,319 |
+| Traditional Chinese | 1,518 | 715 | 52.90% | 3,344 | 2,346 |
+| **Total** | **14,520** | **6,838** | **52.91%** | **30,866** | **21,227** |
 
 The earlier pass at `5ae26ac` measured 7,165 characters of UI prose and
 21,756 across all strings, down 50.65% and 29.51% from the same baseline.

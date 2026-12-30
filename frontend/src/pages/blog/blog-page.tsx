@@ -240,14 +240,16 @@ export default function BlogPage({ loaderData }: Route.ComponentProps) {
           <span aria-hidden="true"> · </span>
           <time dateTime={date}>{formattedDate}</time>
         </p>
-        <img
-          src={cover}
-          alt=""
-          width={1600}
-          height={900}
-          fetchPriority="high"
-          className="rounded-continuous-xl mt-5 aspect-video w-full bg-muted object-cover"
-        />
+        <div className="rounded-continuous-xl mt-5 overflow-hidden bg-muted">
+          <img
+            src={cover}
+            alt=""
+            width={1600}
+            height={900}
+            fetchPriority="high"
+            className="art-cover aspect-video w-full object-cover"
+          />
+        </div>
       </header>
       <div className="mt-6">{blogContent.useContent(contentPath)}</div>
     </BlogShell>

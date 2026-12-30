@@ -65,6 +65,8 @@
   "category.market": "マーケット",
   "category.fun": "ファン",
   "category.other": "その他",
+  "home.pauseArt": "イラストを一時停止",
+  "home.playArt": "イラストを再生",
   "home.heroTitle": "DeepSeek Harness プラグインハブ",
   "home.heroSubtitle": "コマンド一つで導入。エージェントにも任せられます。",
   "home.searchPlaceholder": "Postgres、コードレビュー…",

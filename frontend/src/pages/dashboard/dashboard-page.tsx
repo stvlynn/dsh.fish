@@ -113,16 +113,21 @@ function Submissions() {
     if (submissions !== 'loading') return
     const controller = new AbortController()
     const { signal } = controller
-    void fetch('/api/v1/submissions/mine', { signal })
-      .then(async (response) => {
-        if (!response.ok) throw new Error(`Submission request returned ${response.status}`)
-        const { items } = (await response.json()) as { items: SubmissionRow[] }
-        if (!Array.isArray(items)) throw new Error('Missing submission list')
-        if (!signal.aborted) setSubmissions(items)
-      })
-      .catch(() => {
-        if (!signal.aborted) setSubmissions('failed')
-      })
+    // Strict Mode can dispose a mount immediately. Let cleanup cancel that
+    // read before dispatch so only the current session consumes a response.
+    queueMicrotask(() => {
+      if (signal.aborted) return
+      void fetch('/api/v1/submissions/mine', { signal })
+        .then(async (response) => {
+          if (!response.ok) throw new Error(`Submission request returned ${response.status}`)
+          const { items } = (await response.json()) as { items: SubmissionRow[] }
+          if (!Array.isArray(items)) throw new Error('Missing submission list')
+          if (!signal.aborted) setSubmissions(items)
+        })
+        .catch(() => {
+          if (!signal.aborted) setSubmissions('failed')
+        })
+    })
     return () => controller.abort()
   }, [submissions])
 

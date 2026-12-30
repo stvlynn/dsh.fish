@@ -21,7 +21,7 @@ export function ReadmeBadge({ artifact, origin }: { artifact: Artifact; origin: 
       <summary className="material-text cursor-pointer py-3 text-sm font-semibold">
         {t('artifact.badge.title')}
       </summary>
-      <img src={badgePath(artifact.id)} alt={alt} loading="lazy" className="h-5 w-auto max-w-full" />
+      <img src={badgePath(artifact.id)} alt={alt} loading="lazy" className="art-badge h-5 w-auto max-w-full" />
       <CopySnippet text={markdown} className="mt-3" />
     </details>
   )

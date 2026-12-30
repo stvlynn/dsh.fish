@@ -65,6 +65,8 @@
   "category.market": "市集",
   "category.fun": "趣味",
   "category.other": "其他",
+  "home.pauseArt": "暫停插圖動畫",
+  "home.playArt": "播放插圖動畫",
   "home.heroTitle": "DeepSeek Harness 外掛中心",
   "home.heroSubtitle": "一行指令安裝，或交給 Agent。",
   "home.searchPlaceholder": "Postgres、程式碼審查…",
