@@ -71,7 +71,7 @@ export default function DevicePage() {
         <p className="text-muted-foreground">{t('device.signInFirst')}</p>
         <LocaleLink
           to={`/sign-in?redirect=${encodeURIComponent(`/device?user_code=${initial.code}`)}`}
-          className="press mt-5 inline-flex items-center gap-2 rounded-lg bg-primary px-5 py-2.5 text-sm font-medium text-primary-foreground"
+          className="press material-face-primary mt-4 inline-flex min-h-11 items-center justify-center gap-2 rounded-full px-5 py-2 text-sm font-medium text-brand-foreground"
         >
           <SignInIcon className="size-4" weight="bold" />
           {t('nav.signIn')}
@@ -81,10 +81,16 @@ export default function DevicePage() {
   }
 
   // A new browser session or URL must never inherit a previous consent.
-  return <DeviceGrant key={`${session.session.id}:${initial.code}:${initial.phase}`} initial={initial} />
+  return (
+    <DeviceGrant
+      key={`${session.session.id}:${initial.code}:${initial.phase}`}
+      initial={initial}
+      account={session.user.email || session.user.name}
+    />
+  )
 }
 
-function DeviceGrant({ initial }: { initial: ReturnType<typeof entry> }) {
+function DeviceGrant({ initial, account }: { initial: ReturnType<typeof entry>; account: string }) {
   const t = useT()
   const [{ code, phase }, setGrant] = useState(initial)
   const claiming = useRef<ReturnType<typeof claimDeviceCode> | null>(null)
@@ -147,29 +153,29 @@ function DeviceGrant({ initial }: { initial: ReturnType<typeof entry> }) {
   const invalid = phase === 'invalid'
   return (
     <Shell icon={<CliIcon className="size-6 text-primary" />}>
-      <p className="text-muted-foreground">{t('device.subtitle')}</p>
-      <label className="mx-auto mt-6 block max-w-xs text-sm font-medium">
-        {t('device.codeLabel')}
+      <div className="mx-auto max-w-xs text-sm text-muted-foreground">
+        <p id="device-instruction">{t('device.subtitle')}</p>
         <input
-          className="mt-2 h-14 w-full rounded-xl border border-border-strong bg-card px-2 text-center font-mono text-xl tracking-[0.22em] tabular-nums aria-invalid:border-destructive disabled:opacity-60"
+          aria-label={t('device.codeLabel')}
+          className="material-field mt-3 h-14 w-full rounded-lg px-1 text-center font-mono text-[clamp(1rem,6vw,1.25rem)] tracking-[0.2em] text-foreground tabular-nums aria-invalid:outline-2 aria-invalid:outline-destructive disabled:opacity-60"
           type="text"
           inputMode="numeric"
           autoComplete="one-time-code"
           autoFocus={code.length === 0}
           value={code}
           aria-invalid={invalid}
-          aria-describedby={invalid ? 'device-code-error' : undefined}
+          aria-describedby={invalid ? 'device-instruction device-code-error' : 'device-instruction'}
           disabled={deciding}
           onChange={(event) => changeCode(event.currentTarget.value)}
         />
-      </label>
+      </div>
       {invalid ? (
         <p id="device-code-error" role="alert" className="mt-3 text-sm text-destructive">{t('device.invalid')}</p>
       ) : null}
       {phase === 'failed' ? (
         <p role="alert" className="mt-3 text-sm">
           {t('common.error')}{' '}
-          <button className="min-h-11 underline" type="button" onClick={() => changeCode(code)}>
+          <button className="press material-face ms-1 min-h-11 rounded-full px-4 font-medium" type="button" onClick={() => changeCode(code)}>
             {t('common.retry')}
           </button>
         </p>
@@ -178,18 +184,19 @@ function DeviceGrant({ initial }: { initial: ReturnType<typeof entry> }) {
         <p role="status" className="mt-5 text-sm text-muted-foreground">{t('common.loading')}</p>
       ) : null}
       {phase === 'confirming' || deciding ? (
-        <div aria-busy={deciding}>
-          <p className="mx-auto mt-8 max-w-sm text-sm leading-relaxed text-muted-foreground">
+        <div className="material-groove-t mt-4 pt-4" aria-busy={deciding}>
+          <p id="device-account" className="text-sm font-semibold">{account}</p>
+          <p id="device-permissions" className="mx-auto mt-1 max-w-sm text-pretty text-sm leading-relaxed text-muted-foreground">
             {t('device.grantExplain')}
           </p>
-          <div className="mt-5 flex flex-wrap items-center justify-center gap-3">
+          <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
             {/* The one irreversible choice on the site, so each button names its
                 outcome in a mark as well as in a word. */}
             <button
               type="button"
               disabled={deciding}
               onClick={() => void decide(false)}
-              className="press inline-flex items-center gap-2 rounded-lg border border-border px-5 py-2.5 text-sm font-medium hover:border-border-strong disabled:opacity-50"
+              className="press material-face inline-flex min-h-11 items-center gap-1.5 rounded-full px-4 py-2 text-sm font-medium disabled:opacity-50"
             >
               <DenyIcon className="size-4" weight="bold" />
               {t('device.deny')}
@@ -197,8 +204,9 @@ function DeviceGrant({ initial }: { initial: ReturnType<typeof entry> }) {
             <button
               type="button"
               disabled={deciding}
+              aria-describedby="device-account device-permissions"
               onClick={() => void decide(true)}
-              className="press inline-flex items-center gap-2 rounded-lg bg-primary px-6 py-2.5 text-sm font-medium text-primary-foreground disabled:opacity-50"
+              className="press material-face-primary inline-flex min-h-11 items-center gap-1.5 rounded-full px-4 py-2 text-sm font-medium text-brand-foreground disabled:opacity-50"
             >
               <ConfirmIcon className="size-4" weight="bold" />
               {t('device.approve')}
@@ -213,14 +221,12 @@ function DeviceGrant({ initial }: { initial: ReturnType<typeof entry> }) {
 function Shell({ children, icon }: { children: React.ReactNode; icon?: React.ReactNode }) {
   const t = useT()
   return (
-    <div className="mx-auto flex min-h-[70svh] max-w-lg flex-col items-center justify-center px-4 py-8 text-center [overflow-wrap:anywhere] sm:px-6">
-      {icon ? (
-        <div className="mb-4 grid size-12 place-items-center rounded-xl border border-border bg-card">
-          {icon}
-        </div>
-      ) : null}
-      <h1 className="text-2xl font-semibold tracking-tight">{t('device.title')}</h1>
-      <div className="mt-3 w-full">{children}</div>
+    <div className="mx-auto grid min-h-[60svh] max-w-lg content-center px-4 py-6 text-center [overflow-wrap:anywhere] sm:px-6">
+      <div className="material-panel rounded-continuous-xl p-4 sm:p-6">
+        {icon ? <div className="mb-2 flex justify-center">{icon}</div> : null}
+        <h1 className="font-display text-3xl tracking-tight">{t('device.title')}</h1>
+        <div className="mt-3">{children}</div>
+      </div>
     </div>
   )
 }

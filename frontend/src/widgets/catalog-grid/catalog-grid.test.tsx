@@ -49,6 +49,19 @@ describe('a catalog grid of mock rows', () => {
     expect(drawsGlyph(render([mockArtifact({ verified: false })]), VerifiedIcon, 'fill')).toBe(false)
   })
 
+  it.each(['Mirror.', '  MIRROR。 ', 'dsh-mirror', 'bundle'])('hides a redundant summary %s', (summary) => {
+    const html = render([mockArtifact({ id: 'dsh-mirror', kind: 'bundle', displayName: 'Mirror', summary })])
+    expect(html).toContain('>Mirror</h3>')
+    expect(html).not.toContain('>' + summary.trim() + '</p>')
+    expect(html.match(/<a /g)).toHaveLength(1)
+    expect(html).toContain('href="/a/dsh-mirror"')
+  })
+
+  it('preserves useful summaries that start with the display name', () => {
+    const summary = 'Mirror syncs remote files.'
+    expect(render([mockArtifact({ displayName: 'Mirror', summary })])).toContain('>' + summary + '</p>')
+  })
+
   it('warns on a deprecated row', () => {
     const deprecated = render([mockArtifact({ deprecated: true })])
     expect(deprecated).toContain(translate('en', 'artifact.deprecated'))

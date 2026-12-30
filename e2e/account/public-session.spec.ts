@@ -56,3 +56,27 @@ test('a browser cache hit after sign-in rechecks the anonymous document', async 
   await awaitHydration(page)
   await expect(page.getByRole('button', { name: 'Account', exact: true })).toBeVisible()
 })
+
+test('a short viewport keeps account actions reachable by keyboard', async ({ page }) => {
+  await page.setViewportSize({ width: 640, height: 260 })
+  await page.context().addCookies([
+    { name: 'better-auth.session_token', value: 'fixture', url: E2E_ORIGIN, httpOnly: true },
+    { name: 'community', value: 'discord.x.feedback', url: E2E_ORIGIN },
+  ])
+  await page.route('**/api/auth/get-session*', (route) =>
+    route.fulfill({ json: { session: {}, user: { name: 'Reader'.repeat(16), email: 'a'.repeat(56) + '@example.org' } } }),
+  )
+  await page.goto('/browse')
+  await awaitHydration(page)
+  const trigger = page.getByRole('button', { name: 'Account', exact: true })
+  await trigger.press('Enter')
+  const dialog = page.getByRole('dialog', { name: 'Account' })
+  await expect(dialog.getByRole('link', { name: 'Dashboard' })).toBeFocused()
+  await page.keyboard.press('Tab')
+  const signOut = dialog.getByRole('button', { name: 'Sign out' })
+  await expect(signOut).toBeFocused()
+  await expect(signOut).toBeInViewport()
+  await page.keyboard.press('Escape')
+  await expect(dialog).toBeHidden()
+  await expect(trigger).toBeFocused()
+})

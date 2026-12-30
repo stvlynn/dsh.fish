@@ -44,7 +44,7 @@ export function AccountMenu({ hasSessionCookie }: { hasSessionCookie: boolean })
     <LocaleLink
       to="/sign-in"
       aria-label={t('nav.signIn')}
-      className="press inline-flex shrink-0 items-center gap-1.5 h-9 rounded-full bg-foreground px-2.5 text-sm font-medium text-background sm:px-4"
+      className="press hit-area material-face inline-flex h-9 shrink-0 items-center justify-center gap-1.5 rounded-full px-2.5 text-sm font-medium sm:px-3.5"
     >
       <SignInIcon className="size-4" weight="bold" />
       {/* Icon-only on a phone, where the bar has no room for the word. */}
@@ -54,7 +54,7 @@ export function AccountMenu({ hasSessionCookie }: { hasSessionCookie: boolean })
   if (!checkSession) return signedOut
 
   const pending = hasSessionCookie ? (
-    <span className="size-9 shrink-0 rounded-full bg-muted" />
+    <span className="material-well size-9 shrink-0 rounded-full" />
   ) : signedOut
   return (
     <Suspense fallback={pending}>

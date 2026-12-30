@@ -22,38 +22,45 @@ function SubmitButton() {
 
 ## No redundant copy
 
-- Do not repeat information already shown by a title, icon, selected state, or surrounding section.
-- Prefer concise labels over explanatory text when the state is self-evident.
-- Remove disabled placeholder actions unless they teach a real next step.
-- The home page is a catalog: search, type chips, and rails. Do not restate the product pitch, a kind glossary, or agent discovery docs — those live on `/docs`, `/kind/:kind`, and `/llms.txt`.
-
-```tsx
-// ❌ Bad
-<div>
-  <h1>Orders</h1>
-  <p>This section shows your orders.</p>
-</div>
-```
-
-```tsx
-// ✅ Good
-<div>
-  <h1>{t('orders.title')}</h1>
-  <OrderList />
-</div>
-```
+- Lead with the task. Home shows the title, search and type chips. Link
+  section headings directly to the rising and recent lists. Keep setup
+  guidance in `/docs` and agent discovery in `/llms.txt`.
+- Show a fact once. Put the result count beside the collection title.
+  Show a post's series on the full blog index and omit it within that series.
+  Keep the author and date together on the post.
+- Give icon-only controls localized names. Preserve status messages, recovery
+  actions, identity, permissions and installation risks. Only remove a hint
+  when the remaining controls make the next step clear.
+- Keep useful descriptions in search metadata and structured data even
+  when the visible page needs only a heading. The [copy report](../quality/copy.md)
+  measures authored strings separately from layout changes.
 
 ## Semantic styling
 
-The registry owns the ocean blue palette in `app/styles/app.css`. Use
+The registry defines the Ocean palette in `app/styles/app.css`. Use
 `bg-background`, `text-foreground`, `border-border` and `text-muted-foreground`.
 The theme follows the system until the reader chooses light or dark.
 
-Import material utilities and CJK font stacks from
+The stylesheet imports `tokens/material.css` and the CJK font stacks from
 [`@astrafoundry/design`](https://github.com/AstraFoundry/design/tree/main/packages/web).
-Use `material-face` for flat controls and `material-face-primary text-brand-foreground`
-for the blue primary action. `text-primary` and focus outlines use the
-high-contrast foreground.
+The document body sets `data-material="raised"` so controls and portals
+inherit the same edges, highlights and shadows. Use the shared utilities
+instead of adding gradients and shadows at each call site.
+
+| Surface | Utilities |
+| --- | --- |
+| Panels, forms and menus | `material-panel rounded-continuous-xl` |
+| Catalog cards and filter panel | `material-panel rounded-continuous-2xl` |
+| Secondary control | `material-face` |
+| Primary action or selected filter chip | `material-face-primary text-brand-foreground` |
+| Text input or search field | `material-field` |
+| Segmented choices | `material-well` around the group, `material-thumb` on the selection |
+| Header and row dividers | `material-groove-b` or `material-groove-t` |
+| Keyboard shortcuts | `material-kbd` |
+
+Keep ordinary links and reading surfaces simple. Separate rows with a
+groove inside a single panel. Use `text-brand` for the blue accent.
+`text-primary` and focus outlines use the high-contrast foreground.
 
 Fontsource serves Fraunces for regular-weight `font-display` headings, IBM Plex
 Sans for the interface and JetBrains Mono for code. `fallbacks.css` supplies
@@ -68,9 +75,12 @@ Keep the letter or status visible beside those colours.
 
 Home, browse and collection loaders narrow the public summary DTO to
 `CardData` before serializing the document. Preserve the full API contract.
-The server paints each result as a visible article with a linked heading.
-Exact counts are available through `data[value]`, and decorative images
-are lazy, low-priority resources. Leave visibility independent of hydration.
+The server renders each result as an article with a single link covering
+the card. Its accessible name is the plugin name. Omit summaries that
+repeat the name, ID or localized type.
+Use `data[value]` for exact counts behind compact numbers. Load decorative
+card previews lazily at low priority. The home illustration has its own
+high-priority responsive sources. Leave visibility independent of hydration.
 
 The category, topic, type and verification filters are links. Each selection
 resets the offset. Active links provide a localized removal description.
@@ -79,9 +89,10 @@ Keep the search action and sorting in a GET form. See the
 
 ### Responsive reading and actions
 
-- The mobile header shows its navigation links in a second row without
-  scripting. With scripting, Escape on a menu link returns focus to the
-  menu button. Compact footer groups keep every link in the HTML.
+- Without scripting, the mobile header shows its links in a second row.
+  With scripting, it opens a menu below the bar. Escape on a menu link
+  returns focus to the menu button. Compact footer groups keep every link
+  in the HTML.
 - Ctrl/⌘ K opens the search dialog. Focus stays in the dialog while the
   arrow keys change the active result. Enter selects it. The dialog closes
   before unmount so the browser can restore focus to the opener.
@@ -89,16 +100,25 @@ Keep the search action and sorting in a GET form. See the
   and blog posts. It folds above the article on compact screens and stays
   in a scrollable gutter on wide screens. The mobile docs dialog closes on
   navigation or desktop resize. Readers without scripting can expand the
-  guide tree directly.
-- Plugin pages link directly to `#hub_install` on narrow screens. The CLI command
-  renders at full opacity. Without scripting both install methods appear in
-  sequence. With scripting use the arrow keys, Home or End to switch tabs.
+  guide tree directly. Videos load on demand and keep localized transcripts.
+- Blog series links share a segmented control. In interactive diagrams,
+  Up, Down, Home and End select a step. Keep the current command stable
+  while the reader studies it. All four explanations remain in the HTML.
+- Plugin pages link directly to `#hub_install` when the detail column is
+  narrow. The CLI command appears first. Without scripting both methods
+  appear in sequence. With scripting use the arrow keys, Home or End to
+  switch tabs.
   Keep warnings outside the panels so they stay visible. `CopySnippet` wraps
   long strings without modifying clipboard contents.
 - Keywords and the optional README badge use native disclosures. Search
   headings may clamp to two lines. The form always holds the complete query.
-- A new device code requires a successful claim before consent. Changing
-  sessions resets device, submission and history state.
+- When available, the question button shares the breadcrumb row. The
+  desktop column and mobile sheet use one thread so the conversation
+  and draft survive a resize. Changing plugins stops the active stream.
+- A new device code requires a successful claim before consent. Show the
+  signed-in account and permissions beside the decision. Associate both
+  with the authorization button using `aria-describedby`. Changing sessions
+  resets device, submission and history state.
 
 ### Empty states
 
@@ -236,10 +256,12 @@ A GitHub Social preview is a texture behind the card, not a second title.
 - Render it only when `artifact.ogImageUrl` is present. Do not invent a placeholder image.
 - Mark it decorative: `aria-hidden` on the layer, empty `alt` on the `img`.
 - Drive opacity, blur, saturation and the scrim from `--artifact-og-*` in `app.css`.
-- Hover may shift opacity only, only under `@media (hover: hover) and (pointer: fine)`, and not under `prefers-reduced-motion`.
-- Animate `opacity` only. Do not animate `blur` or `transform` on hover.
+- On hover with a fine pointer, the card moves up 2px as a unit. The preview
+  image changes opacity only. Keep the blur, scale and shadows static.
+  Reduced motion disables both the lift and the opacity change.
 - Light mode blurs harder and dims further than dark; on a white card the preview's bright areas otherwise read as stains.
-- Anything sitting on the texture (grade badge, chips) needs an opaque fill — colour-mix tints over `--card`, never a bare `/10` alpha that smudges into the image.
+- Keep the grade legible with an opaque fill mixed over `--card`. Retain the
+  letter and spell out any maintenance warning beside the type.
 
 ## Author portraits
 
@@ -248,14 +270,17 @@ The plugin-page author card uses beui's `Avatar`, not a second image primitive.
 - Construct the portrait from a GitHub *profile* URL as `https://github.com/{login}.png`. Do not store an arbitrary image URL on the author — that is the same tracker risk Social previews already refuse.
 - A URL that is not a single-segment GitHub profile has no portrait. Initials inside the Avatar slot are what the primitive does when `src` is absent, not a second asset.
 - Mark the image decorative: the name next to it is the accessible identity. `Avatar` already sets empty `alt` and `aria-hidden`.
-- The author name belongs in this card. Do not also list it in the metrics row.
-- The source link belongs under the portrait, in the same header column. Do not park it beside the install panel — that column is for installing, not for saying where the plugin came from.
+- Keep the portrait and name together in the detail header, beside the
+  source link. Let this row wrap when it also holds the install shortcut.
+  Omit the name from the metrics row.
 
 ## The toast stack
 
 `widgets/community-toasts` supplies three optional invitations to
 `shared/ui/motion/toast-stack.tsx`. The polite live region receives its
-rows after 900ms. Each row fades in over 180ms, staggered by 70ms.
+rows after 900ms. Each row fades in over 180ms, staggered by 70ms. Both
+the link and the dismiss button reference their row title through
+`aria-describedby`, including on screens where only the controls fit.
 
 - Hover, focus or tap to expand. CSS Grid keeps the first invitation at the
   bottom, under the pointer. Escape inside the stack moves focus to the

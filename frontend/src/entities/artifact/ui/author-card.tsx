@@ -4,17 +4,7 @@ import { Avatar } from '@/shared/ui/avatar'
 import { ExternalLinkIcon, GithubIcon } from '@/shared/ui/icon'
 import { cn } from '@/shared/lib/utils'
 
-/**
- * The repository author, in the plugin-page header.
- *
- * One row, sized to its content: the header has no other fact to put beside
- * the title, so a taller card would only be empty space next to it.
- *
- * The portrait is beui's Avatar. A GitHub profile URL is also GitHub's
- * `{login}.png`, so the picture and the outbound link are the same fact;
- * anyone else is initials in the same clipped slot. The mark says whether
- * that URL is GitHub or somewhere else.
- */
+/** Compact attribution beside the repository and install links. */
 export function AuthorCard({
   author,
   className,
@@ -26,17 +16,17 @@ export function AuthorCard({
   const avatarSrc = githubAvatarUrl(author.url)
   const github = githubLogin(author.url) !== undefined
   const frame = cn(
-    'flex items-center gap-3 rounded-xl border border-border bg-card px-4 py-3',
-    author.url && 'press hover:border-border-strong',
+    'inline-flex min-h-10 min-w-0 max-w-full items-center gap-2',
+    author.url && 'press rounded-full hover:underline hover:underline-offset-4',
     className,
   )
 
   const identity = (
     <>
-      <Avatar src={avatarSrc} name={author.name} size="md" />
+      <Avatar src={avatarSrc} name={author.name} size="sm" />
       <span className="min-w-0 flex-1">
-        <span className="block text-xs text-muted-foreground">{t('artifact.author')}</span>
-        <span className="block truncate text-sm font-medium">{author.name}</span>
+        <span className="sr-only">{t('artifact.author')}</span>
+        <span title={author.name} className="block truncate text-sm font-medium">{author.name}</span>
       </span>
       {author.url ? (
         github ? (

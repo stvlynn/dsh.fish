@@ -39,7 +39,7 @@ export function Avatar({ src, name, size = 'md', className }: AvatarProps) {
   return (
     <span
       className={cn(
-        'relative grid shrink-0 place-items-center overflow-hidden rounded-full bg-muted font-medium text-muted-foreground select-none',
+        'relative grid shrink-0 place-items-center overflow-hidden rounded-full material-well font-medium text-muted-foreground select-none',
         SIZE_CLASS[size],
         className,
       )}

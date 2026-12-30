@@ -26,9 +26,9 @@ export function ArtifactReviews({ reviews, now }: { reviews: ArtifactReviewsDto;
   const { summary } = reviews
 
   return (
-    <section aria-labelledby="reviews-title" className="@container rounded-xl border border-border bg-card p-4 [overflow-wrap:anywhere] sm:p-5">
+    <section aria-labelledby="reviews-title" className="@container material-panel rounded-continuous-xl min-w-0 p-3 [overflow-wrap:anywhere] sm:p-4">
       <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-        <h2 id="reviews-title" className="text-base font-semibold tracking-tight">
+        <h2 id="reviews-title" className="material-text text-base font-semibold tracking-tight">
           {t('artifact.reviews.title')}
         </h2>
         {summary.count > 0 ? (
@@ -44,7 +44,7 @@ export function ArtifactReviews({ reviews, now }: { reviews: ArtifactReviewsDto;
         </EmptyState>
       ) : (
         <>
-          <div className="mt-4 grid items-start gap-4 @[16rem]:grid-cols-[auto_minmax(0,1fr)]">
+          <div className="mt-3 grid items-start gap-3 @[16rem]:grid-cols-[auto_minmax(0,1fr)]">
             <div>
               <span className="text-3xl font-semibold tracking-tight tabular-nums">
                 {summary.average.toFixed(1)}
@@ -62,7 +62,7 @@ export function ArtifactReviews({ reviews, now }: { reviews: ArtifactReviewsDto;
           </div>
 
           {reviews.items.length > 0 ? (
-            <ul className="mt-4 max-h-80 divide-y divide-border overflow-y-auto overscroll-contain border-t border-border">
+            <ul className="mt-3 max-h-80 overflow-y-auto overscroll-contain">
               {reviews.items.map((review) => (
                 <ReviewItem
                   key={`${review.author.name}:${review.createdAt}`}
@@ -75,7 +75,7 @@ export function ArtifactReviews({ reviews, now }: { reviews: ArtifactReviewsDto;
         </>
       )}
 
-      <p className="mt-4 text-xs leading-relaxed text-muted-foreground [overflow-wrap:anywhere]">
+      <p className="material-groove-t mt-2 pt-3 text-xs leading-relaxed text-muted-foreground">
         {t('artifact.reviews.readOnly', {
           command: `dsh-fish rate ${reviews.artifactId} <1-5>`,
         })}
@@ -132,9 +132,9 @@ function Distribution({ reviews }: { reviews: ArtifactReviewsDto }) {
               <span className="tabular-nums">{star}</span>
               <StarsIcon weight="fill" className="size-3" aria-hidden />
             </span>
-            <span className="h-1.5 overflow-hidden rounded-full bg-muted">
+            <span className="material-well h-1.5 overflow-hidden rounded-full">
               <span
-                className="block h-full rounded-full bg-foreground/60"
+                className="material-bar block h-full rounded-full bg-brand"
                 style={{ width: `${width}%` }}
               />
             </span>
@@ -150,7 +150,7 @@ function ReviewItem({ review, now }: { review: ReviewDto; now: number }) {
   const t = useT()
   const locale = useLocale()
   return (
-    <li className="py-3">
+    <li className="material-groove-t py-3">
       <div className="flex items-start gap-2.5">
         <Avatar name={review.author.name} src={review.author.avatarUrl ?? null} size="sm" />
         <div className="min-w-0 flex-1">
@@ -168,7 +168,7 @@ function ReviewItem({ review, now }: { review: ReviewDto; now: number }) {
             </time>
           </div>
           {review.comment ? (
-            <p className="mt-1.5 break-words text-sm leading-relaxed">{review.comment}</p>
+            <p className="mt-1.5 text-sm leading-relaxed">{review.comment}</p>
           ) : null}
         </div>
       </div>

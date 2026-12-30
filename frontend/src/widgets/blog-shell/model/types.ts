@@ -9,9 +9,7 @@ export interface BlogSeriesNavItem {
 export interface BlogPostCard {
   readonly url: string
   readonly title: string
-  readonly description: string
   readonly date: string
-  readonly seriesId: string
-  readonly seriesTitle: string
+  readonly seriesTitle?: string
   readonly cover: string
 }

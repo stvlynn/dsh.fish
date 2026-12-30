@@ -21,9 +21,9 @@ export function LocaleSwitcher({ className }: { className?: string }) {
       <div
         popover="auto"
         id={id}
-        className="fixed inset-auto top-16 right-[max(.75rem,calc(50%-32rem))] m-0 max-h-[calc(100dvh-4.5rem)] w-[min(14rem,92vw)] overflow-auto overscroll-contain rounded-2xl border border-border bg-card p-2 text-card-foreground shadow-lg"
+        className="material-panel rounded-continuous-xl fixed inset-auto top-16 right-[max(.75rem,calc(50%-32rem))] m-0 max-h-[calc(100dvh-5rem)] w-[min(14rem,calc(100vw-1.5rem))] overflow-auto overscroll-contain p-2"
       >
-        <LocaleLinks itemClassName="min-h-11 rounded-lg px-3 py-1.5 text-sm hover:bg-muted" />
+        <LocaleLinks itemClassName="min-h-11 rounded-lg px-3 py-1.5 text-sm hover:bg-muted aria-[current=true]:bg-accent aria-[current=true]:font-medium aria-[current=true]:text-accent-foreground" />
       </div>
     </>
   )

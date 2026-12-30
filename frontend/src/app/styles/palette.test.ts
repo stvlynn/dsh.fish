@@ -13,6 +13,13 @@ const pairs = [
   ['muted-foreground', 'muted'],
   ['primary-foreground', 'primary'],
   ['brand-foreground', 'brand'],
+  ['brand-foreground', 'raised-primary-from'],
+  ['brand-foreground', 'raised-primary-to'],
+  ['muted-foreground', 'raised-face-from'],
+  ['muted-foreground', 'raised-face-to'],
+  ['muted-foreground', 'panel-face-from'],
+  ['muted-foreground', 'panel-face-to'],
+  ['muted-foreground', 'well-face'],
   ['primary', 'background'],
   ['primary', 'card'],
   ['primary', 'muted'],
@@ -39,7 +46,9 @@ describe.each(Object.entries({ light, dark }))('Ocean colors in %s mode', (_, pa
 })
 
 it('keeps a blue action on both surfaces with contrasting ink', () => {
-  expect(luminance(light.background!)).toBeGreaterThan(0.9)
+  expect(luminance(light.background!)).toBeGreaterThan(0.85)
+  expect(luminance(light['panel-face-to']!)).toBeGreaterThan(luminance(light.background!))
+  expect(luminance(light['well-face']!)).toBeLessThan(luminance(light.background!))
   expect(luminance(dark.background!)).toBeLessThan(0.05)
   for (const theme of [light, dark]) {
     const hue = Number(/^hsl\((\d+)/.exec(theme.brand!)?.[1])

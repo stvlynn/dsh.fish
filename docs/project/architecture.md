@@ -98,11 +98,11 @@ Worker globals nor durable Agent fields retain MySQL connections.
 | `entities/` | `artifact` — types re-exported from the backend DTO contract, plus `ArtifactCard`, `KindChip`, `AuthorCard`, `artifactLd`                                                                                                                                                              |
 | `shared/`   | beui components (`ui/motion/`, `ui/avatar`, `ui/animated-number`), motion tokens, `config/i18n` (locales and catalogs), `lib/seo`, `lib/analytics`, `lib/adsense`, auth client, `hub-context`                                                                                          |
 
-The account slot in the header is the whole signed-in affordance: signed out it
-is the sign-in call to action; signed in it is the portrait Better Auth cached
-from the GitHub OAuth profile, opening a beui popover that carries the dashboard
-link and sign-out. Nothing about the account is duplicated in the navigation,
-at any width. Sign-in is GitHub only; there is no email/password path.
+The header shows a sign-in link or the GitHub portrait cached by Better Auth.
+The portrait opens a native popover with the user's identity, a dashboard
+link and a sign-out action. The first link receives focus when the popover
+opens. Escape returns focus to the portrait. The panel scrolls independently
+on short screens. GitHub is the only sign-in provider.
 
 The root loader passes only the presence of a Better Auth session cookie to the
 header. With no such cookie, a public document renders the localized sign-in
@@ -579,7 +579,8 @@ override can reach it.
 ### Registry design and delivery
 
 The registry uses the material utilities and CJK stacks from
-`@astrafoundry/design`. The local Ocean palette in `app.css` pairs cobalt
+`@astrafoundry/design`. The document body selects the raised material for every
+route and portal. The local Ocean palette in `app.css` pairs cobalt
 and mist in light mode, sky blue and navy in dark mode. The whale and six
 [empty states](../frontend/ui-patterns.md) use transparent AVIFs. CSS
 selects compact or expanded layouts while links and install commands

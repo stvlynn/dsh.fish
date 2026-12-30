@@ -5,10 +5,49 @@ Can someone read the page with scripting disabled? Does a machine client
 receive the right artifact and installation instructions? How much data
 has to cross each boundary?
 
+## Raised materials
+
+The same 26-entry local fixture compares the original registry at
+`db4015f`, Ocean at `5ae26ac` and the raised version. These sizes include
+static imports and exclude lazy chunks. Each file is compressed separately.
+
+| Gzip bytes | Original | Ocean | Raised Ocean | vs. original | vs. Ocean |
+|---|---:|---:|---:|---:|---:|
+| Home JS | 265,184 | 163,740 | 164,468 | -38.0% | +0.4% |
+| Browse JS | 267,977 | 165,377 | 166,272 | -38.0% | +0.5% |
+| Plugin detail JS | 352,700 | 219,965 | 220,496 | -37.5% | +0.2% |
+| Shared CSS | 12,842 | 16,708 | 17,938 | +39.7% | +7.4% |
+| Home HTML | 20,521 | 19,737 | 20,092 | -2.1% | +1.8% |
+| Browse HTML | 26,831 | 26,460 | 26,960 | +0.5% | +1.9% |
+
+The raised panels, fields and control states add 1,230 compressed bytes
+of shared CSS over Ocean. Each route adds less than 1 KiB of static
+JavaScript. The home and browse documents grow by 355 and 500 bytes.
+The [copy comparison](copy.md) measures authored strings separately.
+
+With scripting off, all 9 home cards and all 24 browse cards were visible.
+Both pages retained one canonical and seven alternate links. The six
+negotiated Markdown responses matched their aliases, each alias kept
+`noindex`, and the six agent checks passed. Unknown routes and missing
+plugins returned an HTML 404 with recovery links. A separate pass checked
+home, browse and the Postgres detail with a web profile in all six languages.
+The 18 direct Markdown aliases matched the negotiated responses and carried
+`noindex`.
+
+Six home locales fit at eight widths from 280 to 1920 CSS pixels.
+A second pass disabled scripting and images for seven documents at
+eleven widths, including a 75-character Russian search query. An early
+read during a 1920-to-280 resize reported horizontal overflow on that query.
+Four repeat measurements at 280 did not reproduce it. All 77 measurements
+after page load, font readiness and two animation frames fit the viewport.
+
+These measurements cover local transfer sizes and deterministic behavior.
+Ranking, field latency and agent task success require independent measurements.
+
 ## Ocean update
 
 The same production probe and fixtures compare the original site at
-`db4015f`, the first redesign at `e0bea5e` and the current build. Negative
+`db4015f`, the first redesign at `e0bea5e` and Ocean at `5ae26ac`. Negative
 changes mean fewer bytes. The JavaScript totals include the route, shared
 entry and static imports. They exclude on-demand chunks.
 

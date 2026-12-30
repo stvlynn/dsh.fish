@@ -7,25 +7,18 @@ import { NAV, EXTERNAL } from '@/shared/ui/site-links'
 import { NextPageIcon } from '@/shared/ui/icon'
 import { useId, type ReactNode } from 'react'
 
-/**
- * The footer, and the site's internal link graph.
- *
- * Every type and every category gets a real link to its own indexable path.
- * Without this the collection pages are reachable only from a query-string
- * filter, which is to say reachable by a reader and effectively not by a
- * crawler: a page nothing links to is a page nothing ranks. Eighteen links in a
- * footer is unremarkable for a directory, and it is the cheapest way to make
- * every landing page one hop from every other page on the site.
- */
+const footerLink = 'inline-flex min-h-11 items-center gap-2 text-sm text-muted-foreground transition-colors hover:text-foreground sm:pointer-fine:min-h-9'
+
+/** Keep every collection crawlable, including links in folded groups. */
 export function SiteFooter() {
   const t = useT()
 
   return (
-    <footer className="border-t border-border">
-      <div className="mx-auto max-w-6xl px-5 py-6 sm:px-6 sm:py-10">
+    <footer className="material-groove-t">
+      <div className="mx-auto max-w-6xl px-5 py-4 sm:px-6 sm:py-8">
         <div className="grid sm:grid-cols-2 sm:gap-8 lg:grid-cols-4">
           <FooterGroup label={t('browse.kind')}>
-            <ul className="mt-3 space-y-1.5">
+            <ul className="sm:mt-2">
               {ARTIFACT_KINDS.map((kind) => (
                 <li key={kind}>
                   <FooterLink to={`/kind/${kind}`}>
@@ -38,7 +31,7 @@ export function SiteFooter() {
           </FooterGroup>
 
           <FooterGroup label={t('browse.topic')}>
-            <ul className="mt-3 space-y-1.5">
+            <ul className="sm:mt-2">
               {TOPICS.map((topic) => (
                 <li key={topic.id}>
                   <FooterLink to={`/for/${topic.id}`}>{t(topic.labelKey)}</FooterLink>
@@ -48,7 +41,7 @@ export function SiteFooter() {
           </FooterGroup>
 
           <FooterGroup label={t('browse.category')}>
-            <ul className="mt-3 flex flex-wrap gap-x-5 gap-y-1.5">
+            <ul className="flex flex-wrap gap-x-5 sm:mt-2">
               {CATEGORIES.map((category) => (
                 <li key={category.id}>
                   <FooterLink to={`/category/${category.id}`}>
@@ -61,7 +54,7 @@ export function SiteFooter() {
           </FooterGroup>
 
           <FooterGroup label={t('app.name')}>
-            <ul className="mt-3 space-y-1.5">
+            <ul className="sm:mt-2">
               {NAV.map((entry) => (
                 <li key={entry.to}>
                   <FooterLink to={entry.to}>
@@ -74,7 +67,7 @@ export function SiteFooter() {
                 <li key={entry.href}>
                   <a
                     href={entry.href}
-                    className="inline-flex min-h-9 items-center gap-2 text-sm text-muted-foreground transition-colors hover:text-foreground"
+                    className={footerLink}
                     rel="noreferrer noopener"
                     target="_blank"
                   >
@@ -86,44 +79,32 @@ export function SiteFooter() {
             </ul>
           </FooterGroup>
         </div>
-
       </div>
     </footer>
   )
 }
 
-/**
- * One footer destination.
- *
- * `min-h-9` rather than a bare line of text: eighteen links stacked at their
- * line height give a thumb nothing to aim at, and the taller row is also what
- * gives each glyph room to sit beside its label.
- */
-function FooterLink({ to, children }: { to: string; children: React.ReactNode }) {
-  return (
-    <LocaleLink
-      to={to}
-      className="inline-flex min-h-9 items-center gap-2 text-sm text-muted-foreground transition-colors hover:text-foreground"
-    >
-      {children}
-    </LocaleLink>
-  )
+function FooterLink({ to, children }: { to: string; children: ReactNode }) {
+  return <LocaleLink to={to} className={footerLink}>{children}</LocaleLink>
 }
 
-/** Keep every anchor in the initial document. Only small viewports fold the lists. */
 function FooterGroup({ label, children }: { label: string; children: ReactNode }) {
   const id = useId()
   return (
-    <nav aria-label={label} className="min-w-0 border-b border-border last:border-0 sm:border-0">
+    <nav aria-labelledby={id + '-title'} className="min-w-0 max-sm:not-last:material-groove-b">
       <input type="checkbox" className="peer sr-only sm:hidden" id={id} aria-controls={id + '-list'} />
-      <label
-        htmlFor={id}
-        className="flex min-h-12 cursor-pointer items-center justify-between text-sm font-medium peer-checked:[&>svg]:rotate-90 peer-focus-visible:outline-2 sm:hidden"
+      <h2
+        id={id + '-title'}
+        className="material-text text-sm font-semibold peer-checked:[&_svg]:rotate-90 peer-focus-visible:outline-2"
       >
-        {label}
-        <NextPageIcon className="size-4" />
-      </label>
-      <h2 className="hidden text-sm font-medium sm:block">{label}</h2>
+        <label
+          htmlFor={id}
+          className="flex min-h-12 cursor-pointer items-center justify-between sm:pointer-events-none sm:min-h-0"
+        >
+          {label}
+          <NextPageIcon className="size-4 shrink-0 sm:hidden" />
+        </label>
+      </h2>
       <div id={id + '-list'} className="hidden pb-3 peer-checked:block sm:block sm:pb-0">
         {children}
       </div>

@@ -1,6 +1,6 @@
 import { ArticleBody } from '@/shared/ui/article-body'
 import { EmptyState } from '@/shared/ui/empty-state'
-import { LocaleLink, LocaleNavLink } from '@/shared/ui/locale-link'
+import { LocaleLink } from '@/shared/ui/locale-link'
 import { localeDefinition, useLocale, useT } from '@/shared/config/i18n'
 import { cn } from '@/shared/lib/utils'
 import type {
@@ -21,13 +21,12 @@ export function BlogShell({
   children: React.ReactNode
 }) {
   const t = useT()
-  const items = toc ?? []
 
   return (
-    <div className="mx-auto w-full max-w-6xl px-4 py-6 [overflow-wrap:anywhere] sm:px-6 sm:py-10 lg:py-14">
+    <div className="mx-auto w-full max-w-6xl px-4 py-6 [overflow-wrap:anywhere] sm:px-6 sm:py-10">
       <nav
         aria-label={t('blog.seriesNav')}
-        className="mb-8 flex flex-wrap gap-1"
+        className="material-well rounded-continuous-xl mb-5 flex w-fit max-w-full flex-wrap gap-0.5 p-1 sm:mb-6"
       >
         {seriesNav.map((item) => {
           const active =
@@ -35,22 +34,23 @@ export function BlogShell({
               ? currentSeries === undefined
               : item.id === currentSeries
           return (
-            <LocaleNavLink
+            <LocaleLink
               key={item.id}
               to={item.href}
+              aria-current={active ? (toc ? 'location' : 'page') : undefined}
               className={cn(
-                'press inline-flex min-h-9 items-center rounded-full px-3 text-sm font-medium',
+                'inline-flex min-h-11 min-w-0 flex-auto items-center justify-center rounded-lg px-3 text-center text-sm sm:min-h-9',
                 active
-                  ? 'bg-muted text-foreground'
+                  ? 'material-thumb font-medium text-foreground'
                   : 'text-muted-foreground hover:text-foreground',
               )}
             >
               {item.title}
-            </LocaleNavLink>
+            </LocaleLink>
           )
         })}
       </nav>
-      <ArticleBody toc={items}>{children}</ArticleBody>
+      <ArticleBody toc={toc ?? []}>{children}</ArticleBody>
     </div>
   )
 }
@@ -71,11 +71,11 @@ export function BlogPostList({ posts }: { posts: readonly BlogPostCard[] }) {
     timeZone: 'UTC',
   })
   return (
-    <ul className="grid gap-x-6 gap-y-8 sm:grid-cols-2">
+    <ul className="grid gap-x-5 gap-y-6 sm:grid-cols-2 lg:grid-cols-3">
       {posts.map((post, index) => (
-        <li key={post.url}>
-          <LocaleLink to={post.url} className="group block">
-            <div className="overflow-hidden rounded-xl border border-border bg-muted">
+        <li key={post.url} className="min-w-0">
+          <LocaleLink to={post.url} className="group block rounded-continuous-xl">
+            <div className="rounded-continuous-xl overflow-hidden bg-muted">
               <img
                 src={post.cover}
                 alt=""
@@ -86,21 +86,20 @@ export function BlogPostList({ posts }: { posts: readonly BlogPostCard[] }) {
                 className="aspect-video w-full object-cover transition-opacity duration-150 group-hover:opacity-90"
               />
             </div>
-            <p className="mt-4 text-xs font-medium tracking-wide text-muted-foreground uppercase">
+            <p className="mt-2.5 text-xs text-muted-foreground">
               <time dateTime={post.date}>
                 {dates.format(new Date(post.date))}
               </time>
-              <span aria-hidden="true"> · </span>
-              {post.seriesTitle}
+              {post.seriesTitle ? (
+                <>
+                  <span aria-hidden="true"> · </span>
+                  {post.seriesTitle}
+                </>
+              ) : null}
             </p>
-            <h2 className="mt-2 text-xl font-semibold tracking-tight text-balance group-hover:underline group-hover:decoration-border-strong group-hover:underline-offset-[3px]">
+            <h2 className="mt-1 text-lg leading-snug font-semibold tracking-tight text-balance group-hover:underline group-hover:underline-offset-4">
               {post.title}
             </h2>
-            {post.description === '' ? null : (
-              <p className="mt-2 line-clamp-3 text-pretty text-muted-foreground">
-                {post.description}
-              </p>
-            )}
           </LocaleLink>
         </li>
       ))}

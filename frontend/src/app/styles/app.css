@@ -52,11 +52,11 @@
     --font-latin-sans: 'IBM Plex Sans Variable', 'IBM Plex Sans Fallback';
     --font-latin-mono: 'JetBrains Mono', 'JetBrains Mono Fallback';
     color-scheme: light;
-    --background: hsl(211 56% 98%);
+    --background: hsl(212 42% 95%);
     --foreground: hsl(218 60% 14%);
     --card: hsl(0 0% 100%);
     --card-foreground: var(--foreground);
-    --muted: hsl(212 43% 93%);
+    --muted: hsl(212 39% 91%);
     --muted-foreground: hsl(215 24% 37%);
     --primary: hsl(216 93% 43%);
     --primary-foreground: hsl(0 0% 100%);
@@ -64,13 +64,33 @@
     --accent-foreground: hsl(217 85% 32%);
     --border: hsl(213 34% 86%);
     --line-strong: hsl(214 26% 69%);
-    --flat-face: rgb(25 83 161 / 0.07);
-    --flat-face-hover: rgb(25 83 161 / 0.12);
-    --flat-face-pressed: rgb(25 83 161 / 0.17);
+    /* AstraFoundry material roles. The entire registry is one raised layer. */
+    --raised-face-from: hsl(0 0% 100%);
+    --raised-face-to: hsl(213 41% 93%);
+    --raised-face-pressed: hsl(213 33% 90%);
+    --raised-edge: rgb(23 52 89 / 0.15);
+    --raised-highlight: rgb(255 255 255 / 0.96);
+    --raised-shadow: 0 1px 1px rgb(18 49 88 / 0.09), 0 3px 6px -2px rgb(18 49 88 / 0.13);
+    --raised-shadow-pressed: inset 0 1px 3px rgb(10 36 72 / 0.18), 0 1px 0 var(--groove-light);
+    --raised-text-shadow: 0 1px 0 rgb(255 255 255 / 0.88);
+    --raised-primary-from: hsl(214 93% 48%);
+    --raised-primary-to: hsl(218 95% 40%);
+    --raised-primary-edge: rgb(0 43 134 / 0.4);
+    --raised-primary-highlight: rgb(255 255 255 / 0.4);
+    --panel-face-from: hsl(210 60% 99%);
+    --panel-face-to: hsl(215 46% 96%);
+    --panel-highlight: hsl(0 0% 100%);
+    --panel-sheen: rgb(255 255 255 / 0.82);
+    --panel-edge: rgb(19 50 91 / 0.13);
+    --panel-shadow: 0 1px 1px rgb(18 43 82 / 0.08), 0 5px 12px -4px rgb(23 55 96 / 0.14);
+    --well-face: hsl(213 34% 91%);
+    --well-shadow: inset 0 1px 2px rgb(32 60 97 / 0.15), inset 0 2px 5px rgb(22 60 110 / 0.05);
+    --groove-dark: rgb(22 55 97 / 0.12);
+    --groove-light: rgb(255 255 255 / 0.94);
+    --shadow-3: 0 2px 3px rgb(20 47 86 / 0.08), 0 12px 28px -6px rgb(16 43 84 / 0.2);
     --destructive: hsl(10 76% 42%);
-    --shadow-column: 8px 0 24px color-mix(in oklab, var(--foreground) 16%, transparent);
 
-    /* A GitHub preview is a decorative texture. Keep labels on opaque faces. */
+    /* A GitHub preview is a decorative texture. The scrim keeps small text legible over bright and dark previews. */
     --artifact-og-opacity: 0.32;
     --artifact-og-opacity-hover: 0.4;
     --artifact-og-saturate: 0.88;
@@ -78,10 +98,10 @@
     --artifact-og-scale: 1.15;
     --artifact-og-scrim: linear-gradient(
       180deg,
-      color-mix(in oklab, var(--card) 28%, transparent) 0%,
-      color-mix(in oklab, var(--card) 52%, transparent) 38%,
+      color-mix(in oklab, var(--card) 60%, transparent) 0%,
+      color-mix(in oklab, var(--card) 66%, transparent) 38%,
       color-mix(in oklab, var(--card) 82%, transparent) 72%,
-      var(--card) 100%
+      var(--panel-face-to) 100%
     );
   }
 
@@ -100,21 +120,40 @@
       --accent-foreground: hsl(205 100% 83%);
       --border: hsl(216 34% 23%);
       --line-strong: hsl(214 23% 43%);
-      --flat-face: rgb(138 192 255 / 0.11);
-      --flat-face-hover: rgb(138 192 255 / 0.17);
-      --flat-face-pressed: rgb(138 192 255 / 0.23);
+      --raised-face-from: hsl(215 34% 26%);
+      --raised-face-to: hsl(217 40% 19%);
+      --raised-face-pressed: hsl(217 42% 14%);
+      --raised-edge: rgb(0 6 18 / 0.56);
+      --raised-highlight: rgb(206 231 255 / 0.19);
+      --raised-shadow: 0 1px 1px rgb(0 0 0 / 0.35), 0 3px 6px -2px rgb(0 0 0 / 0.5);
+      --raised-shadow-pressed: inset 0 2px 4px rgb(0 0 0 / 0.36), 0 1px 0 var(--groove-light);
+      --raised-text-shadow: 0 -1px 0 rgb(0 0 0 / 0.55);
+      --raised-primary-from: hsl(204 100% 76%);
+      --raised-primary-to: hsl(210 94% 62%);
+      --raised-primary-edge: rgb(2 9 24 / 0.65);
+      --raised-primary-highlight: rgb(255 255 255 / 0.6);
+      --panel-face-from: hsl(216 41% 16%);
+      --panel-face-to: hsl(218 46% 11%);
+      --panel-highlight: rgb(202 229 255 / 0.15);
+      --panel-sheen: rgb(185 218 255 / 0.065);
+      --panel-edge: rgb(0 5 16 / 0.55);
+      --panel-shadow: 0 1px 2px rgb(0 0 0 / 0.38), 0 6px 15px -5px rgb(0 0 0 / 0.45);
+      --well-face: hsl(216 46% 10%);
+      --well-shadow: inset 0 2px 4px rgb(0 0 0 / 0.45);
+      --groove-dark: rgb(0 4 15 / 0.5);
+      --groove-light: rgb(200 229 255 / 0.11);
+      --shadow-3: 0 2px 3px rgb(0 0 0 / 0.35), 0 12px 28px -6px rgb(0 0 0 / 0.56);
       --destructive: hsl(10 80% 70%);
-      --shadow-column: inset -1px 0 0 color-mix(in oklab, var(--foreground) 12%, transparent);
       --artifact-og-opacity: 0.38;
       --artifact-og-opacity-hover: 0.48;
       --artifact-og-saturate: 0.8;
       --artifact-og-blur: 7px;
       --artifact-og-scrim: linear-gradient(
         180deg,
-        color-mix(in oklab, var(--card) 22%, transparent) 0%,
-        color-mix(in oklab, var(--card) 48%, transparent) 36%,
+        color-mix(in oklab, var(--card) 64%, transparent) 0%,
+        color-mix(in oklab, var(--card) 68%, transparent) 36%,
         color-mix(in oklab, var(--card) 78%, transparent) 70%,
-        var(--card) 100%
+        var(--panel-face-to) 100%
       );
     }
   }
@@ -166,6 +205,16 @@
     transform: scale(0.96);
   }
 
+  /* Move the card as a unit. Keep its shadows and preview filters static. */
+  .catalog-card {
+    transition: translate 160ms cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+    .catalog-card:hover { translate: 0 -2px; }
+    .catalog-card:active { translate: 0 0; }
+  }
+
   /*
    * Social-preview backdrop on a catalog card.
    *
@@ -177,7 +226,6 @@
     position: absolute;
     inset: 0;
     overflow: hidden;
-    border-radius: inherit;
     pointer-events: none;
   }
   .artifact-og img {
@@ -315,7 +363,7 @@ body:has(#mobile-nav, dialog[open], [role="dialog"][aria-modal="true"], #ask-pan
 }
 
 @media (height < 25rem) {
-  header:has(> .site-bar) { position: static; }
+  header:has(> .site-bar) { position: relative; }
 }
 
 @media (scripting: none) {

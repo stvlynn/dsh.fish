@@ -41,7 +41,7 @@ export function CopyButton({ text, className }: { text: string; className?: stri
       aria-label={t(copied ? 'common.copied' : 'common.copy')}
       onClick={() => void copy()}
       className={cn(
-        'press hit-area grid size-7 place-items-center rounded-md border border-border bg-card',
+        'press hit-area grid size-7 place-items-center material-face rounded-lg [@media(scripting:none)]:hidden',
         className,
       )}
     >

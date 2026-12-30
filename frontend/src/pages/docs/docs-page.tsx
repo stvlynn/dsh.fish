@@ -76,8 +76,8 @@ export default function DocsPage({ loaderData }: Route.ComponentProps) {
 
   return (
     <DocsShell nav={nav} toc={toc} currentUrl={path}>
-      <h1 className="text-3xl font-semibold tracking-tight text-balance">{title}</h1>
-      <div className="mt-8">{docsContent.useContent(contentPath, { scoring })}</div>
+      <h1 className="font-display text-3xl leading-tight tracking-tight text-balance sm:text-4xl">{title}</h1>
+      <div className="mt-5">{docsContent.useContent(contentPath, { scoring })}</div>
     </DocsShell>
   )
 }

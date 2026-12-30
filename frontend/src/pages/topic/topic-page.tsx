@@ -69,15 +69,12 @@ export default function TopicPage({ loaderData }: Route.ComponentProps) {
   return (
     <div className="mx-auto max-w-6xl px-4 py-6 sm:px-6 sm:py-10">
       <header className="mb-5 [overflow-wrap:anywhere] sm:mb-8 max-w-3xl">
-        <h1 className="font-display text-3xl tracking-tight sm:text-4xl">
+        <h1 className="flex items-center gap-2.5 font-display text-3xl tracking-tight sm:text-4xl">
           {t('collection.topic.title', { topic: name })}
+          <span className="font-sans text-base font-medium tabular-nums text-muted-foreground">
+            {results.total}<span className="sr-only"> {t('browse.resultCount')}</span>
+          </span>
         </h1>
-        <p className="mt-2 text-pretty leading-relaxed text-muted-foreground">
-          {t('collection.topic.description', { topic: name })}
-        </p>
-        <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
-          {t('collection.topic.guidance')}
-        </p>
       </header>
       <CatalogGrid artifacts={results.items} />
       <CatalogPagination basePath={`/for/${topic}`} total={results.total} limit={results.limit} offset={results.offset} />

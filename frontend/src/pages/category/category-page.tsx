@@ -95,10 +95,10 @@ export default function CategoryPage({ loaderData }: Route.ComponentProps) {
         <h1 className="flex items-center gap-2.5 font-display text-3xl tracking-tight sm:text-4xl">
           <CategoryIcon id={category} className="size-7 shrink-0 text-muted-foreground" />
           {t('collection.category.title', { category: name })}
+          <span className="font-sans text-base font-medium tabular-nums text-muted-foreground">
+            {results.total}<span className="sr-only"> {t('browse.resultCount')}</span>
+          </span>
         </h1>
-        <p className="mt-2 max-w-2xl text-pretty leading-relaxed text-muted-foreground">
-          {t('collection.category.description', { category: name, count: results.total })}
-        </p>
       </header>
 
       <CatalogGrid artifacts={results.items} />

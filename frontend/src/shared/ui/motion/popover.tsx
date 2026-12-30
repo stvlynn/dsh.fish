@@ -633,8 +633,8 @@ export function PopoverContent({ children, className }: PopoverContentProps) {
             // has to survive the clip coming off. The shadow arrives with the
             // transition so it fades in as the panel lands instead of popping.
             className={cn(
-              'w-max max-w-[min(92vw,20rem)] border border-border bg-card p-4 text-foreground outline-none transition-shadow duration-200',
-              resting && 'shadow-lg',
+              'w-max max-w-[min(92vw,20rem)] material-panel p-4 outline-none transition-shadow duration-200',
+              !resting && 'shadow-none',
               className,
             )}
           >

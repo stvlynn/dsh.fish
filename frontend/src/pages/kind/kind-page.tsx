@@ -103,13 +103,10 @@ export default function KindPage({ loaderData }: Route.ComponentProps) {
         <h1 className="flex items-center gap-2.5 font-display text-3xl tracking-tight sm:text-4xl">
           <KindIcon kind={kind} className="size-7 shrink-0 text-muted-foreground" />
           {t('collection.kind.title', { kind: kindName })}
+          <span className="font-sans text-base font-medium tabular-nums text-muted-foreground">
+            {results.total}<span className="sr-only"> {t('browse.resultCount')}</span>
+          </span>
         </h1>
-        <p className="mt-2 max-w-2xl text-pretty leading-relaxed text-muted-foreground">
-          {t(kindDescriptionKey(kind))}
-        </p>
-        <p className="mt-4 text-sm text-muted-foreground">
-          <span className="tabular-nums">{results.total}</span> {t('browse.resultCount')}
-        </p>
       </header>
 
       <CatalogGrid artifacts={results.items} />

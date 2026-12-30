@@ -197,7 +197,7 @@ export function errorMeta(rawLocale?: string): MetaDescriptor[] {
   const locale = matchLocale(rawLocale) ?? DEFAULT_LOCALE
   return [
     {
-      title: `${translate(locale, 'notFound.title')} — ${translate(locale, 'app.name')}`,
+      title: `${translate(locale, 'notFound.body')} — ${translate(locale, 'app.name')}`,
     },
     { name: 'robots', content: 'noindex, follow' },
   ]

@@ -227,7 +227,11 @@ test.describe('artifact ask', () => {
     } else {
       const sheet = askSheet(page)
       await expect(sheet).toBeVisible()
-      expect(await sheet.evaluate((node) => node.tagName.toLowerCase())).not.toBe('aside')
+      expect(await sheet.evaluate((node) => node.tagName.toLowerCase())).toBe('dialog')
+      await sheet.getByRole('button', { name: 'Close', exact: true }).click()
+      await expect(sheet).toBeHidden()
+      await expect(page.getByRole('button', { name: 'Ask this project' })).toBeFocused()
+      await expect(page.locator('body')).not.toHaveCSS('overflow', 'hidden')
     }
   })
 

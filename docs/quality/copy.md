@@ -1,30 +1,36 @@
 # Interface copy
 
-Compared with `e0bea5e`, the six localized interfaces use **50.65% fewer
-characters of explanatory text, feedback and suggested questions**. Each
-language independently clears 50%. Counting every string in the catalogs,
-including button labels and search metadata, the reduction is 29.51%.
+Compared with `e0bea5e`, the six catalogs contain **52.91% fewer characters
+of explanatory text, feedback and suggested questions**. Every language
+clears 50% on this measure. Counting all strings, including controls,
+accessible names and search metadata, the reduction is **31.67%**.
 
 | Language | UI prose before | UI prose after | Removed | All strings before | All strings after |
 |---|---:|---:|---:|---:|---:|
-| English | 3,628 | 1,810 | 50.11% | 7,461 | 5,207 |
-| Japanese | 2,060 | 1,005 | 51.21% | 4,458 | 3,160 |
-| Korean | 2,128 | 1,029 | 51.64% | 4,370 | 3,008 |
-| Russian | 3,709 | 1,846 | 50.23% | 7,942 | 5,614 |
-| Simplified Chinese | 1,477 | 730 | 50.58% | 3,291 | 2,370 |
-| Traditional Chinese | 1,518 | 745 | 50.92% | 3,344 | 2,397 |
-| **Total** | **14,520** | **7,165** | **50.65%** | **30,866** | **21,756** |
+| English | 3,628 | 1,719 | 52.62% | 7,461 | 5,027 |
+| Japanese | 2,060 | 958 | 53.50% | 4,458 | 3,079 |
+| Korean | 2,128 | 984 | 53.76% | 4,370 | 2,916 |
+| Russian | 3,709 | 1,762 | 52.49% | 7,942 | 5,428 |
+| Simplified Chinese | 1,477 | 700 | 52.61% | 3,291 | 2,307 |
+| Traditional Chinese | 1,518 | 715 | 52.90% | 3,344 | 2,334 |
+| **Total** | **14,520** | **6,838** | **52.91%** | **30,866** | **21,091** |
+
+The earlier pass at `5ae26ac` measured 7,165 characters of UI prose and
+21,756 across all strings, down 50.65% and 29.51% from the same baseline.
 
 ## What changed
 
-The home page names the four plugin types on its navigation chips. The
-subtitle can therefore focus on how to install. The empty catalog offers
-two direct actions, so the former sentence repeating both actions is gone.
-The installation panel keeps the distinction between the CLI and the hub
-plugin. Warnings still cover local code execution outside the agent sandbox,
-unpinned revisions and ordering. The device authorization screen explains
-what Harness can read, that it can post reviews on your behalf and that it
-cannot submit or claim plugins.
+- Home leads with search and four plugin types. Rising and recent headings
+  link to their respective lists. Collection headings carry result counts.
+- Empty search results offer two actions directly. A plugin card omits
+  summaries that repeat the name, package ID or type. Blog cards keep the
+  title and date, adding the series only on the full index.
+- The CLI tab starts with the command. The README badge opens to its
+  preview and Markdown. Both install methods retain warnings about local
+  execution outside the agent sandbox, unpinned revisions and bundle order.
+- Device consent names the account. Harness can read the profile, catalog
+  and install plans and post reviews on the user's behalf. It cannot
+  submit or claim plugins.
 
 ## Reproduce the comparison
 
@@ -36,22 +42,30 @@ catalogs.
 node scripts/measure-copy.mjs
 ```
 
-The [measurement script](../../scripts/measure-copy.mjs) names the same 61
-fields for every language. It counts each field once, including unchanged
-messages. There are 31 descriptions, hints and warnings, 18 feedback
-messages and 12 suggested questions. The removed empty-state hint contributes
-zero to the new text. The new stopped-generation message contributes zero
-to the baseline. No other missing field is allowed.
+The [measurement script](../../scripts/measure-copy.mjs) tracks the same 61
+fields in every language. It counts each field once, including unchanged
+messages and descriptions still used in metadata or JSON-LD.
 
-Counts use Unicode code points in the string values, including spaces,
-punctuation and placeholders. The full catalog totals also include navigation,
-short labels, headings, accessibility text, metadata, progress indicators and
-unused keys removed during cleanup. The figures exclude JSON syntax, MDX
-articles, package READMEs, dynamic data and generated commands. They describe
-authored text. Reading time, line wrapping and transfer size require separate
-measurements.
+| Fields | Before | After | Removed |
+|---|---:|---:|---:|
+| 31 descriptions, hints and warnings | 11,027 | 4,748 | 56.94% |
+| 18 feedback messages | 2,210 | 1,275 | 42.31% |
+| 12 suggested questions | 1,283 | 815 | 36.48% |
+
+Four retired fields count toward the baseline only. These are
+`browse.emptyHint`, `submit.signInRequired`, `install.viaCliBody` and
+`artifact.badge.description`. The new `ask.stopped` message counts toward
+the current total only.
+
+Counts use Unicode code points in string values, including spaces,
+punctuation and placeholders. Full catalog totals include every value in
+each revision, even unused keys. The figures exclude JSON syntax, MDX
+articles, package READMEs, dynamic data and generated commands. Hiding a
+label, folding a panel or omitting a repeated summary changes the page but
+does not reduce these counts. Reading time, line wrapping and transfer size
+require separate measurements.
 
 A nonzero exit flags a language above half its original prose length, a
-missing catalog or field, or a changed placeholder in the measured text.
-The [catalog tests](../../frontend/src/shared/config/i18n/i18n.test.ts)
+missing catalog or required field, or a changed placeholder in the measured
+text. The [catalog tests](../../frontend/src/shared/config/i18n/i18n.test.ts)
 check locale parity and domain warning coverage across the full interface.

@@ -6,7 +6,7 @@ import { CategoryIcon } from '@/entities/artifact/ui/category-icon'
 import { useT } from '@/shared/config/i18n'
 import { LocaleLink } from '@/shared/ui/locale-link'
 import { cn } from '@/shared/lib/utils'
-import { NextPageIcon, VerifiedIcon } from '@/shared/ui/icon'
+import { CloseIcon, NextPageIcon, VerifiedIcon } from '@/shared/ui/icon'
 import { toggleFilterPath } from './toggle-filter-path'
 
 /**
@@ -47,17 +47,17 @@ export function CatalogFilters({ facets }: { facets: FacetsDto }) {
         <span>{t('browse.filters')}{count > 0 ? ` (${count})` : null}</span>
         <NextPageIcon className="size-4" weight="bold" />
       </label>
-      <div id="catalog-filters" className="hidden flex-col gap-6 peer-checked:flex lg:flex">
+      <div id="catalog-filters" className="material-panel rounded-continuous-2xl hidden flex-col gap-5 p-3.5 peer-checked:flex lg:flex">
         <section>
           <h2 className="text-sm font-medium text-foreground">{t('browse.kind')}</h2>
-          <ul className="mt-2 grid grid-cols-[repeat(auto-fit,minmax(min(100%,12rem),1fr))] gap-1 lg:grid-cols-1">
+          <ul className="material-well mt-2 grid rounded-continuous-xl p-1 grid-cols-[repeat(auto-fit,minmax(min(100%,12rem),1fr))] gap-1 lg:grid-cols-1">
             {facets.kinds.map((facet) => {
               const active = activeKinds.has(facet.kind)
               const unavailable = !active && kindsFull
               const className = cn(
-                'flex min-h-11 items-center gap-2.5 rounded-xl px-2.5 py-2 text-sm transition-colors',
+                'flex min-h-10 items-center gap-2 rounded-lg px-2 py-2 text-sm transition-colors',
                 active
-                  ? 'bg-muted font-medium text-foreground'
+                  ? 'material-thumb font-semibold text-foreground'
                   : unavailable
                     ? 'cursor-not-allowed text-muted-foreground/50'
                     : 'text-muted-foreground hover:bg-muted/60 hover:text-foreground',
@@ -120,9 +120,9 @@ export function CatalogFilters({ facets }: { facets: FacetsDto }) {
                   const active = selected.has(option.id)
                   const unavailable = !active && full
                   const className = cn(
-                    'inline-flex min-h-9 max-w-full items-center gap-1.5 rounded-full px-2.5 py-1 text-[13px]',
+                    'inline-flex min-h-9 max-w-full items-center gap-1 rounded-full px-2 py-1 text-xs',
                     active
-                      ? 'bg-foreground font-medium text-background'
+                      ? 'material-face-primary font-medium text-brand-foreground'
                       : unavailable ? 'cursor-not-allowed text-muted-foreground' : 'material-face',
                   )
                   const content = (
@@ -131,10 +131,11 @@ export function CatalogFilters({ facets }: { facets: FacetsDto }) {
                         <CategoryIcon id={option.id} className="size-3.5 shrink-0" weight={active ? 'fill' : 'regular'} />
                       ) : null}
                       {t(option.labelKey)}
+                      {active && !isCategory ? <CloseIcon className="size-3 shrink-0" weight="bold" /> : null}
                     </>
                   )
                   return (
-                    <li key={option.id}>
+                    <li key={option.id} className="min-w-0 max-w-full">
                       {unavailable ? (
                         <span
                           aria-disabled="true"
@@ -171,11 +172,12 @@ export function CatalogFilters({ facets }: { facets: FacetsDto }) {
           aria-description={verified ? t('browse.removeFilter') : undefined}
           className={cn(
             'flex min-h-10 items-center gap-2 rounded-xl px-2.5 text-sm',
-            verified ? 'bg-foreground font-medium text-background' : 'material-face',
+            verified ? 'material-face-primary font-medium text-brand-foreground' : 'material-face',
           )}
         >
           <VerifiedIcon className="size-4 shrink-0" weight="fill" />
           {t('browse.verifiedOnly')}
+          {verified ? <CloseIcon className="ml-auto size-3.5 shrink-0" weight="bold" /> : null}
         </LocaleLink>
       </div>
     </aside>

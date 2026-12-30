@@ -113,7 +113,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
         {gaMeasurementId ? <GoogleAnalytics measurementId={gaMeasurementId} /> : null}
         {adsensePublisherId ? <GoogleAdsense publisherId={adsensePublisherId} /> : null}
       </head>
-      <body className="min-h-screen">
+      <body data-material="raised" className="min-h-screen">
         <IconDefaults>
           <LocaleProvider locale={locale}>
             <a

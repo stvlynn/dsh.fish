@@ -14,14 +14,14 @@ export function CatalogGrid({ artifacts }: { artifacts: readonly CardData[] }) {
 
   if (artifacts.length === 0) {
     return (
-      <div className="rounded-2xl border border-dashed border-border px-4 py-[clamp(1rem,7vh,4rem)]">
+      <div className="material-well rounded-continuous-2xl px-4 py-[clamp(1rem,7vh,4rem)]">
         <EmptyState scene="spyglass" size="page">
           <p role="status" className="font-display text-2xl text-foreground">{t('browse.empty')}</p>
         </EmptyState>
         <div className="mt-2 flex flex-wrap items-center justify-center gap-3">
           <LocaleLink
             to="/browse"
-            className="press inline-flex min-h-11 items-center gap-1.5 material-face rounded-full px-4 py-2 text-sm font-medium hover:border-border-strong"
+            className="press inline-flex min-h-11 items-center gap-1.5 material-face rounded-full px-4 py-2 text-sm font-medium"
           >
             <BrowseIcon className="size-4" weight="bold" />
             {t('browse.clearFilters')}

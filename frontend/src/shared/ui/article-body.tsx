@@ -15,7 +15,7 @@ export function ArticleBody({ toc, children }: { toc: readonly ArticleHeading[];
   const label = t('docs.onThisPage')
 
   return (
-    <div className="flex min-w-0 flex-col gap-5 [overflow-wrap:anywhere] xl:flex-row-reverse xl:gap-10">
+    <div className="flex min-w-0 flex-col gap-5 [overflow-wrap:anywhere] xl:flex-row-reverse xl:gap-8">
       {toc.length > 0 ? (
         <nav
           aria-label={label}
@@ -24,23 +24,23 @@ export function ArticleBody({ toc, children }: { toc: readonly ArticleHeading[];
           <input id={id} type="checkbox" className="peer sr-only xl:hidden" aria-controls={`${id}-links`} />
           <label
             htmlFor={id}
-            className="flex min-h-11 cursor-pointer items-center justify-between gap-2 border-y border-border text-sm font-medium peer-checked:[&>svg]:rotate-90 peer-focus-visible:outline-2 xl:hidden"
+            className="material-groove-b flex min-h-11 cursor-pointer items-center justify-between gap-2 text-sm font-medium peer-checked:[&>svg]:rotate-90 peer-focus-visible:outline-2 xl:hidden"
           >
             {label}
             <NextPageIcon className="size-4 shrink-0" weight="bold" />
           </label>
-          <p className="hidden text-xs font-medium uppercase tracking-wide text-muted-foreground xl:block">
+          <p className="material-groove-b hidden pb-2 text-sm font-semibold xl:block">
             {label}
           </p>
           <ol
             id={`${id}-links`}
-            className="mt-3 hidden max-h-[50svh] overflow-y-auto text-sm peer-checked:block xl:block xl:max-h-[max(8rem,calc(100svh-9rem))]"
+            className="mt-2 hidden max-h-[50svh] overflow-y-auto overscroll-contain text-sm peer-checked:block xl:block xl:max-h-[max(8rem,calc(100svh-9rem))]"
           >
             {toc.map((item) => (
               <li key={item.url} style={{ paddingInlineStart: Math.max(0, item.depth - 2) * 12 }}>
                 <a
                   href={item.url}
-                  className="block py-2 text-muted-foreground transition-colors hover:text-foreground xl:py-1"
+                  className="block px-0.5 py-2.5 text-muted-foreground hover:text-foreground xl:py-1.5"
                 >
                   {item.title}
                 </a>

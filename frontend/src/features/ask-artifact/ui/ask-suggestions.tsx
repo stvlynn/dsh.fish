@@ -28,20 +28,20 @@ export function AskSuggestions({
   const keys = useMemo(() => pickSuggestedQuestions(`${seed}:${round}`), [seed, round])
 
   return (
-    <section className={cn('rounded-xl border border-border bg-card [@media(scripting:none)]:hidden', className)}>
-      <div className="flex items-center gap-2 px-4 pt-3">
-        <h2 className="me-auto text-sm font-medium">{t('ask.suggested.title')}</h2>
+    <section className={cn('material-panel rounded-continuous-xl min-w-0 [@media(scripting:none)]:hidden', className)}>
+      <div className="flex items-center gap-2 px-4 pt-2.5">
+        <h2 className="material-text me-auto text-sm font-semibold">{t('ask.suggested.title')}</h2>
         <button
           type="button"
           aria-label={t('ask.suggested.shuffle')}
           onClick={() => setRound((current) => current + 1)}
-          className="press hit-area -me-1.5 grid size-8 place-items-center rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground"
+          className="press hit-area material-face -me-1 grid size-8 shrink-0 place-items-center rounded-lg"
         >
           <ShuffleIcon className="size-4" weight="bold" />
         </button>
       </div>
 
-      <ul key={round} className="px-1.5 pb-1.5 pt-1">
+      <ul key={round} className="px-1.5 pb-1.5 pt-1.5">
         {keys.map((key, index) => {
           const question = t(key)
           return (
@@ -53,7 +53,7 @@ export function AskSuggestions({
               <button
                 type="button"
                 onClick={() => onAsk(question)}
-                className="press w-full rounded-md px-2.5 py-2 text-start text-sm text-muted-foreground hover:bg-muted hover:text-foreground"
+                className="press min-h-10 w-full rounded-lg px-2.5 py-1.5 text-start text-sm text-foreground hover:bg-muted"
               >
                 {question}
               </button>

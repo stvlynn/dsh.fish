@@ -97,9 +97,16 @@ export default function BrowsePage({ loaderData }: Route.ComponentProps) {
   return (
     <div className="mx-auto max-w-6xl px-4 py-6 sm:px-6 sm:py-10">
       <header className="mb-5 [overflow-wrap:anywhere] sm:mb-8">
-        <h1 className="line-clamp-2 font-display text-3xl tracking-tight sm:text-4xl">
-          {query ? t('browse.searchTitle', { query }) : t('browse.title')}
-        </h1>
+        <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+          <h1 className="line-clamp-2 font-display text-3xl tracking-tight sm:text-4xl">
+            {query ? t('browse.searchTitle', { query }) : t('browse.title')}
+          </h1>
+          {results.total > 0 && (
+            <p role="status" className="text-sm tabular-nums text-muted-foreground">
+              {results.total} {t('browse.resultCount')}
+            </p>
+          )}
+        </div>
         <Form
           role="search"
           method="get"
@@ -118,7 +125,7 @@ export default function BrowsePage({ loaderData }: Route.ComponentProps) {
               defaultValue={query}
               aria-label={t('nav.search')}
               placeholder={t('home.searchPlaceholder')}
-              className="h-11 w-full rounded-full border border-border-strong bg-card pl-10 pr-4 text-base placeholder:text-muted-foreground"
+              className="material-field h-11 w-full rounded-full pl-10 pr-4 text-base placeholder:text-muted-foreground"
             />
           </div>
           {/* The glyph sits inside the control's box rather than beside it, so
@@ -131,7 +138,7 @@ export default function BrowsePage({ loaderData }: Route.ComponentProps) {
               name="sort"
               defaultValue={sort}
               aria-label={t('browse.sort')}
-              className="h-11 w-full max-w-full rounded-full border border-border-strong bg-card pl-9 pr-3 text-base sm:text-sm"
+              className="material-face h-11 w-full max-w-full rounded-full pl-9 pr-3 text-base sm:text-sm"
             >
               <option value="">{t('browse.sort.relevance')}</option>
               <option value="popular">{t('browse.sort.popular')}</option>
@@ -161,13 +168,10 @@ export default function BrowsePage({ loaderData }: Route.ComponentProps) {
         </Form>
       </header>
 
-      <div className="grid min-w-0 grid-cols-1 gap-5 lg:grid-cols-[13rem_minmax(0,1fr)] lg:gap-8">
+      <div className="grid min-w-0 grid-cols-1 gap-5 lg:grid-cols-[13rem_minmax(0,1fr)] lg:gap-6">
         <CatalogFilters facets={facets} />
 
         <div className="min-w-0">
-          <p role="status" className="mb-4 text-sm text-muted-foreground">
-            <span className="tabular-nums">{results.total}</span> {t('browse.resultCount')}
-          </p>
           <CatalogGrid artifacts={results.items} />
           <CatalogPagination
             basePath="/browse"

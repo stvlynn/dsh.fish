@@ -20,7 +20,10 @@ test('home and browse show readable cards without hydration', async ({ page }) =
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('DeepSeek Harness Plugin Hub')
   await expectReadableCards(page)
 
-  await page.getByRole('main').getByRole('link', { name: /Browse everything/ }).click()
+  const allPlugins = page.getByRole('main').getByRole('link', { name: /^All plugins/ })
+  await expect(allPlugins).toHaveAttribute('href', '/browse')
+  await expect(allPlugins.locator('data')).toHaveAttribute('value', /^[1-9]\d*$/)
+  await allPlugins.click()
   await expect(page).toHaveURL(/\/browse$/)
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Browse')
   await expect(page.getByRole('article')).toHaveCount(CATALOG_PAGE_SIZE)
@@ -50,7 +53,7 @@ test('missing pages and missing plugins serve a readable 404 and recovery links'
     expect(response?.status()).toBe(404)
     await expect(page.locator('head title')).toHaveCount(1)
     await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', /noindex/)
-    await expect(page.locator('main [data-empty="flukes"] h1')).toHaveText('Nothing here')
+    await expect(page.locator('main [data-empty="flukes"] h1')).toHaveText('Page not found')
     await expect(page.getByRole('link', { name: 'OpenAPI' })).toHaveAttribute('href', '/openapi.json')
   }
 })

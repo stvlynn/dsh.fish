@@ -51,14 +51,14 @@ export function SiteHeader({ hasSessionCookie }: { hasSessionCookie: boolean }) 
   }, [])
 
   return (
-    <header ref={header} className="sticky top-0 z-40 border-b border-border bg-background">
+    <header ref={header} className="material-groove-b sticky top-0 z-40 bg-background">
       <div
         className="site-bar mx-auto flex h-16 max-w-6xl items-center gap-2 px-[clamp(.375rem,4vw,1rem)] sm:px-6"
         onClickCapture={(event) => {
           if (mobileOpen && !menuButton.current?.contains(event.target as Node)) dismiss()
         }}
       >
-        <LocaleLink to="/" aria-label={t('app.name')} className="flex shrink-0 items-center gap-2 text-xl font-semibold tracking-tight">
+        <LocaleLink to="/" aria-label={t('app.name')} className="material-text flex min-h-11 shrink-0 items-center gap-2 text-xl font-semibold tracking-tight">
           <img
             src="/icons/whale-brand.png"
             alt=""
@@ -67,56 +67,24 @@ export function SiteHeader({ hasSessionCookie }: { hasSessionCookie: boolean }) 
             className="size-8 object-contain"
             aria-hidden
           />
-          {/* The wordmark gives its seat to the controls on a phone; the mark
-              alone still says whose site this is. */}
           <span className="hidden min-[384px]:inline md:hidden lg:inline">{t('app.name')}</span>
         </LocaleLink>
 
-        <nav className="ml-4 hidden items-center lg:gap-1 md:flex">
-          {NAV.map((entry) => (
-            <LocaleNavLink
-              key={entry.to}
-              to={entry.to}
-              className={({ isActive }) =>
-                cn(
-                  'inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2 py-2 text-sm lg:px-3 font-medium transition-colors',
-                  isActive
-                    ? 'bg-muted text-foreground'
-                    : 'text-foreground hover:bg-muted',
-                )
-              }
-            >
-              {/* The current destination fills its mark. Colour already says
-                  which link is active; the fill says it a second way, for a
-                  reader who cannot see the first. */}
-              {({ isActive }) => (
-                <>
-                  <entry.icon className="size-4" weight={isActive ? 'fill' : 'bold'} />
-                  {t(entry.key)}
-                </>
-              )}
-            </LocaleNavLink>
-          ))}
+        <nav aria-label={t('nav.menu')} className="ml-2 hidden items-center md:flex lg:ml-4 lg:gap-1">
+          <Destinations />
         </nav>
 
-        {/* Icon-only until there is room for the field: below `xl` the full
-            search button would crush its neighbours against the small bar. */}
         <button
           type="button"
           aria-label={t('nav.search')}
+          aria-haspopup="dialog"
+          aria-keyshortcuts="Control+k Meta+k"
           onClick={() => setOverlay('search')}
-          className="press hit-area ml-auto grid max-[276px]:hidden size-9 shrink-0 place-items-center rounded-full hover:bg-muted xl:hidden"
+          className="press hit-area ml-auto inline-flex size-9 shrink-0 items-center justify-center gap-2 rounded-full text-sm max-[276px]:hidden max-xl:hover:bg-muted xl:material-face xl:w-auto xl:px-3 xl:text-muted-foreground"
         >
           <SearchIcon className="size-4" weight="bold" />
-        </button>
-        <button
-          type="button"
-          onClick={() => setOverlay('search')}
-          className="press ml-auto hidden h-9 items-center gap-2 material-face rounded-full px-3 text-sm text-muted-foreground xl:flex"
-        >
-          <SearchIcon className="size-4" weight="bold" />
-          {t('nav.search')}
-          <kbd className="ml-2 rounded border border-border px-1.5 py-0.5 font-sans text-[10px]">
+          <span className="hidden xl:inline">{t('nav.search')}</span>
+          <kbd aria-hidden className="material-kbd ml-2 hidden rounded-md px-1.5 py-0.5 font-sans text-[11px] leading-4 xl:inline">
             &#8984;K
           </kbd>
         </button>
@@ -147,7 +115,7 @@ export function SiteHeader({ hasSessionCookie }: { hasSessionCookie: boolean }) 
           aria-controls={mobileOpen ? 'mobile-nav' : undefined}
           aria-expanded={mobileOpen}
           onClick={() => setOverlay(mobileOpen ? null : 'menu')}
-          className="press hit-area grid size-9 shrink-0 place-items-center rounded-full hover:bg-muted md:hidden"
+          className="press hit-area grid size-9 shrink-0 place-items-center rounded-full hover:bg-muted aria-expanded:bg-accent aria-expanded:text-accent-foreground md:hidden"
         >
           <IconSwap swapKey={mobileOpen ? 'close' : 'menu'}>
             {mobileOpen ? (
@@ -159,7 +127,6 @@ export function SiteHeader({ hasSessionCookie }: { hasSessionCookie: boolean }) 
         </button>
       </div>
 
-      {/* Grows out of the bar it belongs to rather than appearing beside it. */}
       {mobileOpen ? (
         <nav
           id="mobile-nav"
@@ -168,45 +135,35 @@ export function SiteHeader({ hasSessionCookie }: { hasSessionCookie: boolean }) 
             // The global Escape handler unmounts the focused menu link.
             if (event.key === 'Escape') menuButton.current?.focus()
           }}
-          className="overflow-hidden border-t border-border bg-background px-5 md:hidden"
+          className="material-panel rounded-continuous-xl absolute inset-x-2 top-full ml-auto max-w-md overflow-hidden md:hidden"
         >
-          {/* Destinations only, the two outbound ones labelled because the bar
-              has no room to label them. Account actions stay in the avatar menu,
-              which is in the bar at every width. */}
-          <div className="grid max-h-[calc(100dvh-4.5rem)] gap-x-4 overflow-y-auto overscroll-contain py-2 min-[360px]:grid-cols-2">
-          {NAV.map((entry) => (
-            <LocaleNavLink
-              key={entry.to}
-              to={entry.to}
-              onClick={dismiss}
-              className={({ isActive }) =>
-                cn(
-                  'flex min-h-11 items-center gap-2.5 text-sm font-medium',
-                  isActive ? 'text-foreground' : 'text-muted-foreground',
-                )
-              }
+          <div className="grid max-h-[calc(100dvh-5rem)] gap-x-2 overflow-y-auto overscroll-contain p-2 min-[360px]:grid-cols-2">
+            <Destinations onSelect={dismiss} />
+            {SOCIAL.map((entry) => (
+              <a
+                key={entry.href}
+                href={entry.href}
+                rel="noreferrer noopener"
+                target="_blank"
+                onClick={dismiss}
+                className="flex min-h-11 items-center gap-2.5 rounded-lg px-2 text-sm font-medium text-muted-foreground hover:bg-muted hover:text-foreground"
+              >
+                <entry.icon className="size-4 shrink-0" weight="bold" />
+                {t(entry.key)}
+              </a>
+            ))}
+            <button
+              type="button"
+              aria-haspopup="dialog"
+              className="flex min-h-11 items-center gap-2.5 rounded-lg px-2 text-sm font-medium hover:bg-muted min-[276px]:hidden"
+              onClick={() => {
+                menuButton.current?.focus()
+                setOverlay('search')
+              }}
             >
-              {({ isActive }) => (
-                <>
-                  <entry.icon className="size-4" weight={isActive ? 'fill' : 'bold'} />
-                  {t(entry.key)}
-                </>
-              )}
-            </LocaleNavLink>
-          ))}
-          {SOCIAL.map((entry) => (
-            <a
-              key={entry.href}
-              href={entry.href}
-              rel="noreferrer noopener"
-              target="_blank"
-              onClick={dismiss}
-              className="flex min-h-11 items-center gap-2.5 text-sm font-medium text-muted-foreground"
-            >
-              <entry.icon className="size-4" weight="bold" />
-              {t(entry.key)}
-            </a>
-          ))}
+              <SearchIcon className="size-4 shrink-0" weight="bold" />
+              {t('nav.search')}
+            </button>
           </div>
         </nav>
       ) : null}
@@ -226,10 +183,36 @@ export function SiteHeader({ hasSessionCookie }: { hasSessionCookie: boolean }) 
   )
 }
 
+function Destinations({ onSelect }: { onSelect?: () => void }) {
+  const t = useT()
+  return NAV.map((entry) => (
+    <LocaleNavLink
+      key={entry.to}
+      to={entry.to}
+      onClick={onSelect}
+      className={({ isActive }) =>
+        cn(
+          'inline-flex min-h-11 items-center gap-2.5 rounded-lg px-2 text-sm font-medium transition-colors md:min-h-9 md:gap-1.5 md:whitespace-nowrap md:rounded-full lg:px-3 pointer-coarse:min-h-11',
+          isActive
+            ? 'bg-accent text-accent-foreground'
+            : 'text-muted-foreground hover:bg-muted hover:text-foreground',
+        )
+      }
+    >
+      {({ isActive }) => (
+        <>
+          <entry.icon className="size-4 shrink-0" weight={isActive ? 'fill' : 'bold'} />
+          {t(entry.key)}
+        </>
+      )}
+    </LocaleNavLink>
+  ))
+}
+
 /**
  * The root loader reads the same theme cookie before first paint.
  */
-function ThemeToggle({ className }: { className?: string }) {
+function ThemeToggle() {
   const t = useT()
   // Follow OS changes until a reader explicitly chooses a theme.
   const [dark, setDark] = useState(false)
@@ -256,10 +239,7 @@ function ThemeToggle({ className }: { className?: string }) {
         root.classList.toggle('light', !next)
         writeThemeCookie(next ? 'dark' : 'light')
       }}
-      className={cn(
-        'press hit-area grid size-9 shrink-0 place-items-center rounded-full hover:bg-muted',
-        className,
-      )}
+      className="press hit-area grid size-9 shrink-0 place-items-center rounded-full hover:bg-muted"
     >
       <IconSwap swapKey={dark ? 'sun' : 'moon'}>
         {dark ? (

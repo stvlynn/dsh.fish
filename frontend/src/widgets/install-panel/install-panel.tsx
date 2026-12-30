@@ -43,12 +43,12 @@ export function InstallPanel({
   }
 
   return (
-    <section id="hub_install" tabIndex={-1} className="scroll-mt-24 rounded-xl border border-border bg-card p-4 [overflow-wrap:anywhere] sm:p-5">
-      <h2 id="hub_install-title" className="text-base font-semibold tracking-tight">{t('install.title')}</h2>
+    <section id="hub_install" tabIndex={-1} className="@container/install material-panel rounded-continuous-xl min-w-0 scroll-mt-3 p-3 [overflow-wrap:anywhere] sm:p-4 [@media(scripting:none)]:scroll-mt-20">
+      <h2 id="hub_install-title" className="material-text text-base font-semibold tracking-tight">{t('install.title')}</h2>
 
       {/* Keep the first command visible from the initial HTML. Without scripting
           both labelled methods are available in reading order. */}
-      <div role="tablist" aria-labelledby="hub_install-title" className="mt-3 flex flex-wrap gap-1 [@media(scripting:none)]:hidden">
+      <div role="tablist" aria-labelledby="hub_install-title" className="material-well mt-2.5 grid grid-cols-1 gap-0.5 rounded-xl p-1 @[15rem]/install:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] [@media(scripting:none)]:hidden">
         {METHODS.map(({ id, label, icon: Icon }) => {
           const active = id === method
           return (
@@ -63,8 +63,8 @@ export function InstallPanel({
               onClick={() => setMethod(id)}
               onKeyDown={navigate}
               className={cn(
-                'inline-flex min-h-11 items-center justify-center gap-1.5 rounded-full px-3 py-1 text-sm font-medium',
-                active ? 'bg-foreground text-background' : 'material-face',
+                'inline-flex min-h-10 min-w-0 items-center justify-center gap-1.5 rounded-lg px-1.5 py-1 text-[13px] font-medium',
+                active ? 'material-thumb text-foreground' : 'text-muted-foreground hover:text-foreground',
               )}
             >
               <Icon className="size-4 shrink-0" weight={active ? 'fill' : 'bold'} />
@@ -79,13 +79,10 @@ export function InstallPanel({
         id="hub_install-cli"
         aria-labelledby="hub_install-tab-cli"
         tabIndex={0}
-        className={cn('mt-4', method !== 'cli' && 'hidden')}
+        className={cn('mt-3', method !== 'cli' && 'hidden')}
       >
         <h3 className="mb-1 hidden font-medium [@media(scripting:none)]:block">{t('install.viaCli')}</h3>
-        <p className="text-sm leading-relaxed text-muted-foreground">
-          {t('install.viaCliBody')}
-        </p>
-        <div className="mt-3 space-y-2">
+        <div className="space-y-2">
           {plan.manualCommands.map((command, index) => (
             // Shell comments describe manual steps, so they have no copy button.
             <CopySnippet
@@ -95,7 +92,7 @@ export function InstallPanel({
             />
           ))}
         </div>
-        <dl className="mt-3 flex flex-wrap gap-1.5 text-xs text-muted-foreground">
+        <dl className="mt-2 flex flex-wrap gap-1.5 text-xs text-muted-foreground">
           <dt>{t('install.profileLabel')}</dt>
           <dd className="font-mono">{plan.profile}</dd>
         </dl>
@@ -106,10 +103,10 @@ export function InstallPanel({
         id="hub_install-plugin"
         aria-labelledby="hub_install-tab-plugin"
         tabIndex={0}
-        className={cn('mt-4 [@media(scripting:none)]:block', method !== 'plugin' && 'hidden')}
+        className={cn('mt-3 [@media(scripting:none)]:block', method !== 'plugin' && 'hidden')}
       >
         <h3 className="mb-1 hidden font-medium [@media(scripting:none)]:block">{t('install.viaPlugin')}</h3>
-        <p className="text-sm leading-relaxed text-muted-foreground">
+        <p className="text-sm text-muted-foreground">
           {t('install.viaPluginBody')}
         </p>
         <div className="mt-3 space-y-2">
@@ -124,13 +121,13 @@ export function InstallPanel({
       </div>
 
       {plan.warningKeys.length > 0 ? (
-        <ul className="mt-5 space-y-2">
+        <ul className="material-groove-t mt-3 space-y-2 pt-3">
           {plan.warningKeys.map((key) => (
             <li
               key={key}
-              className="flex gap-2 border-t border-border pt-3 text-xs leading-relaxed text-muted-foreground"
+              className="flex gap-2 text-[13px] leading-5"
             >
-              <WarningIcon className="mt-0.5 size-3.5 shrink-0" />
+              <WarningIcon className="mt-0.5 size-4 shrink-0 text-destructive" weight="bold" />
               <span>{t(key)}</span>
             </li>
           ))}

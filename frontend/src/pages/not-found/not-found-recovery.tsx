@@ -7,14 +7,13 @@ import { LocaleLink } from '@/shared/ui/locale-link'
 export function RecoveryPage({ missing = true }: { missing?: boolean }) {
   const t = useT()
   const locale = useLocale()
-  const title = t(missing ? 'notFound.title' : 'common.error')
+  const title = t(missing ? 'notFound.body' : 'common.error')
   return (
     <main id="main" className="mx-auto flex min-h-[80svh] max-w-2xl flex-col items-center justify-center px-5 py-8 text-center">
       <title>{title}</title>
       <meta name="robots" content="noindex, follow" />
       <EmptyState scene={missing ? 'flukes' : 'beacon'} size="page">
         <h1 className="font-display text-4xl tracking-tight text-foreground">{title}</h1>
-        {missing ? <p>{t('notFound.body')}</p> : null}
       </EmptyState>
       <a
         href={localizedPath(locale, '/')}
@@ -33,7 +32,6 @@ function NotFoundRecovery() {
 
   return (
     <nav aria-label={t('notFound.next')} className="mt-8 w-full max-w-sm text-left">
-      <h2 className="text-sm font-medium text-foreground">{t('notFound.next')}</h2>
       <ul className="mt-2 grid gap-x-5 text-sm sm:grid-cols-2 [&_a]:inline-flex [&_a]:min-h-10 [&_a]:items-center text-muted-foreground">
         <li>
           <a href="/sitemap.xml" className="underline-offset-4 hover:text-foreground hover:underline">

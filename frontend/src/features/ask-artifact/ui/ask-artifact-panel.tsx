@@ -22,12 +22,10 @@ export function AskArtifactPanel({ thread, className }: { thread: AskThread; cla
 
   return (
     <div className={className}>
-      <MessageScroller className="min-h-0 flex-1 px-1" label={t('ask.title')}>
-        <MessageGroup spacing="default">
+      <MessageScroller className="min-h-0 flex-1 px-1" busy={busy} label={t('ask.title')}>
+        <MessageGroup spacing="compact">
           {!session.turns.length && (
-            <EmptyState scene="message" size="panel">
-              {t('ask.title')}
-            </EmptyState>
+            <EmptyState scene="message" size="panel">{null}</EmptyState>
           )}
           {session.turns.map((turn) => (
             <AskTurnView key={turn.id} turn={turn} />
@@ -46,7 +44,7 @@ export function AskArtifactPanel({ thread, className }: { thread: AskThread; cla
         aria-label={t('ask.placeholder')}
         minRows={2}
         maxRows={6}
-        className="mt-3"
+        className="mt-2 shrink-0"
       />
     </div>
   )
@@ -91,7 +89,7 @@ const AskTurnView = memo(function AskTurnView({ turn }: { turn: AskTurn }) {
     <>
       <Message from="user" animateIn>
         <MessageContent>
-          <p className="rounded-2xl bg-muted px-3 py-2 text-sm text-foreground">{turn.question}</p>
+          <p className="material-well rounded-continuous-lg px-3 py-2 text-sm text-foreground [overflow-wrap:anywhere]">{turn.question}</p>
         </MessageContent>
       </Message>
       <Message from="assistant" animateIn>

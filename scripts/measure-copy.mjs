@@ -84,6 +84,9 @@ function placeholders(value) {
   return (value.match(/\{\w+\}/g) ?? []).sort().join(' ')
 }
 
+// Retain retired fields in the baseline so their removal stays measurable.
+const retired = new Set(['browse.emptyHint', 'submit.signInRequired', 'install.viaCliBody', 'artifact.badge.description'])
+
 function measure(name) {
   const file = source + '/' + name
   const baseline = JSON.parse(execFileSync('git', ['show', revision + ':' + file], { encoding: 'utf8' }))
@@ -92,13 +95,13 @@ function measure(name) {
     const before = []
     const after = []
     for (const key of keys) {
+      if (retired.has(key) && !(key in baseline) && !(key in current)) continue
       const added = key === 'ask.stopped' && !(key in baseline)
       if (!added) {
         if (!baseline[key]?.trim()) throw new Error(`Missing baseline text for ${file} / ${key}`)
         before.push(baseline[key])
       }
-      // The two empty-state buttons now give both next actions directly.
-      if (key === 'browse.emptyHint' && !(key in current)) continue
+      if (retired.has(key) && !(key in current)) continue
       if (!current[key]?.trim()) throw new Error(`Missing UI text for ${file} / ${key}`)
       if (!added && placeholders(baseline[key]) !== placeholders(current[key])) {
         throw new Error(`Changed placeholders for ${file} / ${key}`)

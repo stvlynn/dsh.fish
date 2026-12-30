@@ -20,10 +20,8 @@ export default function AskArtifactSheet({
       onOpenChange={onOpenChange}
       title={t('ask.title')}
       snapPoints={[0.72, 0.94]}
-      className="bg-card"
-      backdropClassName="bg-background/50"
     >
-      <AskArtifactPanel thread={thread} className="flex min-h-0 flex-1 flex-col" />
+      <AskArtifactPanel thread={thread} className="flex h-full min-h-0 flex-col" />
     </BottomSheet>
   )
 }

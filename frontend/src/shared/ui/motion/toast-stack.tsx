@@ -1,6 +1,6 @@
 // The deck uses the beUI hover, tap and dismissal hooks. An invitation is
 // always an anchor and its independent dismiss control remains a button.
-import { useCallback, useRef, useState, type ReactNode } from 'react'
+import { useCallback, useId, useRef, useState, type ReactNode } from 'react'
 import { useDismiss } from '@/shared/lib/hooks/use-dismiss'
 import { useHoverGesture } from '@/shared/lib/hooks/use-hover-gesture'
 import { useTapGesture } from '@/shared/lib/hooks/use-tap-gesture'
@@ -73,24 +73,16 @@ export function ToastStack<Id extends string>({
   className,
 }: ToastStackProps<Id>) {
   const rootRef = useRef<HTMLOListElement>(null)
-  const hasFocus = useRef(false)
   const hover = useHoverGesture()
   // What the last gesture on the stack was, and whether it was already
   // expanded when that gesture started. A click reports neither.
   const tap = useTapGesture<boolean>()
-  const [expanded, setExpanded] = useState(false)
-  // Set by the tap that expands the stack, and the reason the outside-tap
-  // dismisser exists at all — a hovering pointer has its own way out.
-  const [tapExpanded, setTapExpanded] = useState(false)
+  const [expansion, setExpansion] = useState<'hover' | 'focus' | 'tap' | null>(null)
+  const expanded = expansion !== null
+  const collapse = useCallback(() => setExpansion(null), [])
 
-  const collapse = useCallback(() => {
-    setTapExpanded(false)
-    setExpanded(false)
-  }, [])
-
-  // A pointer leaving the stack is what collapses it, and a finger never
-  // leaves: the tap that lands somewhere else stands in for it.
-  useDismiss(tapExpanded && expanded, collapse, rootRef)
+  // Touch has no pointer leave, so a tap elsewhere closes its expansion.
+  useDismiss(expansion === 'tap', collapse, rootRef)
 
   return (
     // The grid is what stacks the deck: collapsed, every row claims the same
@@ -105,10 +97,10 @@ export function ToastStack<Id extends string>({
       // the space of one tap, springs and all. The tap has its own route
       // through the click handler.
       onPointerEnter={(event) => {
-        if (hover.enter(event)) setExpanded(true)
+        if (hover.enter(event)) setExpansion((current) => current ?? 'hover')
       }}
       onPointerLeave={(event) => {
-        if (hover.leave(event) && !hasFocus.current) collapse()
+        if (hover.leave(event) && !event.currentTarget.matches(':focus-within')) collapse()
       }}
       onPointerDown={(event) => tap.start(event, expanded)}
       // The platform can take the gesture away mid-press — a scroll, a system
@@ -123,20 +115,12 @@ export function ToastStack<Id extends string>({
         // focuses the stack on contact expands it mid-tap, and the first tap
         // would then collapse the deck it was meant to open.
         const wasExpanded = gesture ? gesture.state : expanded
-        if (!wasExpanded) {
-          setExpanded(true)
-          if (gesture && gesture.pointerType !== 'mouse') setTapExpanded(true)
-          return
-        }
-        collapse()
+        if (wasExpanded) collapse()
+        else setExpansion(gesture && gesture.pointerType !== 'mouse' ? 'tap' : 'hover')
       }}
-      onFocus={() => {
-        hasFocus.current = true
-        setExpanded(true)
-      }}
+      onFocus={() => setExpansion((current) => current ?? 'focus')}
       onBlur={(event) => {
         if (event.currentTarget.contains(event.relatedTarget)) return
-        hasFocus.current = false
         collapse()
       }}
       onKeyDown={(event) => {
@@ -159,19 +143,19 @@ export function ToastStack<Id extends string>({
         className,
       )}
     >
-        {toasts.map((toast, index) => (
-          <ToastRow
-            key={toast.id}
-            toast={toast}
-            index={index}
-            count={toasts.length}
-            expanded={expanded}
-            delay={index * stagger}
-            dismissLabel={labels.dismiss}
-            onDismiss={() => onDismiss(toast.id)}
-            onAction={() => onAction(toast.id)}
-          />
-        ))}
+      {toasts.map((toast, index) => (
+        <ToastRow
+          key={toast.id}
+          toast={toast}
+          index={index}
+          count={toasts.length}
+          expanded={expanded}
+          delay={index * stagger}
+          dismissLabel={labels.dismiss}
+          onDismiss={() => onDismiss(toast.id)}
+          onAction={() => onAction(toast.id)}
+        />
+      ))}
     </ol>
   )
 }
@@ -196,6 +180,7 @@ function ToastRow<Id extends string>({
   onAction: () => void
 }) {
   const { action } = toast
+  const titleId = useId()
 
   const start = useRef<{ x: number; time: number; id: number } | null>(null)
   return (
@@ -208,7 +193,7 @@ function ToastRow<Id extends string>({
         style={{ transform: expanded ? undefined : `translateY(${-index * PEEK}px) scale(${1 - index * SCALE_STEP})` }}
       >
         <div
-          className="community-card flex touch-pan-y items-center gap-2 rounded-2xl border border-border bg-card p-2.5 shadow-lg sm:gap-3 sm:p-3"
+          className="community-card material-panel rounded-continuous-xl flex touch-pan-y items-center gap-2 p-2.5 sm:gap-3 sm:p-3"
           style={{ animationDelay: delay + 's' }}
           onPointerDown={(event) => {
             if (!event.isPrimary || event.button !== 0 || (event.target as Element).closest('a, button')) return
@@ -235,13 +220,11 @@ function ToastRow<Id extends string>({
             event.currentTarget.style.translate = ''
           }}
         >
-          <span className="grid size-7 shrink-0 place-items-center overflow-hidden rounded-full bg-muted text-muted-foreground">
+          <span className="grid size-7 shrink-0 place-items-center overflow-hidden rounded-full text-foreground">
             {toast.icon}
           </span>
 
-          {/* Balanced, not pretty: one or two lines, so evening the lines
-              out beats protecting a last-line orphan. */}
-          <p className="min-w-0 flex-1 text-balance max-[350px]:sr-only text-sm font-medium leading-5 text-foreground">
+          <p id={titleId} className="material-text min-w-0 flex-1 text-balance text-sm font-medium leading-5 max-[350px]:sr-only">
             {toast.title}
           </p>
 
@@ -249,7 +232,8 @@ function ToastRow<Id extends string>({
             href={action.href}
             {...(action.external ? { target: '_blank', rel: 'noreferrer noopener' } : {})}
             onClick={onAction}
-            className="press inline-flex min-h-8 min-w-0 max-w-[52%] items-center justify-center max-[350px]:ml-auto rounded-full bg-primary/[0.06] px-3 text-xs font-medium text-center text-foreground transition-colors hover:bg-primary/[0.1]"
+            aria-describedby={titleId}
+            className="press material-face inline-flex min-h-9 min-w-0 max-w-[52%] items-center justify-center rounded-full px-3 text-center text-xs font-medium max-[350px]:ml-auto pointer-coarse:min-h-11"
           >
             {action.label}
           </a>
@@ -258,7 +242,8 @@ function ToastRow<Id extends string>({
             type="button"
             onClick={onDismiss}
             aria-label={dismissLabel}
-            className="press hit-area grid size-7 shrink-0 place-items-center rounded-full text-muted-foreground hover:bg-muted hover:text-foreground"
+            aria-describedby={titleId}
+            className="press hit-area grid size-8 shrink-0 place-items-center rounded-full text-muted-foreground hover:bg-muted hover:text-foreground"
           >
             <CloseIcon className="size-3.5" weight="bold" />
           </button>

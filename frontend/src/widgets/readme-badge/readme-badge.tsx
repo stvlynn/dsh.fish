@@ -17,16 +17,11 @@ export function ReadmeBadge({ artifact, origin }: { artifact: Artifact; origin: 
   const markdown = `[![${alt}](${origin}${badgePath(artifact.id)})](${origin}/a/${artifact.id})`
 
   return (
-    <details className="rounded-xl border border-border bg-card px-4 open:pb-4 sm:px-5">
-      <summary className="cursor-pointer py-4 text-base font-semibold tracking-tight">
+    <details className="material-panel rounded-continuous-xl min-w-0 px-3 open:pb-3 sm:px-4 sm:open:pb-4">
+      <summary className="material-text cursor-pointer py-3 text-sm font-semibold">
         {t('artifact.badge.title')}
       </summary>
-      <p className="text-sm leading-relaxed text-muted-foreground">
-        {t('artifact.badge.description')}
-      </p>
-      <div className="mt-3">
-        <img src={badgePath(artifact.id)} alt={alt} loading="lazy" className="h-5 w-auto" />
-      </div>
+      <img src={badgePath(artifact.id)} alt={alt} loading="lazy" className="h-5 w-auto max-w-full" />
       <CopySnippet text={markdown} className="mt-3" />
     </details>
   )

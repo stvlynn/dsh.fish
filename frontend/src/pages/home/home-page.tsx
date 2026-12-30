@@ -92,20 +92,17 @@ export default function HomePage({ loaderData }: Route.ComponentProps) {
 
   return (
     <>
-      <section className="mx-auto grid max-w-6xl grid-cols-1 items-center gap-4 px-[clamp(.75rem,5vw,1.5rem)] pb-9 pt-5 md:grid-cols-[minmax(0,1.12fr)_minmax(0,1fr)] md:gap-6 md:py-12 lg:py-14">
+      <section className="mx-auto grid max-w-6xl grid-cols-1 items-center gap-4 px-[clamp(.75rem,5vw,1.5rem)] pb-9 pt-5 md:grid-cols-[minmax(0,1.12fr)_minmax(0,1fr)] md:gap-6 md:py-9 lg:py-10">
         <div className="min-w-0">
-          <h1 className="font-display text-balance [overflow-wrap:anywhere] text-[clamp(1.875rem,10vw,2.6rem)] md:text-[clamp(2.5rem,5vw,4.1rem)] leading-[1.02] tracking-[-0.035em]">
+          <h1 className="font-display break-keep [overflow-wrap:anywhere] text-[clamp(1.875rem,10vw,2.6rem)] md:text-[clamp(2.5rem,5vw,4.1rem)] leading-[1.02] tracking-[-0.035em]">
             {t('home.heroTitle')}
           </h1>
-          <p className="mt-4 max-w-[47ch] text-pretty text-base leading-relaxed text-muted-foreground lg:text-lg">
-            {t('home.heroSubtitle')}
-          </p>
 
           <Form
             role="search"
             action={localePath('/browse')}
             method="get"
-            className="mt-5 flex min-w-0 items-center gap-2 rounded-full border border-border-strong bg-card p-1.5 pl-5 focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-ring"
+            className="mt-6 flex min-w-0 items-center gap-2 rounded-full material-field p-1.5 pl-5 focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-ring"
           >
             <SearchIcon className="size-5 shrink-0 text-muted-foreground" weight="bold" />
             <input
@@ -124,13 +121,13 @@ export default function HomePage({ loaderData }: Route.ComponentProps) {
             </button>
           </Form>
 
-          <nav aria-label={t('home.byKind')} className="mt-4 grid grid-cols-2 items-stretch gap-1.5 max-[275px]:grid-cols-1 sm:flex sm:flex-wrap">
+          <nav aria-label={t('home.byKind')} className="mt-4 grid grid-cols-2 items-stretch gap-2 max-[275px]:grid-cols-1 sm:flex sm:flex-wrap">
             {kinds.map((facet) => (
               <LocaleLink
                 key={facet.kind}
                 to={`/kind/${facet.kind}`}
                 title={t(kindDescriptionKey(facet.kind))}
-                className="press material-face inline-flex min-h-10 min-w-0 items-center gap-1.5 rounded-full px-2.5 sm:min-h-9 sm:px-3 text-[13px] font-medium"
+                className="press material-face inline-flex min-h-10 min-w-0 items-center justify-center gap-1.5 rounded-full px-2.5 sm:min-h-9 sm:px-3 text-[13px] font-medium"
               >
                 <KindIcon kind={facet.kind} className="size-4 shrink-0" />
                 <span className="min-w-0 leading-tight">{t(kindPluralKey(facet.kind))}</span>
@@ -153,18 +150,18 @@ export default function HomePage({ loaderData }: Route.ComponentProps) {
       </section>
 
       <div className="mx-auto flex max-w-6xl flex-col gap-10 px-[clamp(.75rem,5vw,1.5rem)] pb-14">
-        <Rail title={t('home.trending')} to="/browse" linkKey="home.browseAll" total={total}>
+        <Rail title={t('home.trending')} to="/browse" total={total}>
           <CatalogGrid artifacts={trending} />
         </Rail>
 
         {rising.length > 0 ? (
-          <Rail title={t('home.rising')} to="/browse?sort=rising" linkKey="home.seeRising">
+          <Rail title={t('home.rising')} to="/browse?sort=rising">
             <CatalogGrid artifacts={rising} />
           </Rail>
         ) : null}
 
         {recent.length > 0 ? (
-          <Rail title={t('home.recentlyUpdated')} to="/browse?sort=recent" linkKey="home.seeRecent">
+          <Rail title={t('home.recentlyUpdated')} to="/browse?sort=recent">
             <CatalogGrid artifacts={recent} />
           </Rail>
         ) : null}
@@ -176,13 +173,11 @@ export default function HomePage({ loaderData }: Route.ComponentProps) {
 function Rail({
   title,
   to,
-  linkKey,
   total,
   children,
 }: {
   title: string
   to: string
-  linkKey: string
   total?: number
   children: React.ReactNode
 }) {
@@ -190,19 +185,21 @@ function Rail({
   return (
     <section>
       <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-        <h2 className="font-display text-[clamp(1.5rem,5vw,2rem)] leading-tight tracking-tight">{title}</h2>
-        <LocaleLink
-          to={to}
-          className="inline-flex min-h-10 items-center gap-1.5 text-sm font-medium hover:underline"
-        >
-          {t(linkKey)}
-          {total !== undefined ? (
-            <span className="text-muted-foreground">
-              (<AnimatedNumber value={total} /><span className="sr-only"> {t('home.statsArtifacts')}</span>)
-            </span>
-          ) : null}
-          <ForwardIcon className="size-3.5" weight="bold" />
-        </LocaleLink>
+        <h2 className="font-display text-[clamp(1.5rem,5vw,2rem)] leading-tight tracking-tight">
+          {total === undefined ? (
+            <LocaleLink to={to} className="inline-flex min-h-11 items-center gap-2 hover:text-brand">
+              {title}
+              <ForwardIcon className="size-5" weight="bold" />
+            </LocaleLink>
+          ) : title}
+        </h2>
+        {total !== undefined && (
+          <LocaleLink to={to} className="press material-face inline-flex min-h-10 items-center gap-2 rounded-full px-4 text-sm font-medium">
+            {t('collection.everything')}
+            <AnimatedNumber value={total} className="text-muted-foreground" />
+            <ForwardIcon className="size-3.5" weight="bold" />
+          </LocaleLink>
+        )}
       </div>
       {children}
     </section>

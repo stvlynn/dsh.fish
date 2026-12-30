@@ -27,9 +27,7 @@ export function notFoundMarkdown(origin: string, locale: Locale): string {
   const base = origin.replace(/\/+$/, '')
   const home = `${base}${localizedPath(locale, '/')}`
   return [
-    `# ${translate(locale, 'notFound.title')}`,
-    '',
-    translate(locale, 'notFound.body'),
+    `# ${translate(locale, 'notFound.body')}`,
     '',
     `## ${translate(locale, 'notFound.next')}`,
     '',

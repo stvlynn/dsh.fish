@@ -14,8 +14,8 @@ export function CopySnippet({
   return (
     <div
       className={cn(
-        'relative rounded-lg border border-border bg-muted/60 p-3 font-mono text-[13px] leading-relaxed',
-        copyable ? 'pr-11 [@media(scripting:none)]:pr-3' : 'text-muted-foreground',
+        'material-well relative min-w-0 rounded-continuous-lg p-3 font-mono text-[13px] leading-relaxed',
+        copyable ? 'min-h-11 pr-12 [@media(scripting:none)]:pr-3' : 'text-muted-foreground',
         className,
       )}
     >

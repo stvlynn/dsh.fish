@@ -134,14 +134,13 @@ test.describe('the catalog taxonomy', () => {
   }) => {
     await page.goto('/browse', { waitUntil: 'domcontentloaded' })
 
-    const rail = page.getByRole('link', { name: /^Bundle\b/ }).first()
-    const chip = page
-      .getByRole('article')
-      .filter({ hasText: 'Postgres MCP' })
-      .getByText('Bundle')
-
-    // Learning a mark once in the rail has to be worth something in the grid.
-    expect(await markOf(chip)).toEqual(await markOf(rail))
+    const rail = page.getByRole('complementary', { name: 'Filters' }).getByRole('link', { name: /^Bundle\b/ })
+    const card = page.locator('article[data-artifact-id="dsh-postgres-mcp"]')
+    const tile = card.getByTitle('Bundle', { exact: true })
+    await expect(card.getByRole('link', { name: 'Postgres MCP', exact: true })).toHaveAttribute('href', '/a/dsh-postgres-mcp')
+    await expect(card.getByText('Bundle', { exact: true })).toBeVisible()
+    await expect(tile.locator('svg')).toBeVisible()
+    expect(await markOf(tile)).toEqual(await markOf(rail))
   })
 
   test('a collection heading wears the mark of the kind it collects', async ({ page }) => {
@@ -150,8 +149,9 @@ test.describe('the catalog taxonomy', () => {
     const heading = page.getByRole('heading', { level: 1 })
     await expect(heading.locator('svg')).toHaveCount(1)
 
-    const chip = page.getByRole('article').first().getByText('Skill')
-    expect(await markOf(chip)).toEqual(await markOf(heading))
+    const card = page.getByRole('article').first()
+    await expect(card.getByText('Skill', { exact: true })).toBeVisible()
+    expect(await markOf(card.getByTitle('Skill', { exact: true }))).toEqual(await markOf(heading))
   })
 
   test('a plugin page marks its kind in the trail, the chip and each category', async ({ page }) => {
@@ -178,18 +178,20 @@ test.describe('facts about a row', () => {
     await page.goto('/browse', { waitUntil: 'domcontentloaded' })
 
     const verified = page.getByRole('article').filter({ hasText: '@turtle/dsh-turtle-ui' })
-    await expect(verified.getByText('Verified')).toBeVisible()
+    const seal = verified.getByRole('img', { name: 'Verified', exact: true })
+    await expect(seal).toBeVisible()
+    await expect(seal.locator('svg')).toHaveCount(1)
 
     const unverified = page.getByRole('article').filter({
       has: page.getByRole('heading', { name: 'Claude Code hooks', exact: true }),
     })
     await expect(unverified).toBeVisible()
-    await expect(unverified.getByText('Verified')).toHaveCount(0)
+    await expect(unverified.getByRole('img', { name: 'Verified', exact: true })).toHaveCount(0)
 
     // The filter that selects verified rows uses the badge's own mark, filled,
     // so the control and the thing it selects are recognisably the same fact.
-    const filter = page.getByText('Verified only')
-    expect(await markOf(filter)).toEqual(await markOf(verified.getByText('Verified')))
+    const filter = page.getByRole('link', { name: 'Verified only', exact: true })
+    expect(await markOf(filter)).toEqual(await markOf(seal))
   })
 
   test('a deprecated plugin is warned about beside its kind', async ({ page }) => {
@@ -212,8 +214,7 @@ test.describe('facts about a row', () => {
     const cardStars = page
       .getByRole('article')
       .filter({ hasText: 'Postgres MCP' })
-      .locator('span.tabular-nums')
-      .first()
+      .getByTitle('stars', { exact: true })
     const onCard = await markOf(cardStars)
 
     await page.goto('/a/dsh-postgres-mcp', { waitUntil: 'domcontentloaded' })
@@ -287,12 +288,19 @@ test.describe('controls', () => {
 
   test('empty search loads one decorative engraving and marks both actions', async ({ page }) => {
     await page.goto('/browse?q=zzzznothinghere', { waitUntil: 'domcontentloaded' })
-    const panel = page.locator('.border-dashed')
-    await expect(panel).toContainText('No matches.')
-    const image = panel.locator('[data-empty="spyglass"] img')
+    const empty = page.locator('main [data-empty="spyglass"]')
+    await expect(empty.getByRole('status')).toHaveText('No matches.')
+    const image = empty.locator('img')
+    await expect(image).toHaveCount(1)
     await expect(image).toHaveAttribute('alt', '')
     await expect.poll(() => image.evaluate((node: HTMLImageElement) => node.naturalWidth)).toBeGreaterThan(0)
-    await expect(panel.locator('a svg')).toHaveCount(2)
+    const actions = page.getByRole('main')
+    const clear = actions.getByRole('link', { name: 'Clear filters', exact: true })
+    const submit = actions.getByRole('link', { name: 'Submit', exact: true })
+    await expect(clear).toHaveAttribute('href', '/browse')
+    await expect(submit).toHaveAttribute('href', '/submit')
+    await expect(clear.locator('svg')).toBeVisible()
+    await expect(submit.locator('svg')).toBeVisible()
   })
 
   test('the copy control swaps its mark once the command is on the clipboard', async ({ page }) => {

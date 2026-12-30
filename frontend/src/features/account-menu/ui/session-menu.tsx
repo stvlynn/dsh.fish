@@ -1,10 +1,9 @@
-import { useState, type ReactNode } from 'react'
+import { useId, useRef, type ReactNode } from 'react'
 import { DashboardIcon, SignOutIcon } from '@/shared/ui/icon'
 import { signOut, useSession } from '@/shared/api/auth-client'
 import { useT } from '@/shared/config/i18n'
 import { LocaleLink } from '@/shared/ui/locale-link'
 import { Avatar } from '@/shared/ui/avatar'
-import { Popover, PopoverContent, PopoverTrigger } from '@/shared/ui/motion/popover'
 
 /**
  * The signed-in identity, and everything that acts on it.
@@ -23,7 +22,8 @@ export default function SessionMenu({
 }) {
   const t = useT()
   const { data: session, isPending } = useSession()
-  const [open, setOpen] = useState(false)
+  const id = useId()
+  const panel = useRef<HTMLDivElement>(null)
   const user = session?.user
 
   if (isPending) return pending
@@ -32,34 +32,42 @@ export default function SessionMenu({
   const name = user.name || user.email || ''
 
   return (
-    <Popover open={open} onOpenChange={setOpen} side="bottom" align="end" sideOffset={12}>
-      <PopoverTrigger>
-        <button
-          type="button"
-          aria-label={t('account.menu')}
-          className="press rounded-full outline-offset-2"
-        >
-          <Avatar src={user.image} name={name} />
-        </button>
-      </PopoverTrigger>
+    <>
+      <button
+        type="button"
+        aria-label={t('account.menu')}
+        aria-haspopup="dialog"
+        popoverTarget={id}
+        className="press hit-area shrink-0 rounded-full outline-offset-2"
+      >
+        <Avatar src={user.image} name={name} />
+      </button>
 
-      <PopoverContent className="w-60 p-2">
-        <div className="flex items-center gap-3 px-2 py-2">
-          <Avatar src={user.image} name={name} size="lg" />
+      <div
+        id={id}
+        ref={panel}
+        popover="auto"
+        role="dialog"
+        aria-label={t('account.menu')}
+        onToggle={(event) => {
+          if (event.newState === 'open') event.currentTarget.querySelector('a')?.focus()
+        }}
+        className="material-panel rounded-continuous-xl fixed inset-auto top-16 right-[max(.75rem,calc(50%-34.5rem))] m-0 max-h-[calc(100dvh-5rem)] w-[min(15rem,calc(100vw-1.5rem))] overflow-auto overscroll-contain p-1.5 [overflow-wrap:anywhere]"
+      >
+        <div className="material-groove-b mb-1 flex items-center gap-2.5 px-2 py-2.5">
+          <Avatar src={user.image} name={name} />
           <span className="min-w-0">
-            <span className="block truncate text-sm font-medium">{name}</span>
+            <span className="block text-sm font-medium">{name}</span>
             {user.email && user.email !== name ? (
-              <span className="block truncate text-xs text-muted-foreground">{user.email}</span>
+              <span className="block text-xs text-muted-foreground">{user.email}</span>
             ) : null}
           </span>
         </div>
 
-        <span className="my-1 block h-px bg-border" />
-
         <LocaleLink
           to="/dashboard"
-          onClick={() => setOpen(false)}
-          className="flex items-center gap-2.5 rounded-lg px-2 py-2 text-sm font-medium transition-colors hover:bg-muted"
+          onClick={() => panel.current?.hidePopover()}
+          className="flex min-h-11 items-center gap-2.5 rounded-lg px-2 text-sm font-medium hover:bg-muted"
         >
           <DashboardIcon className="size-4 text-muted-foreground" weight="bold" />
           {t('nav.dashboard')}
@@ -67,15 +75,15 @@ export default function SessionMenu({
         <button
           type="button"
           onClick={() => {
-            setOpen(false)
+            panel.current?.hidePopover()
             void signOut()
           }}
-          className="flex w-full items-center gap-2.5 rounded-lg px-2 py-2 text-sm font-medium transition-colors hover:bg-muted"
+          className="flex min-h-11 w-full items-center gap-2.5 rounded-lg px-2 text-start text-sm font-medium hover:bg-muted"
         >
           <SignOutIcon className="size-4 text-muted-foreground" weight="bold" />
           {t('nav.signOut')}
         </button>
-      </PopoverContent>
-    </Popover>
+      </div>
+    </>
   )
 }

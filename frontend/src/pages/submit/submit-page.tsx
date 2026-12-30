@@ -63,10 +63,9 @@ export default function SubmitPage() {
   if (!session?.user) {
     return (
       <Frame>
-        <p className="text-muted-foreground">{t('submit.signInRequired')}</p>
         <LocaleLink
           to="/sign-in?redirect=%2Fsubmit"
-          className="press mt-5 inline-flex items-center gap-2 rounded-lg bg-primary px-5 py-2.5 text-sm font-medium text-primary-foreground"
+          className="press material-face-primary mt-4 inline-flex min-h-11 items-center justify-center gap-2 rounded-full px-5 py-2 text-sm font-medium text-brand-foreground"
         >
           <SignInIcon className="size-4" weight="bold" />
           {t('nav.signIn')}
@@ -125,15 +124,13 @@ function SubmissionForm() {
 
   return (
     <Frame>
-      <p className="text-sm leading-relaxed text-muted-foreground">{t('submit.body')}</p>
-
       <form
         onSubmit={onSubmit}
         onChange={() => { if (!busy) setOutcome(null) }}
         aria-busy={busy}
-        className="mt-6 text-left"
+        className="mt-5 text-start"
       >
-        <fieldset disabled={busy} className="min-w-0 space-y-4">
+        <fieldset disabled={busy} className="min-w-0 space-y-3.5">
           <label className="block">
             <span className="text-sm font-medium">{t('submit.kind')}</span>
             <span className="relative mt-1.5 block">
@@ -147,7 +144,7 @@ function SubmissionForm() {
                 required
                 value={kind}
                 onChange={(event) => setKind(event.currentTarget.value as ArtifactKind)}
-                className="h-11 w-full rounded-xl border border-border bg-card pl-9 pr-3 text-base sm:text-sm"
+                className="material-field h-11 w-full rounded-lg pl-9 pr-3 text-base sm:text-sm"
               >
                 {ARTIFACT_KINDS.map((option) => (
                   <option key={option} value={option}>
@@ -164,7 +161,7 @@ function SubmissionForm() {
               name="sourceSpec"
               required
               placeholder={t('submit.sourcePlaceholder')}
-              className="mt-1.5 h-11 w-full rounded-xl border border-border bg-card px-3.5 font-mono text-base sm:text-sm transition-colors focus:border-border-strong"
+              className="material-field mt-1.5 h-11 w-full rounded-lg px-3 font-mono text-base sm:text-sm"
             />
           </label>
 
@@ -172,16 +169,16 @@ function SubmissionForm() {
             <span className="text-sm font-medium">{t('submit.note')}</span>
             <textarea
               name="note"
-              rows={3}
+              rows={2}
               maxLength={1000}
-              className="mt-1.5 w-full rounded-xl border border-border bg-card px-3.5 py-2.5 text-base sm:text-sm transition-colors focus:border-border-strong"
+              className="material-field mt-1.5 block w-full resize-y rounded-lg px-3 py-2 text-base sm:text-sm"
             />
           </label>
 
           <button
             type="submit"
             disabled={!canSubmit}
-            className="press inline-flex min-h-11 w-full px-3 py-2 items-center justify-center gap-2 rounded-lg bg-primary text-sm font-medium text-primary-foreground disabled:opacity-50"
+            className="press material-face-primary inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-full px-4 py-2 text-sm font-medium text-brand-foreground disabled:opacity-50"
           >
             <SubmitIcon className="size-4" weight="bold" />
             {t(busy ? 'common.loading' : 'submit.action')}
@@ -190,7 +187,7 @@ function SubmissionForm() {
       </form>
 
       {outcome && outcome.kind !== 'submitting' ? (
-        <div role="status" className="mt-6 rounded-xl border border-border bg-card p-4 text-sm">
+        <div role={outcome.kind === 'error' ? 'alert' : 'status'} className="material-groove-t mt-4 pt-4 text-sm">
           {/* Three outcomes, three marks. The glyph is what a reader takes in
               first, so accepted, queued and refused are told apart before the
               sentence beside them is read. */}
@@ -228,9 +225,12 @@ function SubmissionForm() {
 function Frame({ children }: { children: React.ReactNode }) {
   const t = useT()
   return (
-    <div className="mx-auto max-w-lg px-4 py-8 [overflow-wrap:anywhere] sm:px-6 sm:py-14">
-      <h1 className="mb-3 font-display text-3xl tracking-tight sm:text-4xl">{t('submit.title')}</h1>
-      {children}
+    <div className="mx-auto max-w-xl px-4 py-6 [overflow-wrap:anywhere] sm:px-6 sm:py-10">
+      <div className="material-panel rounded-continuous-xl p-4 sm:p-6">
+        <h1 className="font-display text-3xl tracking-tight">{t('submit.title')}</h1>
+        <p className="mt-1 text-sm text-muted-foreground">{t('submit.body')}</p>
+        {children}
+      </div>
     </div>
   )
 }

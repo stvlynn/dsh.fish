@@ -13,9 +13,11 @@ import { cn } from '@/shared/lib/utils'
  */
 export function MaintenanceChip({
   status,
+  compact = false,
   className,
 }: {
   status: MaintenanceStatus
+  compact?: boolean
   className?: string
 }) {
   const t = useT()
@@ -24,7 +26,10 @@ export function MaintenanceChip({
     <span
       title={t(`artifact.maintenanceTitle.${status}`)}
       className={cn(
-        'inline-flex shrink-0 items-center rounded-full border px-2 py-0.5 text-[11px] font-medium',
+        'inline-flex min-w-0 items-center',
+        compact
+          ? 'gap-2 before:size-1 before:shrink-0 before:rounded-full before:bg-current before:opacity-60'
+          : 'rounded-full border px-2 py-0.5 text-[11px] font-medium',
         MAINTENANCE_CHIP[status],
         className,
       )}

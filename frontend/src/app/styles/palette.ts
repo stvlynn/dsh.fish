@@ -39,7 +39,11 @@ function palette(...blocks: string[]): Palette {
     return alias ? resolve(alias[1]!, [...path, name]) : raw
   }
   const colors = [...declarations.keys()].filter((name) => name.startsWith('color-'))
-  return Object.fromEntries(colors.map((name) => [name.slice(6), resolve(name)]))
+  const surfaces = ['raised-primary-from', 'raised-primary-to', 'panel-face-from', 'panel-face-to', 'raised-face-from', 'raised-face-to', 'well-face']
+  return Object.fromEntries([
+    ...colors.map((name) => [name.slice(6), resolve(name)]),
+    ...surfaces.map((name) => [name, resolve(name)]),
+  ])
 }
 
 export function readPalettes(frontend: string) {

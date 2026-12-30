@@ -40,7 +40,7 @@ test.describe('the mobile menu toggle', () => {
   test('opens a sheet whose destinations are marked and tall enough to tap', async ({ page }) => {
     await page.getByRole('button', { name: 'Menu' }).click()
 
-    const sheet = page.locator('nav.overflow-hidden')
+    const sheet = page.getByRole('navigation', { name: 'Menu', exact: true })
     await expect(sheet).toBeVisible()
 
     // Four destinations, then the source repository and the community.
@@ -72,10 +72,11 @@ test.describe('the rest of the touch surface', () => {
   test('the empty-state actions are marked and tappable', async ({ page }) => {
     await page.goto('/browse?q=zzzznothinghere', { waitUntil: 'domcontentloaded' })
 
-    const panel = page.locator('.border-dashed')
-    await expect(panel).toContainText('No matches.')
+    const main = page.getByRole('main')
+    const empty = main.locator('[data-empty="spyglass"]')
+    await expect(empty.getByRole('status')).toHaveText('No matches.')
 
-    const actions = panel.getByRole('link')
+    const actions = main.getByRole('link', { name: /^(Clear filters|Submit)$/ })
     await expect(actions).toHaveCount(2)
     for (let index = 0; index < 2; index += 1) {
       await expect(actions.nth(index).locator('svg')).toHaveCount(1)
@@ -85,18 +86,25 @@ test.describe('the rest of the touch surface', () => {
     }
   })
 
-  test('a kind chip keeps its mark clear of its label at phone width', async ({ page }) => {
+  test('the kind tile clears the heading and leaves its label readable at phone width', async ({ page }) => {
     await page.goto('/browse', { waitUntil: 'domcontentloaded' })
 
-    const chip = page.getByRole('article').first().locator('span').filter({ hasText: /\w/ }).first()
-    const glyph = chip.locator('svg')
-    await expect(glyph).toBeVisible()
+    const card = page.locator('article[data-artifact-id="dsh-postgres-mcp"]')
+    const tile = card.getByTitle('Bundle', { exact: true })
+    const title = card.getByRole('heading', { name: 'Postgres MCP', exact: true })
+    const label = card.getByText('Bundle', { exact: true })
+    await expect(tile.locator('svg')).toBeVisible()
+    await expect(title).toBeVisible()
+    await expect(label).toBeVisible()
 
-    const chipBox = await chip.boundingBox()
-    const glyphBox = await glyph.boundingBox()
-    expect(chipBox).not.toBeNull()
-    expect(glyphBox).not.toBeNull()
-    // The gap the chip declares, so the 12px label never touches the mark.
-    expect(glyphBox!.x + glyphBox!.width).toBeLessThan(chipBox!.x + chipBox!.width - 4)
+    const [tileBox, titleBox, labelBox] = await Promise.all([
+      tile.boundingBox(), title.boundingBox(), label.boundingBox(),
+    ])
+    expect(tileBox).not.toBeNull()
+    expect(titleBox).not.toBeNull()
+    expect(labelBox).not.toBeNull()
+    // The icon is next to the heading. The type is named in the facts below.
+    expect(tileBox!.x + tileBox!.width).toBeLessThan(titleBox!.x - 4)
+    expect(tileBox!.y + tileBox!.height).toBeLessThan(labelBox!.y)
   })
 })

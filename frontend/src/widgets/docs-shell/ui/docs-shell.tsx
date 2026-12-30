@@ -55,17 +55,20 @@ export function DocsShell({
   }, [menuOpen])
 
   return (
-    <div className="mx-auto flex w-full max-w-6xl flex-col gap-4 px-4 py-6 [overflow-wrap:anywhere] sm:px-6 sm:py-10 lg:flex-row lg:gap-10 lg:py-14">
-      <aside className="hidden lg:block lg:w-56 lg:shrink-0 [@media(scripting:none)]:block">
+    <div className="mx-auto flex w-full max-w-6xl flex-col gap-4 px-4 py-6 [overflow-wrap:anywhere] sm:px-6 sm:py-10 lg:flex-row lg:gap-8">
+      <aside className="hidden min-w-0 lg:block lg:w-56 lg:shrink-0 [@media(scripting:none)]:block">
         <input id="docs-contents" type="checkbox" aria-controls="docs-tree" className="peer sr-only lg:hidden" />
         <label
           htmlFor="docs-contents"
-          className="flex min-h-11 cursor-pointer items-center gap-2 text-sm font-medium peer-focus-visible:outline-2 lg:hidden"
+          className="material-face inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-full px-4 text-sm font-medium peer-focus-visible:outline-2 lg:hidden"
         >
           <MenuIcon className="size-4 shrink-0" weight="bold" />
           {t('docs.menu')}
         </label>
-        <div id="docs-tree" className="hidden peer-checked:block lg:block">
+        <div
+          id="docs-tree"
+          className="hidden peer-checked:block lg:block lg:[@media(min-height:26rem)]:sticky lg:top-20 lg:max-h-[max(8rem,calc(100dvh-6rem))] lg:overflow-y-auto lg:overscroll-contain lg:p-1"
+        >
           <DocsSearch query={query} onQueryChange={setQuery} />
           <DocsNav nav={filtered} currentUrl={currentUrl} />
         </div>
@@ -74,7 +77,7 @@ export function DocsShell({
       <div className="min-w-0 flex-1">
         <button
           type="button"
-          className="press mb-4 inline-flex min-h-11 items-center gap-2 rounded-lg border border-border px-3 text-sm font-medium lg:hidden [@media(scripting:none)]:hidden"
+          className="press material-face mb-3 inline-flex min-h-11 items-center gap-2 rounded-full px-4 text-sm font-medium lg:hidden [@media(scripting:none)]:hidden"
           aria-expanded={menuOpen}
           aria-controls="docs-mobile-nav"
           aria-haspopup="dialog"
@@ -88,7 +91,7 @@ export function DocsShell({
           ref={dialogRef}
           id="docs-mobile-nav"
           aria-label={t('docs.menu')}
-          className="fixed inset-y-0 left-0 m-0 h-dvh max-h-none w-[min(20rem,90vw)] max-w-none overflow-y-auto overscroll-contain border-r border-border bg-background text-foreground backdrop:bg-foreground/20"
+          className="material-panel rounded-continuous-xl fixed inset-y-2 left-2 m-0 h-[calc(100dvh-1rem)] max-h-none w-[min(20rem,calc(100vw-1rem))] max-w-none overflow-y-auto overscroll-contain p-0 backdrop:bg-foreground/20"
           onCancel={() => setMenuOpen(false)}
           onClick={(event) => {
             if (event.target === event.currentTarget) setMenuOpen(false)
@@ -98,27 +101,25 @@ export function DocsShell({
             // otherwise move focus into its toolbar.
             if (event.key !== 'Tab' || !event.shiftKey) return
             const dialog = event.currentTarget
-            if (event.target !== dialog.querySelector('button')) return
-            const last = dialog.querySelector<HTMLElement>('nav a:last-of-type') ?? dialog.querySelector('input')
-            if (!last) return
+            const controls = dialog.querySelectorAll<HTMLElement>('input, button, nav a')
+            if (event.target !== controls[0]) return
             event.preventDefault()
-            last.focus()
+            controls[controls.length - 1]?.focus()
           }}
         >
           {menuOpen ? (
-            <div className="min-h-full px-4 pb-5">
-              <div className="sticky top-0 z-10 mb-2 flex items-center justify-between gap-2 bg-background py-2">
-                <p className="text-sm font-medium">{t('nav.docs')}</p>
+            <div className="min-h-full px-3 pb-3">
+              <div className="material-groove-b [@media(min-height:16rem)]:sticky top-0 z-10 mb-2 flex items-center gap-2 bg-[var(--panel-face-from)] py-3">
                 <button
                   type="button"
-                  className="press hit-area grid size-10 shrink-0 place-items-center rounded-lg border border-border"
-                  aria-label={t('community.dismiss')}
+                  className="press material-face order-last grid size-11 shrink-0 place-items-center rounded-full"
+                  aria-label={t('common.close')}
                   onClick={() => setMenuOpen(false)}
                 >
                   <CloseIcon className="size-4" weight="bold" />
                 </button>
+                <DocsSearch query={query} onQueryChange={setQuery} />
               </div>
-              <DocsSearch query={query} onQueryChange={setQuery} />
               <DocsNav nav={filtered} currentUrl={currentUrl} onNavigate={() => setMenuOpen(false)} />
             </div>
           ) : null}
@@ -138,7 +139,7 @@ function DocsSearch({
 }) {
   const t = useT()
   return (
-    <label className="relative mb-5 block [@media(scripting:none)]:hidden">
+    <label className="relative block min-w-0 flex-1 lg:mb-4 [@media(scripting:none)]:hidden">
       <SearchIcon className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
       <input
         type="search"
@@ -147,7 +148,7 @@ function DocsSearch({
         placeholder={t('docs.search.placeholder')}
         aria-label={t('docs.search.placeholder')}
         autoComplete="off"
-        className="h-11 w-full rounded-lg border border-border bg-card pr-3 pl-9 text-base focus-visible:border-border-strong lg:text-sm"
+        className="material-field h-11 w-full rounded-lg pr-3 pl-9 text-base lg:text-sm"
       />
     </label>
   )
@@ -189,11 +190,12 @@ function DocsNav({
           <LocaleNavLink
             key={node.url}
             to={node.url}
+            end
             onClick={onNavigate}
             className={cn(
-              'press flex min-h-11 items-center gap-2 rounded-lg px-2 text-sm lg:min-h-9',
+              'flex min-h-11 items-center gap-2 rounded-lg px-2 text-sm lg:min-h-9',
               active
-                ? 'bg-muted font-medium text-foreground'
+                ? 'material-thumb font-medium text-foreground'
                 : 'text-muted-foreground hover:text-foreground',
             )}
           >

@@ -89,7 +89,7 @@ export default function DashboardPage() {
       <Frame>
         <LocaleLink
           to="/sign-in?redirect=%2Fdashboard"
-          className="press mt-5 inline-flex items-center gap-2 rounded-lg bg-primary px-5 py-2.5 text-sm font-medium text-primary-foreground"
+          className="press material-face-primary mt-4 inline-flex min-h-11 items-center justify-center gap-2 rounded-full px-5 py-2 text-sm font-medium text-brand-foreground"
         >
           <SignInIcon className="size-4" weight="bold" />
           {t('nav.signIn')}
@@ -127,14 +127,14 @@ function Submissions() {
   }, [submissions])
 
   return (
-    <section className="mt-8">
-      <h2 className="text-base font-semibold tracking-tight">
+    <section className="mt-6">
+      <h2 className="text-sm font-semibold">
         {t('dashboard.mySubmissions')}
       </h2>
       {submissions === 'failed' ? (
         <EmptyState scene="beacon"><p role="alert">
           {t('common.error')}{' '}
-          <button type="button" className="min-h-11 underline" onClick={() => setSubmissions('loading')}>
+          <button type="button" className="press material-face ms-1 min-h-11 rounded-full px-4 text-sm font-medium" onClick={() => setSubmissions('loading')}>
             {t('common.retry')}
           </button>
         </p></EmptyState>
@@ -149,9 +149,9 @@ function Submissions() {
           </LocaleLink>
         </EmptyState>
       ) : (
-        <ul className="mt-4 divide-y divide-border overflow-hidden rounded-xl border border-border bg-card">
+        <ul className="material-panel rounded-continuous-xl mt-2 px-4">
           {submissions.map((submission) => (
-            <li key={submission.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 px-4 py-3.5 text-sm sm:px-5">
+            <li key={submission.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-3 text-sm not-last:material-groove-b">
               <span className="min-w-0 basis-full font-medium sm:flex-1">
                 {submission.artifactId ? (
                   <LocaleLink to={`/a/${submission.artifactId}`} className="hover:underline">
@@ -190,13 +190,13 @@ interface Identity {
 function Frame({ identity, children }: { identity?: Identity; children: React.ReactNode }) {
   const t = useT()
   return (
-    <div className="mx-auto max-w-3xl px-4 py-8 [overflow-wrap:anywhere] sm:px-6 sm:py-14">
-      <div className="flex items-center gap-4">
+    <div className="mx-auto max-w-3xl px-4 py-6 [overflow-wrap:anywhere] sm:px-6 sm:py-10">
+      <div className="flex items-center gap-3">
         {identity ? <Avatar src={identity.image} name={identity.name} size="lg" /> : null}
         <div className="min-w-0">
           <h1 className="font-display text-3xl tracking-tight sm:text-4xl">{t('dashboard.title')}</h1>
           {identity ? (
-            <p className="text-sm text-muted-foreground">{identity.name}</p>
+            <p className="mt-1 text-sm text-muted-foreground">{identity.name}</p>
           ) : null}
         </div>
       </div>

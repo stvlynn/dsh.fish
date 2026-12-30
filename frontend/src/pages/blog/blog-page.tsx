@@ -48,14 +48,12 @@ function seriesNav(locale: Locale) {
   ]
 }
 
-function cardsFor(locale: Locale, posts: readonly BlogPostSummary[]) {
+function cardsFor(locale: Locale, posts: readonly BlogPostSummary[], showSeries: boolean) {
   return posts.map((post) => ({
     url: post.url,
     title: post.title,
-    description: post.description,
     date: post.date,
-    seriesId: post.series,
-    seriesTitle: translate(locale, seriesTitleKey(post.series)),
+    ...(showSeries ? { seriesTitle: translate(locale, seriesTitleKey(post.series)) } : {}),
     cover: post.cover,
   }))
 }
@@ -119,7 +117,7 @@ export function loader({ context, params }: Route.LoaderArgs) {
       availableLocales: blogLocales(path),
       currentSeries: undefined,
       nav,
-      posts: cardsFor(locale, posts),
+      posts: cardsFor(locale, posts, true),
       type: 'website' as const,
       jsonLd: [
         breadcrumbLd(origin, locale, [
@@ -152,7 +150,7 @@ export function loader({ context, params }: Route.LoaderArgs) {
       availableLocales: blogLocales(path),
       currentSeries: series,
       nav,
-      posts: cardsFor(locale, posts),
+      posts: cardsFor(locale, posts, false),
       type: 'website' as const,
       jsonLd: [
         breadcrumbLd(origin, locale, [
@@ -186,11 +184,8 @@ export function loader({ context, params }: Route.LoaderArgs) {
     title: data.title,
     description: data.description,
     author: data.author,
-    writtenBy: translate(locale, 'blog.writtenBy'),
     date,
-    series: data.series,
     cover: data.cover,
-    seriesTitle: translate(locale, seriesTitleKey(data.series)),
     formattedDate: formatDate(date, locale),
     availableLocales,
     currentSeries: data.series,
@@ -221,64 +216,40 @@ export function loader({ context, params }: Route.LoaderArgs) {
 
 export default function BlogPage({ loaderData }: Route.ComponentProps) {
   if (loaderData.kind === 'listing') {
-    const { nav, currentSeries, title, description, posts } = loaderData
+    const { nav, currentSeries, title, posts } = loaderData
     return (
       <BlogShell seriesNav={nav} currentSeries={currentSeries}>
-        <h1 className="text-3xl font-semibold tracking-tight text-balance">
+        <h1 className="mb-5 font-display text-3xl tracking-tight text-balance sm:text-4xl">
           {title}
         </h1>
-        <p className="mt-3 text-pretty text-muted-foreground">{description}</p>
-        <div className="mt-8">
-          <BlogPostList posts={posts} />
-        </div>
+        <BlogPostList posts={posts} />
       </BlogShell>
     )
   }
 
-  const {
-    contentPath,
-    title,
-    description,
-    author,
-    writtenBy,
-    formattedDate,
-    date,
-    seriesTitle,
-    cover,
-    nav,
-    currentSeries,
-    toc,
-  } = loaderData
+  const { contentPath, title, author, formattedDate, date, cover, nav, currentSeries, toc } = loaderData
 
   return (
     <BlogShell seriesNav={nav} currentSeries={currentSeries} toc={toc}>
       <header>
-        <div className="max-w-3xl">
-          <p className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
-            {seriesTitle}
-          </p>
-          <h1 className="mt-3 text-3xl font-semibold tracking-tight text-balance">
-            {title}
-          </h1>
-          <p className="mt-3 text-pretty text-muted-foreground">
-            {description}
-          </p>
-          <p className="mt-4 text-sm text-muted-foreground">
-            <time dateTime={date}>{formattedDate}</time>
-            <span aria-hidden="true"> · </span>
-            {writtenBy} {author}
-          </p>
-        </div>
+        <h1 className="max-w-3xl font-display text-3xl leading-tight tracking-tight text-balance sm:text-4xl">
+          {title}
+        </h1>
+        <p className="mt-2 text-sm text-muted-foreground">
+          <span>{author}</span>
+          <span aria-hidden="true"> · </span>
+          <time dateTime={date}>{formattedDate}</time>
+        </p>
         <img
           src={cover}
           alt=""
           width={1600}
           height={900}
           fetchPriority="high"
-          className="mt-8 aspect-video w-full rounded-xl border border-border bg-muted object-cover"
+          className="rounded-continuous-xl mt-5 aspect-video w-full bg-muted object-cover"
         />
       </header>
-      <div className="mt-8">{blogContent.useContent(contentPath)}</div>
+      <div className="mt-6">{blogContent.useContent(contentPath)}</div>
     </BlogShell>
   )
 }

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useId, useState } from 'react'
 import {
   AgentIcon,
   AgentPresetIcon,
@@ -45,7 +45,6 @@ export type BlogStructureDiagramId =
 
 interface SceneFrameSpec {
   readonly icon: Icon
-  readonly badge: string
   readonly command: string
   readonly metric: string
   readonly traceLines: readonly string[]
@@ -63,7 +62,6 @@ const SCENE_FRAMES: Record<
   'profile-composer': [
     {
       icon: CliIcon,
-      badge: 'STEP 01 · PLAN',
       command: '$ npx @dsh-fish/cli show @dsh-fish/hub',
       metric: '$DSH_HOME/.dsh-fish-lock.json',
       traceLines: [
@@ -79,7 +77,6 @@ const SCENE_FRAMES: Record<
     },
     {
       icon: BundleIcon,
-      badge: 'STEP 02 · ADD',
       command: '$ npx @dsh-fish/cli add @dsh-fish/hub --profile web',
       metric: 'dsh plugin --profile web add',
       traceLines: [
@@ -95,7 +92,6 @@ const SCENE_FRAMES: Record<
     },
     {
       icon: WorkflowCategoryIcon,
-      badge: 'STEP 03 · CORDIS',
       command: '$ dsh --profile web --dump-config',
       metric: 'ctx.tools · ctx.sessions · ctx.llm',
       traceLines: [
@@ -111,7 +107,6 @@ const SCENE_FRAMES: Record<
     },
     {
       icon: ApprovedIcon,
-      badge: 'STEP 04 · LIVE',
       command: '$ dsh --profile web',
       metric: 'http://127.0.0.1:3080',
       traceLines: [
@@ -129,7 +124,6 @@ const SCENE_FRAMES: Record<
   'harness-inspector': [
     {
       icon: ProfileIcon,
-      badge: '01 · PROFILE BOOT',
       command: '$ dsh --profile acp',
       metric: 'web · headless · sdk · acp',
       traceLines: [
@@ -145,7 +139,6 @@ const SCENE_FRAMES: Record<
     },
     {
       icon: AgentPresetIcon,
-      badge: '02 · SUBAGENT SLOT',
       command: 'subagent.spawn({ model: "deepseek-v4-flash", maxOutput: 8192 })',
       metric: 'parent != child model',
       traceLines: [
@@ -161,7 +154,6 @@ const SCENE_FRAMES: Record<
     },
     {
       icon: RemoteCategoryIcon,
-      badge: '03 · WIRE METADATA',
       command: 'POST https://api.deepseek.com/anthropic/v1/messages',
       metric: 'official DeepSeek adapter',
       traceLines: [
@@ -177,7 +169,6 @@ const SCENE_FRAMES: Record<
     },
     {
       icon: CliIcon,
-      badge: '04 · STDERR / STDOUT',
       command: '$ dsh --profile headless run "audit deps" >result.txt 2>progress.log',
       metric: 'clean machine stdout',
       traceLines: [
@@ -195,7 +186,6 @@ const SCENE_FRAMES: Record<
   'v4-context-budget': [
     {
       icon: ModelCategoryIcon,
-      badge: '01 · MODEL SWITCH',
       command: 'model: "deepseek-v4-pro" | "deepseek-v4-flash"',
       metric: '1,000,000 token window',
       traceLines: [
@@ -211,7 +201,6 @@ const SCENE_FRAMES: Record<
     },
     {
       icon: VisionCategoryIcon,
-      badge: '02 · FILES API REUSE',
       command: 'POST /v1/files -> file_id: "file_dsh_98a2f"',
       metric: 'upload once, reference N turns',
       traceLines: [
@@ -227,7 +216,6 @@ const SCENE_FRAMES: Record<
     },
     {
       icon: MemoryCategoryIcon,
-      badge: '03 · 1M BUDGETING',
       command: 'compaction.check({ tokensUsed: 184200, window: 1000000 })',
       metric: 'evidence over repo dumps',
       traceLines: [
@@ -243,7 +231,6 @@ const SCENE_FRAMES: Record<
     },
     {
       icon: ApprovedIcon,
-      badge: '04 · SEPTEMBER BRIDGE',
       command: 'model: "deepseek-flash" // V4.1-Flash (Sept 2026+)',
       metric: 'vision folded into Flash',
       traceLines: [
@@ -261,7 +248,6 @@ const SCENE_FRAMES: Record<
   'hub-omni-delivery': [
     {
       icon: SearchIcon,
-      badge: '01 · SHARED SOURCE',
       command: 'GET /api/v1/scoring & content/{docs,blog}/**/*.mdx',
       metric: '1 source tree · 6 locales',
       traceLines: [
@@ -277,7 +263,6 @@ const SCENE_FRAMES: Record<
     },
     {
       icon: CliIcon,
-      badge: '02 · TERMINAL CLI',
       command: '$ npx @dsh-fish/cli find browser && npx @dsh-fish/cli show <id>',
       metric: '$DSH_HOME/.dsh-fish-token.json',
       traceLines: [
@@ -293,7 +278,6 @@ const SCENE_FRAMES: Record<
     },
     {
       icon: BundleIcon,
-      badge: '03 · IN-SESSION HUB',
       command: 'hub_search({ query: "worktree" }) -> hub_install({ id })',
       metric: '@dsh-fish/hub Cordis plugin',
       traceLines: [
@@ -309,7 +293,6 @@ const SCENE_FRAMES: Record<
     },
     {
       icon: AgentIcon,
-      badge: '04 · AGENT DELIVERY',
       command: '$ curl -H "Accept: text/markdown" https://dsh.fish/blog/index.md',
       metric: '/llms.txt · /docs/llms-full.txt',
       traceLines: [
@@ -327,7 +310,6 @@ const SCENE_FRAMES: Record<
   'harness-sidebar-hands': [
     {
       icon: SessionCategoryIcon,
-      badge: '01 · v0.1.5 SIDEBAR',
       command: 'slot: "sidebar.panellist" | "main/conversation"',
       metric: 'Session V3 · SessionHandle lock',
       traceLines: [
@@ -343,7 +325,6 @@ const SCENE_FRAMES: Record<
     },
     {
       icon: BrowserCategoryIcon,
-      badge: '02 · v0.1.6 HANDS',
       command: 'ctx.browserUse · ctx.computerUse · SSH remote workspace',
       metric: 'local UI, remote execution',
       traceLines: [
@@ -359,7 +340,6 @@ const SCENE_FRAMES: Record<
     },
     {
       icon: ToolsCategoryIcon,
-      badge: '03 · v0.1.7 MESSAGES & CRON',
       command: '$ dsh --dump-config-schema # Session V4 + Messages only',
       metric: 'https://api.deepseek.com/anthropic',
       traceLines: [
@@ -375,7 +355,6 @@ const SCENE_FRAMES: Record<
     },
     {
       icon: MarketCategoryIcon,
-      badge: '04 · v0.2.0–0.2.1 PLATFORM',
       command: 'ctx.pluginMarket · engines.dsh · working_directory({ cd })',
       metric: 'dsh-v0.2.1-rc.3 (Oct 2026)',
       traceLines: [
@@ -393,7 +372,6 @@ const SCENE_FRAMES: Record<
   'v4-1-flash-search': [
     {
       icon: MemoryCategoryIcon,
-      badge: '01 · KV CACHE 1/4 HBM',
       command: 'model: "deepseek-flash" // 552B MoE (8B in / 16B out)',
       metric: '1/4 HBM · 1/8 SSD footprint',
       traceLines: [
@@ -409,7 +387,6 @@ const SCENE_FRAMES: Record<
     },
     {
       icon: WorkflowCategoryIcon,
-      badge: '02 · WARM CACHE UPDATES',
       command: 'ctx.systemPrompt.update() + ctx.tools.register()',
       metric: '0 cold cache resets',
       traceLines: [
@@ -425,7 +402,6 @@ const SCENE_FRAMES: Record<
     },
     {
       icon: SearchIcon,
-      badge: '03 · NATIVE SEARCH & FETCH',
       command: 'POST https://api.deepseek.com/v1/tools/{search,fetch}',
       metric: '$0.75 / 1k successful calls',
       traceLines: [
@@ -441,7 +417,6 @@ const SCENE_FRAMES: Record<
     },
     {
       icon: ApprovedIcon,
-      badge: '04 · 1017 PARETO SNAPSHOT',
       command: '$ npx @deepseek-ai/dsh@0.2.1-rc.3 web',
       metric: 'DeepSeek-V4.1-Flash-1017',
       traceLines: [
@@ -459,7 +434,6 @@ const SCENE_FRAMES: Record<
   'deepseek-bot-arena': [
     {
       icon: AgentIcon,
-      badge: '01 · SESSION VS BOT',
       command: '$ dsh plugin --profile web add ds-bot | @botharness/tobs',
       metric: '0 forks of deepseek-harness',
       traceLines: [
@@ -475,7 +449,6 @@ const SCENE_FRAMES: Record<
     },
     {
       icon: SessionCategoryIcon,
-      badge: '02 · DS BOT TEAM & CHIEF',
       command: 'message_bot({ target: "@Reviewer", idempotentKey: "pr-42" })',
       metric: 'ds-bot v0.2.2 · ~/.dsh/bot',
       traceLines: [
@@ -491,7 +464,6 @@ const SCENE_FRAMES: Record<
     },
     {
       icon: GitCategoryIcon,
-      badge: '03 · TOBS PERSONABOT',
       command: '$ git -C ~/.dsh/botharness/bots/ada log -n 2 SOUL.md MEMORY.md',
       metric: '@botharness/tobs v1.5.2',
       traceLines: [
@@ -507,7 +479,6 @@ const SCENE_FRAMES: Record<
     },
     {
       icon: SecureIcon,
-      badge: '04 · IM BRIDGES & ACP',
       command: '$ dsh plugin --profile web add -w @xmanrui/dsh-im',
       metric: 'choose the right layer',
       traceLines: [
@@ -525,7 +496,6 @@ const SCENE_FRAMES: Record<
 }
 
 interface StructureNodeSpec {
-  readonly tag: string
   readonly code: string
   readonly bullets: readonly string[]
   readonly focal?: boolean
@@ -537,7 +507,6 @@ const STRUCTURE_SPECS: Record<
 > = {
   'plugin-composition': [
     {
-      tag: '01 · ARTIFACT & PLAN',
       code: '$DSH_HOME/.dsh-fish-lock.json',
       bullets: [
         'bundle: package.json -> dsh.bundle.patch',
@@ -547,7 +516,6 @@ const STRUCTURE_SPECS: Record<
       ],
     },
     {
-      tag: '02 · CORDIS LAYER STACK',
       code: 'profiles/<name>/cordis.patch.yml',
       bullets: [
         'Layer 1: @deepseek-ai/dsh-base + profile bundles',
@@ -558,7 +526,6 @@ const STRUCTURE_SPECS: Record<
       focal: true,
     },
     {
-      tag: '03 · SCOPED SESSION',
       code: 'dsh --profile <name>',
       bullets: [
         'Single-process SessionHandle lock',
@@ -570,7 +537,6 @@ const STRUCTURE_SPECS: Record<
   ],
   'harness-request-path': [
     {
-      tag: '01 · UNIFIED LAUNCH',
       code: 'dsh --profile {web|headless|sdk|acp}',
       bullets: [
         'Web, Headless, Python SDK, and ACP boot a Profile',
@@ -580,7 +546,6 @@ const STRUCTURE_SPECS: Record<
       ],
     },
     {
-      tag: '02 · OFFICIAL ADAPTER',
       code: 'https://api.deepseek.com/anthropic',
       bullets: [
         'Attaches enabled plugin package names + versions',
@@ -591,7 +556,6 @@ const STRUCTURE_SPECS: Record<
       focal: true,
     },
     {
-      tag: '03 · STREAM SEPARATION',
       code: '1>result.txt 2>progress.log',
       bullets: [
         'stderr (fd 2): live tool traces & step progress',
@@ -603,7 +567,6 @@ const STRUCTURE_SPECS: Record<
   ],
   'v4-adapter-timeline': [
     {
-      tag: '01 · V4 MODEL FAMILY',
       code: 'deepseek-v4-pro · deepseek-v4-flash',
       bullets: [
         '1M token context window as standard default',
@@ -613,7 +576,6 @@ const STRUCTURE_SPECS: Record<
       ],
     },
     {
-      tag: '02 · HARNESS ADAPTER',
       code: 'Files API + Vision + Compaction',
       bullets: [
         'v0.1.0-rc.8: native image prompts (/goal, /plan, @)',
@@ -624,7 +586,6 @@ const STRUCTURE_SPECS: Record<
       focal: true,
     },
     {
-      tag: '03 · V4.1 UNIFICATION',
       code: 'deepseek-flash (V4.1-Flash-1017)',
       bullets: [
         'Sept 10: native vision folded into deepseek-flash',
@@ -636,7 +597,6 @@ const STRUCTURE_SPECS: Record<
   ],
   'hub-surfaces': [
     {
-      tag: '01 · CANONICAL SOURCES',
       code: 'Catalog DB + Fumadocs MDX',
       bullets: [
         '4 verified artifact kinds (bundle, skill, preset, profile)',
@@ -647,7 +607,6 @@ const STRUCTURE_SPECS: Record<
       focal: true,
     },
     {
-      tag: '02 · HUMAN & CLI CLIENTS',
       code: '@dsh-fish/cli · @dsh-fish/hub',
       bullets: [
         'Browser UI at /browse, /docs, and /blog',
@@ -657,7 +616,6 @@ const STRUCTURE_SPECS: Record<
       ],
     },
     {
-      tag: '03 · AGENT PROTOCOLS',
       code: 'Accept: text/markdown · /llms.txt',
       bullets: [
         '/llms.txt, /docs/llms.txt, /docs/llms-full.txt',
@@ -669,7 +627,6 @@ const STRUCTURE_SPECS: Record<
   ],
   'harness-v0-2-1-architecture': [
     {
-      tag: '01 · WORKSPACE & UI SEAMS',
       code: 'sidebar.panellist · working_directory',
       bullets: [
         'v0.1.5: Multi-tab Right Sidebar replaces Detail panel',
@@ -679,7 +636,6 @@ const STRUCTURE_SPECS: Record<
       ],
     },
     {
-      tag: '02 · EXECUTION & PROTOCOL',
       code: 'Messages API · SSH · Browser Use',
       bullets: [
         'v0.1.6: SSH remote workspace (local UI, remote tools)',
@@ -690,7 +646,6 @@ const STRUCTURE_SPECS: Record<
       focal: true,
     },
     {
-      tag: '03 · LIVE PLUGIN PLATFORM',
       code: 'ctx.pluginMarket · engines.dsh',
       bullets: [
         'v0.1.7: Agent presets packaged as Cordis bundles',
@@ -702,7 +657,6 @@ const STRUCTURE_SPECS: Record<
   ],
   'v4-1-flash-pipeline': [
     {
-      tag: '01 · CAUSAL ENCODER-DECODER',
       code: '552B MoE (8B In / 16B Out)',
       bullets: [
         'KV cache footprint drops to 1/4 HBM and 1/8 SSD',
@@ -713,7 +667,6 @@ const STRUCTURE_SPECS: Record<
       focal: true,
     },
     {
-      tag: '02 · CACHE-SAFE MUTATIONS',
       code: 'In-History Prompts & Dynamic Tools',
       bullets: [
         'v0.1.5: Mid-session system prompt updates keep KV cache',
@@ -723,7 +676,6 @@ const STRUCTURE_SPECS: Record<
       ],
     },
     {
-      tag: '03 · BUILT-IN SEARCH & FETCH',
       code: '@deepseek-ai/dsh-web-deepseek-api',
       bullets: [
         'POST /v1/tools/search (100 QPS) & /v1/tools/fetch (25 QPS)',
@@ -735,7 +687,6 @@ const STRUCTURE_SPECS: Record<
   ],
   'deepseek-bot-ecosystem': [
     {
-      tag: '01 · DS BOT (FEI2411/DS-BOT)',
       code: 'npx @deepseek-ai/dsh plugin add ds-bot',
       bullets: [
         'Chief bot creates & manages specialist bots via chat',
@@ -745,7 +696,6 @@ const STRUCTURE_SPECS: Record<
       ],
     },
     {
-      tag: '02 · TOBS (@BOTHARNESS/TOBS)',
       code: 'Plugins -> Add @botharness/tobs@1.5.2',
       bullets: [
         'PersonaBot with 1 Orchestrator -> N Assignment sessions',
@@ -756,7 +706,6 @@ const STRUCTURE_SPECS: Record<
       focal: true,
     },
     {
-      tag: '03 · IM BRIDGES & ACP',
       code: '@xmanrui/dsh-im · dsh --profile acp',
       bullets: [
         '@xmanrui/dsh-im: connects 9 chat apps to host sessions',
@@ -785,7 +734,6 @@ export interface BlogMockUiProps {
 
 export function BlogMockUi({
   scene,
-  eyebrow,
   title,
   caption,
   step1Title,
@@ -797,7 +745,7 @@ export function BlogMockUi({
   step4Title,
   step4Body,
 }: BlogMockUiProps) {
-  const frames = SCENE_FRAMES[scene] ?? SCENE_FRAMES['profile-composer']
+  const frames = SCENE_FRAMES[scene]
   const steps = [
     { title: step1Title, body: step1Body, frame: frames[0] },
     { title: step2Title, body: step2Body, frame: frames[1] },
@@ -805,184 +753,117 @@ export function BlogMockUi({
     { title: step4Title, body: step4Body, frame: frames[3] },
   ] as const
 
+  // Keep the selected command stable while a reader copies or studies it.
+  const id = useId()
   const [activeIndex, setActiveIndex] = useState(0)
-  const [paused, setPaused] = useState(false)
-
-  useEffect(() => {
-    if (paused) return
-    if (
-      typeof window !== 'undefined' &&
-      window.matchMedia('(prefers-reduced-motion: reduce)').matches
-    ) {
-      return
-    }
-    const timer = window.setInterval(() => {
-      setActiveIndex((prev) => (prev + 1) % 4)
-    }, 3800)
-    return () => window.clearInterval(timer)
-  }, [paused])
-
-  const current = steps[activeIndex] ?? steps[0]
-  const FrameIcon = current.frame.icon
+  const current = steps[activeIndex]!
 
   return (
-    <figure
-      className="my-8 overflow-hidden rounded-xl border border-border bg-card"
-      onMouseEnter={() => setPaused(true)}
-      onMouseLeave={() => setPaused(false)}
-    >
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border bg-muted/50 px-4 py-3">
-        <div className="flex items-center gap-2.5 min-w-0">
-          <span
-            aria-hidden="true"
-            className="inline-flex size-6 shrink-0 items-center justify-center rounded-md border border-border-strong bg-card text-foreground"
-          >
-            <FrameIcon weight={ICON_WEIGHT.LABEL} className="size-3.5" />
-          </span>
-          <div className="min-w-0">
-            <p className="m-0 font-mono text-[11px] font-medium tracking-wider text-muted-foreground uppercase">
-              {eyebrow}
-            </p>
-            <p className="m-0 truncate text-sm font-semibold text-foreground">
-              {title}
-            </p>
-          </div>
-        </div>
-        <span className="inline-flex items-center gap-1.5 rounded-md border border-border bg-card px-2.5 py-1 font-mono text-xs text-muted-foreground">
-          {current.frame.metric}
-        </span>
-      </div>
-
-      <div className="grid gap-0 lg:grid-cols-12">
+    <figure className="material-panel rounded-continuous-xl my-6 p-3 [overflow-wrap:anywhere] sm:p-4">
+      <p className="material-groove-b mb-3 pb-3 text-sm font-semibold text-foreground">
+        {title}
+      </p>
+      <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
         <div
           role="tablist"
           aria-label={title}
-          className="flex flex-col justify-between border-b border-border bg-muted/20 p-3 lg:col-span-5 lg:border-r lg:border-b-0"
+          aria-orientation="vertical"
+          className="material-well rounded-continuous-xl grid min-w-0 gap-1 p-1"
+          onKeyDown={(event) => {
+            let next: number
+            switch (event.key) {
+              case 'ArrowDown':
+                next = (activeIndex + 1) % steps.length
+                break
+              case 'ArrowUp':
+                next = (activeIndex + steps.length - 1) % steps.length
+                break
+              case 'Home':
+                next = 0
+                break
+              case 'End':
+                next = steps.length - 1
+                break
+              default:
+                return
+            }
+            event.preventDefault()
+            setActiveIndex(next)
+            event.currentTarget.querySelectorAll<HTMLButtonElement>('[role="tab"]')[next]?.focus()
+          }}
         >
-          <div className="space-y-1.5">
-            {steps.map((step, idx) => {
-              const isSelected = idx === activeIndex
-              const StepGlyph = step.frame.icon
-              return (
-                <button
-                  key={step.frame.badge}
-                  type="button"
-                  role="tab"
-                  aria-selected={isSelected}
-                  onClick={() => {
-                    setActiveIndex(idx)
-                    setPaused(true)
-                  }}
-                  className={cn(
-                    'press flex w-full items-start gap-2.5 rounded-lg border px-3 py-2.5 text-left transition-[transform,opacity,background-color,border-color] duration-200 ease-[cubic-bezier(0.23,1,0.32,1)]',
-                    isSelected
-                      ? 'border-border-strong bg-card font-semibold text-foreground'
-                      : 'border-transparent bg-transparent font-normal text-muted-foreground hover:border-border hover:bg-card/60 hover:text-foreground',
-                  )}
-                >
+          {steps.map((step, index) => {
+            const selected = index === activeIndex
+            const StepGlyph = step.frame.icon
+            return (
+              <button
+                key={index}
+                id={`${id}-tab-${index}`}
+                type="button"
+                role="tab"
+                aria-controls={`${id}-panel`}
+                aria-labelledby={`${id}-title-${index}`}
+                aria-describedby={`${id}-description-${index}`}
+                aria-selected={selected}
+                tabIndex={selected ? 0 : -1}
+                onClick={() => setActiveIndex(index)}
+                className={cn(
+                  'flex min-h-11 min-w-0 items-center gap-2 rounded-lg px-2.5 py-2 text-start text-sm',
+                  selected ? 'material-thumb font-medium' : 'text-muted-foreground hover:text-foreground',
+                )}
+              >
+                <span aria-hidden className="font-mono text-xs tabular-nums">{index + 1}</span>
+                <span className="min-w-0 flex-1">
+                  <span id={`${id}-title-${index}`}>{step.title}</span>
                   <span
-                    aria-hidden="true"
+                    id={`${id}-description-${index}`}
                     className={cn(
-                      'mt-0.5 inline-flex size-5 shrink-0 items-center justify-center rounded text-xs font-mono',
-                      isSelected
-                        ? 'bg-primary text-primary-foreground font-semibold'
-                        : 'bg-muted text-muted-foreground',
+                      'mt-1 text-xs leading-relaxed font-normal text-muted-foreground',
+                      selected ? 'block' : 'hidden [@media(scripting:none)]:block',
                     )}
                   >
-                    {isSelected ? (
-                      <ConfirmIcon weight={ICON_WEIGHT.LABEL} className="size-3" />
-                    ) : (
-                      idx + 1
-                    )}
+                    {step.body}
                   </span>
-                  <span className="min-w-0 flex-1">
-                    <span className="flex items-center justify-between gap-1">
-                      <span className="truncate text-xs font-semibold">
-                        {step.title}
-                      </span>
-                      <StepGlyph
-                        weight={isSelected ? ICON_WEIGHT.ACTIVE : ICON_WEIGHT.BODY}
-                        className="size-3.5 shrink-0"
-                      />
-                    </span>
-                    <span className="mt-1 block text-xs leading-relaxed font-normal text-muted-foreground">
-                      {step.body}
-                    </span>
-                  </span>
-                </button>
-              )
-            })}
-          </div>
+                </span>
+                <StepGlyph weight={selected ? ICON_WEIGHT.ACTIVE : ICON_WEIGHT.BODY} className="size-4 shrink-0" />
+              </button>
+            )
+          })}
         </div>
 
         <div
+          id={`${id}-panel`}
           role="tabpanel"
-          className="flex flex-col justify-between p-4 lg:col-span-7"
+          aria-labelledby={`${id}-tab-${activeIndex}`}
+          tabIndex={0}
+          className="min-w-0"
         >
-          <div>
-            <div className="flex items-center justify-between gap-2">
-              <span className="inline-flex items-center gap-1.5 rounded bg-accent px-2 py-0.5 font-mono text-[11px] font-semibold text-accent-foreground">
-                {current.frame.badge}
-              </span>
-              <span className="font-mono text-[11px] text-muted-foreground tabular-nums">
-                {activeIndex + 1} / 4
-              </span>
-            </div>
-
-            <div className="mt-3 rounded-lg border border-border bg-muted/40 p-3 font-mono text-xs">
-              <p className="m-0 break-all font-semibold text-foreground">
-                {current.frame.command}
-              </p>
-              <ul className="mt-2.5 mb-0 list-none space-y-1.5 ps-0">
-                {current.frame.traceLines.map((line, lineIdx) => (
-                  <li
-                    key={line}
-                    style={{ transitionDelay: `${lineIdx * 45}ms` }}
-                    className="flex items-start gap-2 text-[11px] leading-relaxed text-muted-foreground transition-[transform,opacity] duration-200 ease-[cubic-bezier(0.23,1,0.32,1)]"
-                  >
-                    <ForwardIcon
-                      weight={ICON_WEIGHT.LABEL}
-                      className="mt-1 size-3 shrink-0 text-foreground"
-                    />
-                    <span className="break-all">{line}</span>
-                  </li>
-                ))}
-              </ul>
-            </div>
+          <div className="material-well rounded-lg p-3 font-mono text-xs leading-relaxed">
+            <p className="m-0 font-medium text-foreground">{current.frame.command}</p>
+            <ul className="mt-2 mb-0 list-none space-y-1.5 ps-0 text-muted-foreground">
+              {current.frame.traceLines.map((line) => (
+                <li key={line} className="flex items-start gap-2">
+                  <ForwardIcon weight={ICON_WEIGHT.LABEL} className="mt-1 size-3 shrink-0" />
+                  <span>{line}</span>
+                </li>
+              ))}
+            </ul>
+            <p className="material-groove-t mt-2 mb-0 pt-2">{current.frame.metric}</p>
           </div>
-
-          <div className="mt-3 grid gap-2 sm:grid-cols-3">
+          <dl className="mt-3 grid gap-2 font-mono text-xs leading-relaxed sm:grid-cols-3">
             {current.frame.slots.map((slot) => (
-              <div
-                key={slot.key}
-                className={cn(
-                  'rounded-lg border px-2.5 py-2 transition-[transform,opacity,border-color,background-color] duration-200 ease-[cubic-bezier(0.23,1,0.32,1)]',
-                  slot.active
-                    ? 'border-border-strong bg-accent/50 font-semibold text-foreground'
-                    : 'border-border bg-card font-normal text-muted-foreground',
-                )}
-              >
-                <div className="flex items-center justify-between gap-1">
-                  <span className="font-mono text-[10px] tracking-wider uppercase text-muted-foreground">
-                    {slot.key}
-                  </span>
-                  {slot.active ? (
-                    <ConfirmIcon
-                      weight={ICON_WEIGHT.LABEL}
-                      className="size-3 shrink-0 text-foreground"
-                    />
-                  ) : null}
-                </div>
-                <p className="mt-1 mb-0 break-all font-mono text-[11px] leading-snug">
-                  {slot.value}
-                </p>
+              <div key={slot.key} className="min-w-0">
+                <dt className="flex items-center gap-1 text-muted-foreground">
+                  {slot.key}
+                  {slot.active ? <ConfirmIcon weight={ICON_WEIGHT.LABEL} className="size-3 shrink-0 text-primary" /> : null}
+                </dt>
+                <dd className={slot.active ? 'font-semibold text-foreground' : undefined}>{slot.value}</dd>
               </div>
             ))}
-          </div>
+          </dl>
         </div>
       </div>
-
-      <figcaption className="border-t border-border bg-muted/20 px-4 py-2.5 text-xs text-muted-foreground">
+      <figcaption className="material-groove-t mt-3 pt-3 text-xs leading-relaxed text-muted-foreground">
         {caption}
       </figcaption>
     </figure>
@@ -1004,7 +885,6 @@ export interface BlogStructureMapProps {
 
 export function BlogStructureMap({
   diagram,
-  eyebrow,
   title,
   caption,
   node1Title,
@@ -1014,7 +894,7 @@ export function BlogStructureMap({
   node3Title,
   node3Body,
 }: BlogStructureMapProps) {
-  const specs = STRUCTURE_SPECS[diagram] ?? STRUCTURE_SPECS['plugin-composition']
+  const specs = STRUCTURE_SPECS[diagram]
   const nodes = [
     { title: node1Title, body: node1Body, spec: specs[0] },
     { title: node2Title, body: node2Body, spec: specs[1] },
@@ -1022,81 +902,34 @@ export function BlogStructureMap({
   ] as const
 
   return (
-    <figure className="my-8 overflow-hidden rounded-xl border border-border bg-card">
-      <div className="border-b border-border bg-muted/40 px-4 py-3">
-        <p className="m-0 font-mono text-[11px] font-medium tracking-wider text-muted-foreground uppercase">
-          {eyebrow}
-        </p>
-        <p className="mt-0.5 mb-0 text-sm font-semibold text-foreground">
-          {title}
-        </p>
-      </div>
-
-      <div className="grid gap-3 p-4 lg:grid-cols-3">
+    <figure className="my-6 [overflow-wrap:anywhere]">
+      <p className="material-groove-b mb-3 pb-3 text-sm font-semibold text-foreground">{title}</p>
+      <ol className="grid list-none gap-4 p-0 lg:grid-cols-3">
         {nodes.map((node, index) => (
-          <div
-            key={node.spec.tag}
-            className={cn(
-              'relative flex flex-col justify-between rounded-lg border p-3.5',
-              node.spec.focal
-                ? 'border-border-strong bg-accent/40'
-                : 'border-border bg-muted/20',
-            )}
-          >
-            <div>
-              <div className="flex items-center justify-between gap-2">
-                <span
-                  className={cn(
-                    'inline-flex items-center gap-1 rounded px-2 py-0.5 font-mono text-[10px] tracking-wider uppercase',
-                    node.spec.focal
-                      ? 'bg-primary font-semibold text-primary-foreground'
-                      : 'border border-border bg-card font-medium text-muted-foreground',
-                  )}
-                >
-                  {node.spec.focal ? (
-                    <ConfirmIcon weight={ICON_WEIGHT.LABEL} className="size-2.5" />
-                  ) : null}
-                  {node.spec.tag}
-                </span>
-                {index < nodes.length - 1 ? (
-                  <ForwardIcon
-                    weight={ICON_WEIGHT.LABEL}
-                    className="hidden size-3.5 text-muted-foreground lg:inline-block"
-                  />
-                ) : null}
-              </div>
-
-              <p className="mt-2.5 mb-1 text-sm font-semibold text-foreground">
-                {node.title}
-              </p>
-              <p className="m-0 text-xs leading-relaxed text-muted-foreground">
-                {node.body}
-              </p>
+          <li key={index} className="flex min-w-0 flex-col gap-2">
+            <div className="flex items-center gap-2">
+              <span className={cn('font-mono text-xs', node.spec.focal ? 'text-primary' : 'text-muted-foreground')}>
+                {index + 1}
+              </span>
+              <p className="m-0 flex-1 text-sm font-semibold text-foreground">{node.title}</p>
+              {index < nodes.length - 1 ? (
+                <ForwardIcon
+                  weight={ICON_WEIGHT.LABEL}
+                  className="hidden size-3.5 shrink-0 text-muted-foreground lg:block"
+                />
+              ) : null}
             </div>
-
-            <div className="mt-3 border-t border-border pt-2.5">
-              <p className="m-0 rounded bg-card px-2 py-1 font-mono text-[11px] font-medium text-foreground">
-                {node.spec.code}
-              </p>
-              <ul className="mt-2 mb-0 list-none space-y-1 ps-0">
-                {node.spec.bullets.map((bullet) => (
-                  <li
-                    key={bullet}
-                    className="flex items-start gap-1.5 font-mono text-[11px] leading-snug text-muted-foreground"
-                  >
-                    <span aria-hidden="true" className="text-foreground">
-                      ·
-                    </span>
-                    <span>{bullet}</span>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          </div>
+            <p className="m-0 text-sm leading-relaxed text-muted-foreground">{node.body}</p>
+            <code className="material-well rounded-lg px-2 py-1.5 font-mono text-xs leading-relaxed">
+              {node.spec.code}
+            </code>
+            <ul className="m-0 list-disc space-y-1 ps-4 font-mono text-xs leading-snug text-muted-foreground">
+              {node.spec.bullets.map((bullet) => <li key={bullet}>{bullet}</li>)}
+            </ul>
+          </li>
         ))}
-      </div>
-
-      <figcaption className="border-t border-border bg-muted/20 px-4 py-2.5 text-xs text-muted-foreground">
+      </ol>
+      <figcaption className="material-groove-t mt-3 pt-3 text-xs leading-relaxed text-muted-foreground">
         {caption}
       </figcaption>
     </figure>
