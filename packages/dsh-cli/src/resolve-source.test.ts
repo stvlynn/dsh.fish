@@ -75,4 +75,24 @@ describe('resolveArtifact', () => {
     } as unknown as HubClient
     await expect(resolveArtifact(client, 'acme/notes')).resolves.toMatchObject({ id: 'acme-notes' })
   })
+
+  it('never installs a fuzzy repository hit even when it is the only result', async () => {
+    const client = {
+      search: async () => ({ items: [summary({ sourceUrl: 'https://github.com/acme/notes-pro' })], total: 1 }),
+    } as unknown as HubClient
+    await expect(resolveArtifact(client, 'acme/notes')).rejects.toMatchObject({ code: 'NOT_FOUND' })
+  })
+
+  it('asks for an id when a GitHub repository publishes several artifacts', async () => {
+    const client = {
+      search: async () => ({
+        items: [
+          summary({ id: 'one', sourceUrl: 'https://github.com/a/notes' }),
+          summary({ id: 'two', sourceUrl: 'https://github.com/A/NOTES/tree/main/skills' }),
+        ],
+        total: 2,
+      }),
+    } as unknown as HubClient
+    await expect(resolveArtifact(client, 'https://github.com/a/notes')).rejects.toMatchObject({ code: 'AMBIGUOUS' })
+  })
 })

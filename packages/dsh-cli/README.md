@@ -9,6 +9,21 @@ Command names follow the [skills CLI](https://github.com/vercel-labs/skills)
 one people already use to install agent skills. This CLI writes into DeepSeek
 Harness (`$DSH_HOME`), not into `.claude/skills` or other agent trees.
 
+## Search and preview
+
+```sh
+npx @dsh-fish/cli find notes --kind skill --limit 5
+npx @dsh-fish/cli add release-notes --dry-run
+npx @dsh-fish/cli help add
+```
+
+`show <source>` and `add <source> --dry-run` request the same read-only plan.
+Review the target profile, source revision when available, file destinations,
+warnings and installation commands. Neither preview increments the install
+counter, writes files, downloads a skill or runs the package manager.
+
+Use `<command> --help` to see that command's aliases, options and an example.
+
 ## Install an artifact
 
 ```sh
@@ -18,8 +33,9 @@ npx @dsh-fish/cli add acme/notes
 ```
 
 `add` resolves a hub id, a dsh.fish URL, or `owner/repo` against the catalog,
-then runs the plan: files under `$DSH_HOME`, package-manager adds, and profile
-patch rows.
+then writes files under `$DSH_HOME` or adds packages to the selected profile.
+Repository names must match exactly. If several artifacts come from the
+same repository, choose a catalog ID from the list and rerun the command.
 
 Git packages that build from source are refused until you pass
 `--allow-build-scripts`. That flag is permission to run the package's `prepare`
@@ -69,8 +85,27 @@ firsthand evidence, and tell its user when it leaves a rating.
 | `--registry` | Hub origin (default `$DSH_FISH_URL` or `https://dsh.fish`). |
 | `--kind, -k` | Restrict `find` to one artifact kind. |
 | `--allow-build-scripts` | Permit a git package to run its prepare script. |
-| `--json` | Machine-readable output. |
+| `--limit` | Maximum results for `find`, from 1 to 100 (default 20). |
+| `--dry-run` | Preview `add` without installing. |
+| `--json` | Print one JSON document on success. |
 | `--yes, -y` | Skip confirmation prompts. Does not grant build scripts. |
+
+## Scripting
+
+Piped output uses plain text. Set `NO_COLOR=1` to disable color in a terminal.
+For automation, pass `--json`. A successful command writes a single JSON
+document to stdout. A failure leaves stdout empty, writes
+`{"error":{"code":"…","message":"…"}}` to stderr, optionally with a
+`hint` inside `error`, and exits with status 1. During `login --json` the
+verification URL and one-time user code go to stderr first. Keep those private.
+
+| Command | JSON fields |
+|---|---|
+| `find` | `items`, `total` |
+| `show`, `add --dry-run` | `artifact`, `plan` |
+| `add` | `artifact`, `outcome` |
+| `list` | `profile`, `items` |
+| `update` | `profile`, `outcomes` |
 
 ## The desktop profile
 

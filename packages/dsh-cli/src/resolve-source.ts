@@ -49,7 +49,8 @@ export async function resolveArtifact(
     throw new HubError('Pass an artifact id, a dsh.fish URL, or owner/repo.', 'USAGE')
   }
 
-  const fromUrl = artifactIdFromHubUrl(trimmed)
+  const gh = githubShorthand(trimmed)
+  const fromUrl = gh ? undefined : artifactIdFromHubUrl(trimmed)
   const asId = fromUrl ?? (SLUG.test(trimmed) ? trimmed : undefined)
   if (asId !== undefined) {
     try {
@@ -60,19 +61,19 @@ export async function resolveArtifact(
     }
   }
 
-  const gh = githubShorthand(trimmed)
   const query = gh === undefined ? trimmed : `${gh.owner}/${gh.repo}`
   const result = await client.search({ query, limit: 10 })
-  if (gh !== undefined) {
-    const needle = `${gh.owner}/${gh.repo}`.toLowerCase()
-    const match = result.items.find((item) => item.sourceUrl.toLowerCase().includes(needle))
-    if (match) return match
-  }
-  if (result.items.length === 1) return result.items[0]!
-  if (result.items.length === 0) {
+  // A repository can publish several artifacts, and search also returns
+  // similarly named repositories. Only an exact owner/repo pair qualifies.
+  const candidates = gh === undefined ? result.items : result.items.filter((item) => {
+    const source = githubShorthand(item.sourceUrl)
+    return source !== undefined && `${source.owner}/${source.repo}`.toLowerCase() === query.toLowerCase()
+  })
+  if (candidates.length === 1) return candidates[0]!
+  if (candidates.length === 0) {
     throw new HubError(`No artifact matching "${trimmed}" on the hub.`, 'NOT_FOUND')
   }
-  const listing = result.items
+  const listing = candidates
     .map((item) => `  ${item.id}  [${item.kind}]  ${item.displayName}`)
     .join('\n')
   throw new HubError(
