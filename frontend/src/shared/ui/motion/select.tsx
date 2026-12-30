@@ -1,5 +1,5 @@
 // Vendored from the beui registry; import aliases remapped onto FSD shared.
-import { Check, ChevronDown } from "lucide-react";
+import { ConfirmIcon as Check, ExpandIcon as ChevronDown } from "@/shared/ui/icon";
 import {
   motion,
   type Transition,
@@ -432,7 +432,7 @@ export function SelectItem({
         )}
       >
         {children}
-        {selected ? <Check className="h-3.5 w-3.5 shrink-0" /> : null}
+        {selected ? <Check state="complete" className="h-3.5 w-3.5 shrink-0" /> : null}
       </button>
     </motion.li>
   );

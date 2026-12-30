@@ -13,7 +13,7 @@ import { auditIcons, awaitHydration, hitArea, markOf, marksIn, stubClipboard } f
  * wears the same mark in the three or four places a reader meets it.
  *
  * Marks are compared as path data read out of the served document, never against
- * a path this test knows. A test that hard-coded Phosphor's geometry would fail on
+ * a path this test knows. A test that hard-coded Sunbeam's geometry would fail on
  * a library upgrade that changed nothing a reader can see.
  */
 
@@ -39,7 +39,7 @@ test.describe('one icon set, one contract', () => {
       expect(audit.total, `${name} should paint icons`).toBeGreaterThan(0)
       // A glyph from a second library, an asset with a baked colour, or a mark a
       // screen reader would read out beside the label it duplicates.
-      expect(audit.offGrid, `${name}: not on Phosphor's grid`).toEqual([])
+      expect(audit.offGrid, `${name}: not on Sunbeam's grid`).toEqual([])
       expect(audit.hardCoded, `${name}: colour is not CSS's to set`).toEqual([])
       expect(audit.announced, `${name}: announced beside its own label`).toEqual([])
     })
@@ -80,7 +80,7 @@ test.describe('destination marks', () => {
     expect(await markOf(github)).not.toEqual(await markOf(discord))
   })
 
-  test('the current destination fills its mark rather than only recolouring it', async ({
+  test('the current destination gains optical weight and retains its silhouette', async ({
     page,
   }) => {
     const browseLink = (name: string) =>
@@ -356,4 +356,24 @@ test.describe('icon-only controls', () => {
     // Motion is never the only channel: the label changes with the glyph.
     await expect.poll(async () => markOf(toggle)).not.toEqual(idle)
   })
+})
+
+test('Sunbeam animates the search lens on focus and respects live motion preferences', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  await page.goto('/')
+  await awaitHydration(page)
+  const search = page.locator('header button[aria-keyshortcuts]')
+  const lens = search.locator('[data-sunbeam="search"] svg > path').first()
+  await expect(lens).toBeVisible()
+  await page.keyboard.press('Tab')
+  await search.focus()
+  await expect(search).toBeFocused()
+  await expect(lens).toHaveCSS('animation-name', 'sb-search')
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await expect(lens).toHaveCSS('animation-name', 'none')
+  await expect(lens).toBeVisible()
+  await page.keyboard.press('Tab')
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  await search.hover()
+  await expect(lens).toHaveCSS('animation-name', 'sb-search')
 })

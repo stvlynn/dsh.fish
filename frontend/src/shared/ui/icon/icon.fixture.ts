@@ -2,25 +2,21 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { createElement } from 'react'
 import { IconDefaults, type Icon, type IconWeight } from './index'
 
-/**
- * Glyph introspection, for tests only.
- *
- * Phosphor consumes `weight` to pick which paths to draw and does not forward it
- * as an attribute, so no test can assert on the prop it passed. What a test can
- * assert on is the drawing: `glyphPaths` renders a glyph at a weight and returns
- * the path data, which is the thing a reader actually sees. Two weights of the
- * same mark return different data, and two different marks return different data,
- * which is enough to prove both that a mark is present and that it is filled.
- */
-export function glyphPaths(glyph: Icon, weight: IconWeight = 'regular'): readonly string[] {
-  const html = renderToStaticMarkup(
-    createElement(IconDefaults, null, createElement(glyph, { weight })),
-  )
-  return [...html.matchAll(/<path[^>]*\bd="([^"]+)"/g)].map((match) => match[1] ?? '')
+function drawing(glyph: Icon, weight: IconWeight): string {
+  return renderToStaticMarkup(createElement(IconDefaults, null, createElement(glyph, { weight })))
 }
 
-/** Whether `html` draws `glyph` at `weight`. */
+// Read the rendered shapes, ignoring React's instance-specific mask IDs.
+export function glyphPaths(glyph: Icon, weight: IconWeight = 'regular'): readonly string[] {
+  return [...drawing(glyph, weight).matchAll(/<(?:path|circle|rect|line|polygon|polyline|ellipse)\b[^>]*>/g)]
+    .map(([shape]) => shape.replaceAll(/sb-[^")]+/g, 'sb-mask'))
+}
+
+/** Match the selected drawing and its optical weight in server HTML. */
 export function drawsGlyph(html: string, glyph: Icon, weight: IconWeight = 'regular'): boolean {
-  const paths = glyphPaths(glyph, weight)
-  return paths.length > 0 && paths.every((path) => html.includes(path))
+  const markup = drawing(glyph, weight)
+  const name = markup.match(/data-sunbeam="[^"]+"/)?.[0]
+  const width = markup.match(/stroke-width="[^"]+"/)?.[0]
+  if (!name || !width) throw new Error('Missing Sunbeam drawing or stroke')
+  return html.split(name).slice(1).some((entry) => entry.split('>')[1]?.includes(width))
 }

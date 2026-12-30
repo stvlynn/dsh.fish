@@ -1,6 +1,11 @@
 // beui.dev/components/agents/citations
 
-import { BookOpenText, ChevronDown, ExternalLink, Globe2 } from "lucide-react";
+import {
+  DocsIcon as BookOpenText,
+  ExpandIcon as ChevronDown,
+  ExternalLinkIcon as ExternalLink,
+  BrowserCategoryIcon as Globe2,
+} from "@/shared/ui/icon";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import {
   type ReactNode,

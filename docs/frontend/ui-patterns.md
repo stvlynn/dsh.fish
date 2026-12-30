@@ -147,62 +147,24 @@ static illustration.
 
 ## Functional icons
 
-Every functional mark comes from [Phosphor](https://phosphoricons.com) through
-`shared/ui/icon`. No component imports `@phosphor-icons/react` directly.
+The site and Hub use [Sunbeam Icons](https://github.com/AstraFoundry/design/tree/main/packages/icons).
+Use semantic aliases from `shared/ui/icon` on the site. Import an individual
+`@astrafoundry/icons/<name>` drawing in the alias table. The Hub bundles
+its own subset in `client/Icons.tsx` and uses the host's React instance.
 
-GitHub and Discord are destination logos, not functional glyphs. Phosphor redraws
-those two, so they come from the official packs instead — Primer Octicons
-(`@primer/octicons-react`, the 2026 Invertocat) and Simple Icons (`simple-icons`,
-Clyde) — wrapped in `shared/ui/icon/brand-icons.tsx` onto Phosphor’s 256-unit
-grid. Call sites still import `GithubIcon` / `DiscordIcon` from `shared/ui/icon`.
-Do not import Octicons or Simple Icons from a page or widget.
-
-### One place names the marks
-
-`shared/ui/icon/icons.ts` re-exports each glyph under the name of what it means —
-`SearchIcon`, `VerifiedIcon`, `CliIcon`, `BundleIcon` — and is the only file that
-mentions the drawing library. Reach for a semantic alias, add one there when a new
-concept needs a mark, and never reach past `shared/ui/icon` for a second set.
-
-One concept, one alias. Where two roles share a meaning they share the alias too;
-a synonym would let the two drift apart. An install warning and a deprecated badge
-are both `WarningIcon`.
-
-### Weight follows the text beside it
-
-A Phosphor weight is a fixed fraction of the rendered size, so the choice is a rule
-rather than a judgement:
-
-| Where the mark sits | Weight | Stroke |
-| --- | --- | --- |
-| Beside body copy at 400 | `regular` | 1.5px at 24px |
-| Beside a label at 500–600, and on icon-only controls | `bold` | 2.25px at 24px |
-| Selected, applied, or affirmed | `fill` | solid |
-
-`ICON_WEIGHT` in `shared/ui/icon/weights.ts` names these three roles. `regular` is the
-document default. State the others at the call site. The production build keeps
-only these drawings from each Phosphor weight map. Import the individual glyph
-entry points from `shared/ui/icon/icons.ts` so builds skip unused definitions.
-
-GitHub and Discord ignore `weight`. A trademarked silhouette is not an outline
-that can thicken; the `Icon` prop stays so call sites do not special-case them.
-
-`fill` is a state and not an emphasis. Colour must change with it, so a selected
-filter, an active tab, the current navigation link and a verified badge are each
-told apart twice — by shape and by colour — and neither channel carries the state
-alone.
-
-### Defaults come from the document, not the call site
-
-`IconDefaults` wraps the app in `root.tsx` and supplies:
-
-- `size="1em"`, so an unstyled glyph matches the cap height of its text. A `size-*`
-  class still wins where a control needs an exact box.
-- `color="currentColor"`, so hover, active and disabled are CSS colour changes on
-  one SVG. Never a second asset per state.
-- `aria-hidden`, because every mark here accompanies a visible label or an
-  `aria-label` on its control. Do not repeat it at call sites. A mark that ever
-  does need announcing overrides `aria-hidden` and passes `alt`.
+- Each glyph uses a 16-unit grid and inherits its text color. A body,
+  label or selected mark uses a nominal 1.15, 1.32 or 1.5 stroke.
+  The package adjusts the weight for each drawing.
+- Keep names on the links and buttons. The repository, community and
+  social profile links use a fork, messages and an at sign. Name the
+  destination explicitly, including on an icon-only link.
+- Render the entire drawing on the server. Enable the package's motion
+  sheets after hydration when the user allows motion. React 19 shares
+  each sheet across repeated marks. Hover and keyboard focus animate
+  individual parts. Use `state="complete"` after an operation succeeds
+  and `state="error"` after it fails.
+- Use color, the selected stroke and the appropriate semantic state
+  together. Keep a textual alternative for each result.
 
 ### What earns a mark
 
@@ -258,7 +220,7 @@ The dsh.fish brand uses the generated, faceless blue-whale assets in
   in `root.tsx` `links`. Regenerate them from the 256×256 mark if the whale
   changes.
 
-This rule is limited to brand artwork. Functional controls use Phosphor through
+This rule is limited to brand artwork. Functional controls use Sunbeam through
 `shared/ui/icon`, as above. Invisible SVG filter definitions and SVG
 security/layout test fixtures are not icons and must remain structural code.
 

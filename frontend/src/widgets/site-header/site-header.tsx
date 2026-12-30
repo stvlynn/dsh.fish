@@ -94,6 +94,7 @@ export function SiteHeader({ hasSessionCookie }: { hasSessionCookie: boolean }) 
             key={entry.href}
             href={entry.href}
             aria-label={t(entry.key)}
+            title={t(entry.key)}
             rel="noreferrer noopener"
             target="_blank"
             className="press hit-area hidden size-9 shrink-0 place-items-center rounded-full transition-colors hover:bg-muted lg:grid"

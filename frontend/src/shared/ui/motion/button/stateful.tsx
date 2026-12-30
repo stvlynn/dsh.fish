@@ -1,5 +1,5 @@
 // Vendored from the beui registry; import aliases remapped onto FSD shared.
-import { Check, Loader2, X } from "lucide-react";
+import { ConfirmIcon as Check, LoadingIcon as Loader2, CloseIcon as X } from "@/shared/ui/icon";
 import {
   AnimatePresence,
   motion,
@@ -208,17 +208,17 @@ export const StatefulButton = forwardRef<HTMLButtonElement, StatefulButtonProps>
         <AnimatePresence initial={false}>
           {state === "loading" ? (
             <IconSlot keyId="loading-icon">
-              <Loader2 className="h-4 w-4 animate-spin" />
+              <Loader2 className="h-4 w-4 motion-safe:animate-spin" />
             </IconSlot>
           ) : null}
           {state === "success" ? (
             <IconSlot keyId="success-icon">
-              <Check className="h-4 w-4" />
+              <Check state="complete" className="h-4 w-4" />
             </IconSlot>
           ) : null}
           {state === "error" ? (
             <IconSlot keyId="error-icon">
-              <X className="h-4 w-4" />
+              <X state="error" className="h-4 w-4" />
             </IconSlot>
           ) : null}
         </AnimatePresence>

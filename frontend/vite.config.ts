@@ -6,7 +6,6 @@ import tailwindcss from '@tailwindcss/vite'
 import { fumadocsMdx } from 'fumadocs-mdx/vite'
 import { defineConfig, type Plugin } from 'vite'
 import tsconfigPaths from 'vite-tsconfig-paths'
-import { iconWeights } from './scripts/icon-weights'
 
 /**
  * `@types/mdx` is a .d.ts package whose `index.d.ts` imports `mdx/types` and
@@ -76,7 +75,7 @@ export default defineConfig({
           output: {
             onlyExplicitManualChunks: true,
             manualChunks(id) {
-              if (id.includes('/@phosphor-icons/react/dist/')) return 'icons'
+              if (id.includes('/@astrafoundry/icons/dist/')) return 'icons'
             },
           },
         },
@@ -85,7 +84,6 @@ export default defineConfig({
   },
   ssr: { noExternal: ['@dsh-fish/backend'] },
   plugins: [
-    iconWeights(),
     stubMdxTypesPackage(),
     ...(process.env.DSH_RUNTIME === 'node'
       ? [

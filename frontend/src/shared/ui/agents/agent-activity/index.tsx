@@ -1,6 +1,6 @@
 // beui.dev/components/agents/agent-activity
 
-import { ChevronDown } from "lucide-react";
+import { ExpandIcon as ChevronDown } from "@/shared/ui/icon";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import {
   type ReactNode,

@@ -1,5 +1,5 @@
 // Vendored from the beui registry; import aliases remapped onto FSD shared.
-import { ChevronDown } from "lucide-react";
+import { ExpandIcon as ChevronDown } from "@/shared/ui/icon";
 import {
   type HTMLMotionProps,
   motion,

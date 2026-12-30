@@ -1,6 +1,6 @@
 // beui.dev/components/agents/prompt-input
 
-import { ArrowUp, Plus, Square } from "lucide-react";
+import { SendIcon as ArrowUp, AddIcon as Plus, StopIcon as Square } from "@/shared/ui/icon";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import {
   type FormEvent,

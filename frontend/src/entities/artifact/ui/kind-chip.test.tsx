@@ -27,8 +27,7 @@ describe('KindChip', () => {
   })
 
   it('draws the mark that kind owns, at the weight its label wants', () => {
-    // `bold` beside 500-weight text: Phosphor's bold is 24/256 of the rendered
-    // size, which is the ~2px stroke a medium label carries optically.
+    // A chip uses the label stroke.
     for (const kind of ARTIFACT_KINDS) {
       const html = render(kind)
       expect(drawsGlyph(html, kindIcon(kind), 'bold'), kind).toBe(true)

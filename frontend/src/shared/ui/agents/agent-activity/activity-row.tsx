@@ -1,17 +1,17 @@
 // Vendored from the beui registry; import aliases remapped onto FSD shared.
 import {
-  Check,
-  Circle,
-  FileText,
-  Globe2,
+  ConfirmIcon as Check,
+  CircleIcon as Circle,
+  FileTextIcon as FileText,
+  BrowserCategoryIcon as Globe2,
   ImageIcon,
-  MessageSquare,
-  PencilLine,
-  Search,
-  Sparkles,
-  SquareTerminal,
-  Wrench,
-} from "lucide-react";
+  SessionCategoryIcon as MessageSquare,
+  EditIcon as PencilLine,
+  SearchIcon as Search,
+  SparklesIcon as Sparkles,
+  CliIcon as SquareTerminal,
+  ToolsCategoryIcon as Wrench,
+} from "@/shared/ui/icon";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { EASE_OUT, SPRING_LAYOUT } from "@/shared/lib/ease";
 import { cn } from "@/shared/lib/utils";
@@ -35,7 +35,7 @@ function StepRow({ item }: { item: AgentActivityStep }) {
         className="mt-0.5 grid size-4 shrink-0 place-items-center text-muted-foreground/70"
       >
         {state === "complete" ? (
-          <Check className="size-4" strokeWidth={1.8} />
+          <Check state="complete" className="size-4" weight="bold" />
         ) : state === "active" ? (
           <span className="relative grid size-3 place-items-center">
             <motion.span
@@ -85,7 +85,7 @@ function SearchResultRow({
         aria-hidden="true"
         className="grid size-5 shrink-0 place-items-center text-muted-foreground"
       >
-        {result.icon ?? <Globe2 className="size-3" strokeWidth={2} />}
+        {result.icon ?? <Globe2 className="size-3" weight="bold" />}
       </span>
       <span className="min-w-0 truncate font-medium text-foreground/90">
         {result.title}
@@ -127,7 +127,7 @@ function SearchRow({ item }: { item: AgentActivitySearch }) {
   return (
     <div className="space-y-0.5">
       <div className="flex min-h-7 items-center gap-2.5 rounded-md px-1.5 py-1 text-muted-foreground">
-        <Search aria-hidden="true" className="size-4 shrink-0" strokeWidth={1.7} />
+        <Search aria-hidden="true" className="size-4 shrink-0" weight="bold" />
         <span className="min-w-0 truncate">{item.query}</span>
       </div>
       {item.results?.length ? (

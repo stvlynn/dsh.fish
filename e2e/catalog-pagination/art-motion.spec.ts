@@ -36,7 +36,7 @@ test('the two gulls share the responsive image and pause outside the viewport', 
   await expect.poll(bird).toBe('paused')
   await page.evaluate(() => window.scrollTo(0, 0))
   await page.setViewportSize({ width: 1366, height: 920 })
-  await expect.poll(() => art.locator('img').evaluate((img) => img.currentSrc)).toContain('750')
+  await expect.poll(() => art.locator('img').evaluate((img: HTMLImageElement) => img.currentSrc)).toContain('750')
   await expect.poll(layer).toBe(true)
   await expect.poll(bird).toBe('running')
   expect(downloads).toHaveLength(2)
