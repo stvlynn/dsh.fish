@@ -1,0 +1,77 @@
+# Test-only stack. No published ports, persistent stores, external network or production env.
+networks:
+  default:
+    internal: true
+
+services:
+  database:
+    image: mysql:8.4
+    cpus: 1
+    mem_limit: 1g
+    environment:
+      MYSQL_DATABASE: dsh_fish_validation
+      MYSQL_USER: reader
+      MYSQL_PASSWORD: ${LOAD_SECRET:?}
+      MYSQL_RANDOM_ROOT_PASSWORD: "yes"
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping --host=127.0.0.1 --silent"]
+      interval: 3s
+      timeout: 5s
+      retries: 40
+      start_period: 120s
+
+  redis:
+    image: redis:7.4-alpine
+    command: [redis-server, --save, "", --requirepass, "${LOAD_SECRET:?}"]
+    mem_limit: 320m
+    healthcheck:
+      test: ["CMD-SHELL", "redis-cli -a ${LOAD_SECRET:?} ping | grep -q PONG"]
+      interval: 3s
+      timeout: 5s
+      retries: 20
+
+  app:
+    image: dsh-fish:load
+    read_only: true
+    cpus: 1.25
+    mem_limit: 896m
+    environment:
+      MYSQL_HOST: database
+      MYSQL_DATABASE: dsh_fish_validation
+      MYSQL_USER: reader
+      MYSQL_PASSWORD: ${LOAD_SECRET:?}
+      REDIS_URL: redis://:${LOAD_SECRET:?}@redis:6379
+      BETTER_AUTH_SECRET: ${LOAD_SECRET:?}
+      PUBLIC_BASE_URL: http://127.0.0.1:3000
+      GITHUB_CLIENT_ID: fixture
+      GITHUB_CLIENT_SECRET: fixture
+      CATALOG_FTS_SEARCH: "true"
+      CATALOG_CRON_PAUSED: "true"
+      CATALOG_WRITES_PAUSED: "false"
+      CATALOG_SEARCH_PAUSED: "false"
+      TRANSLATION_ENABLED: "false"
+    depends_on:
+      database: {condition: service_healthy}
+      redis: {condition: service_healthy}
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/api/ready').then(r=>process.exit(r.ok?0:1))"]
+      interval: 10s
+      timeout: 10s
+      retries: 12
+
+  nginx:
+    image: nginx:1.28-alpine
+    network_mode: service:app
+    volumes:
+      - ../../deploy/docker/nginx.conf:/etc/nginx/nginx.conf:ro
+    depends_on:
+      app: {condition: service_healthy}
+
+  load:
+    image: dsh-fish:load
+    network_mode: service:app
+    entrypoint: [node, --input-type=module, "-"]
+    environment:
+      DSH_LOAD_PROJECT: isolated
+    read_only: true
+    profiles: [run]

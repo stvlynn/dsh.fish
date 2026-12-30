@@ -5,6 +5,7 @@ This section defines testing strategy, code-review expectations, and quality gat
 ## Documents
 
 - [Interface copy](copy.md) compares the six localized interfaces.
+- [Isolated service load test](load.md) covers catalog reads, overload and recovery.
 - [Registry measurements](discovery.md) for browser and agent discovery.
 - [`testing.md`](testing.md) — testing strategy and test types.
 - [`code-review.md`](code-review.md) — code-review checklist.
