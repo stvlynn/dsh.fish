@@ -4,24 +4,20 @@ This document defines how UI is written in this project. The goal is a consisten
 
 ## Language
 
-- All user-facing copy must be in English unless the user explicitly asks for another language.
+- Write UI strings in all six [catalogs](i18n.md). English is the fallback.
 - All code, comments, prop names, and CSS custom properties must be in English.
 
 ## No hardcoded strings
 
-- Every user-facing string must come from a centralized source: i18n keys, design-system tokens, or a constants file.
-- Do not write labels, placeholders, or error messages directly in components.
+Use the bound translator for labels, placeholders, errors and accessible names.
 
 ```tsx
-// ✅ Good
-import { t } from 'shared/i18n';
+import { useT } from '@/shared/config/i18n'
 
-<Button>{t('order.submit')}</Button>
-```
-
-```tsx
-// ❌ Bad
-<Button>Submit order</Button>
+function SubmitButton() {
+  const t = useT()
+  return <button type="submit">{t('nav.submit')}</button>
+}
 ```
 
 ## No redundant copy
@@ -49,27 +45,19 @@ import { t } from 'shared/i18n';
 
 ## Semantic styling
 
-- Use semantic design tokens instead of physical colors.
-- ❌ Avoid: `bg-white`, `text-black`, `zinc-500`.
-- ✅ Prefer: `bg-bg`, `text-text`, `border-border`, `text-muted`.
-- Theme differences must live in one place (global theme file or CSS variables). Do not scatter `dark:` or media queries across components.
+The registry owns the ocean blue palette in `app/styles/app.css`. Use
+`bg-background`, `text-foreground`, `border-border` and `text-muted-foreground`.
+The theme follows the system until the reader chooses light or dark.
 
-### Sunbeam surfaces and type
+Import material utilities and CJK font stacks from
+[`@astrafoundry/design`](https://github.com/AstraFoundry/design/tree/main/packages/web).
+Use `material-face` for flat controls and `material-face-primary text-brand-foreground`
+for the blue primary action. `text-primary` and focus outlines use the
+high-contrast foreground.
 
-Use [Sunbeam](https://github.com/AstraFoundry/design/tree/main/packages/web)
-through the published `@astrafoundry/design` package. The registry imports
-the color scale, material utilities and CJK stacks directly in `app.css`.
-The narrower imports keep unused demo styles out of the Tailwind scan.
-The local `fallbacks.css` carries the metrics from the design repository
-until the package ships them. Fontsource serves Fraunces, IBM Plex Sans
-and JetBrains Mono from the same origin as the HTML.
-
-Use `font-display` at regular weight for display headings. Use the sans
-stack for the rest of the UI. Flat controls use `material-face`. The main
-search action uses `material-face-primary text-brand-foreground`. Existing
-`text-primary` links, verification and focus indicators use high-contrast
-ink. Never use yellow text on the paper surface. The logo and social
-previews retain the blue whale.
+Fontsource serves Fraunces for regular-weight `font-display` headings, IBM Plex
+Sans for the interface and JetBrains Mono for code. `fallbacks.css` supplies
+local font metrics.
 
 Kinds and categories keep their translated labels and glyphs. A change
 of shape or weight must accompany a change of colour. Grade and
@@ -88,6 +76,41 @@ The category, topic, type and verification filters are links. Each selection
 resets the offset. Active links provide a localized removal description.
 Keep the search action and sorting in a GET form. See the
 [discovery measurements](../quality/discovery.md) for regression checks.
+
+### Responsive reading and actions
+
+- The mobile header shows its navigation links in a second row without
+  scripting. With scripting, Escape on a menu link returns focus to the
+  menu button. Compact footer groups keep every link in the HTML.
+- Ctrl/⌘ K opens the search dialog. Focus stays in the dialog while the
+  arrow keys change the active result. Enter selects it. The dialog closes
+  before unmount so the browser can restore focus to the opener.
+- The shared `ArticleBody` renders one linked outline for both documentation
+  and blog posts. It folds above the article on compact screens and stays
+  in a scrollable gutter on wide screens. The mobile docs dialog closes on
+  navigation or desktop resize. Readers without scripting can expand the
+  guide tree directly.
+- Plugin pages link directly to `#hub_install` on narrow screens. The CLI command
+  renders at full opacity. Without scripting both install methods appear in
+  sequence. With scripting use the arrow keys, Home or End to switch tabs.
+  Keep warnings outside the panels so they stay visible. `CopySnippet` wraps
+  long strings without modifying clipboard contents.
+- Keywords and the optional README badge use native disclosures. Search
+  headings may clamp to two lines. The form always holds the complete query.
+- A new device code requires a successful claim before consent. Changing
+  sessions resets device, submission and history state.
+
+### Empty states
+
+`shared/ui/empty-state` provides six decorative AVIF illustrations. Use
+`spyglass` for no matches, `boat` for no submissions, `book` for missing
+reading material, `message` for an empty conversation, `flukes` for a 404
+and `beacon` for errors. Keep the explanation and next action in localized
+text. Offer a retry when submission history fails to load.
+
+`EmptyState` reserves a 504×407 aspect ratio and sets an empty `alt`. Only
+the selected image loads. Use `page` for eager loading and `panel` (default)
+or `inline` for low-priority lazy loading.
 
 ## Functional icons
 
@@ -170,15 +193,9 @@ the docs tab. Do not use a different glyph for the same kind in a new place.
 
 ### Stateful marks
 
-An icon that swaps with state goes through `shared/ui/icon-swap.tsx`, which
-crossfades opacity, scale and blur on a bounceless spring and reduces to a plain
-fade under `prefers-reduced-motion`. Do not hand-roll a second crossfade.
-
-Motion is never the only channel. A swap always accompanies a changed label,
-`aria-expanded`, or `aria-selected`.
-
-Marks are otherwise static. Do not animate an icon that is only identifying
-something.
+`shared/ui/icon-swap.tsx` animates opacity and scale for 145ms only when
+`swapKey` changes. The initial render and reduced-motion mode are static.
+Pair each swap with an updated label, `aria-expanded` or `aria-selected`.
 
 ### Hit areas
 
@@ -236,53 +253,20 @@ The plugin-page author card uses beui's `Avatar`, not a second image primitive.
 
 ## The toast stack
 
-Three community invitations sit in one fixed deck at the bottom-right corner
-(`shared/ui/motion/toast-stack.tsx`; `widgets/community-toasts` owns the
-content and the dismissal). The deck mechanics are vendored from beui's
-notification-stack — grid stacking, `layout="position"` reflow, and the
-hover/tap/dismiss gesture hooks in `shared/lib/hooks` — and the toast
-features (spring entrance, swipe dismissal, live region) from its animated
-toast stack.
+`widgets/community-toasts` supplies three optional invitations to
+`shared/ui/motion/toast-stack.tsx`. The polite live region receives its
+rows after 900ms. Each row fades in over 180ms, staggered by 70ms.
 
-- **It is not a notification system.** There is one caller, no statuses and no
-  timers. beui's neutral/info/loading/success/error vocabulary was dropped on
-  the way in rather than left as unreachable options — this palette has no
-  status hues to render it with.
-- **It is a deck, not a list.** Collapsed, the front toast shows in full and
-  the rest peek out above it, each a little smaller; a hover or focus anywhere
-  on the stack fans it open. A permanent stack rendered as a flat list is a
-  third of the viewport spent on invitations.
-- **A finger gets the same deck as a pointer.** A tap on the collapsed stack
-  fans it open, and an outside tap or Escape folds it — the registry's
-  hover/tap/dismiss gesture hooks, vendored, are what keeps a tap from being
-  read as a hover that arrives and leaves in the same gesture.
-- **A toast is one line.** The mark, the title, then the action and the
-  dismiss control grouped on the right. One glance, one row.
-- **A toast leaves when a reader says so, and never comes back.** Dismissal is
-  per toast and permanent, recorded in the `community` cookie so the root loader
-  can decide the surface before it is rendered. Nothing auto-expires; an
-  invitation that vanished while a reader was reaching for it would be worse
-  than one they have to close.
-- **Acting on a toast records the same dismissal but leaves it on screen.**
-  Removing the anchor while the browser is still dispatching its click cancels
-  the navigation it was clicked for, so the toast disappears on the next visit
-  instead.
-- **The action is an anchor.** Every destination a toast offers is a URL, and a
-  real link is what gives it a middle click, a context menu and the right role.
-- **It arrives late and leaves fast.** The stack waits ~900ms so the page has
-  the first frame to itself, then the rows cascade in 70ms apart; the exit is
-  180ms. Entrance is `SPRING_PANEL`, the deck's reflow is `SPRING_LAYOUT` —
-  the same physics every other panel in the app settles on.
-- **It exits the way it can be swiped.** A row leaves toward the right edge,
-  which is the direction a swipe dismisses it (72px, or Sonner's 0.11px/ms
-  flick). Enter is upward from the edge the stack is anchored to.
-- **Reduced motion removes displacement, not the toast.** The fade stays,
-  because it is what says the toast is new. The row transforms and the swipe
-  come off; the deck's positioning is layout rather than motion, so it stays
-  but lands instantly.
-- **Elevation is one step above the popover's.** This is the only layer that
-  floats over content the reader did not summon; at the popover's shadow, on a
-  page of cards, it reads as one more card.
+- Hover, focus or tap to expand. CSS Grid keeps the first invitation at the
+  bottom, under the pointer. Escape inside the stack moves focus to the
+  corresponding link or button on the front row before folding the stack.
+- The close button or a right swipe removes a row immediately. Activating
+  its link records the same choice and leaves the link in place for navigation.
+  The root loader reads the `community` cookie on subsequent visits.
+- Reduced motion disables swiping and makes fades and transitions effectively
+  instant. The close button remains available.
+- Hide the stack while the mobile menu, a modal dialog or the question
+  panel is open, and below 17rem wide or 26rem tall.
 
 ## Animated counts
 

@@ -33,7 +33,7 @@ export function CatalogFilters({ facets }: { facets: FacetsDto }) {
   const count = activeKinds.size + activeCategories.size + activeTopics.size + Number(verified)
 
   return (
-    <aside aria-label={t('browse.filters')}>
+    <aside aria-label={t('browse.filters')} className="min-w-0 [overflow-wrap:anywhere]">
       <input
         type="checkbox"
         id="toggle-filters"
@@ -50,12 +50,12 @@ export function CatalogFilters({ facets }: { facets: FacetsDto }) {
       <div id="catalog-filters" className="hidden flex-col gap-6 peer-checked:flex lg:flex">
         <section>
           <h2 className="text-sm font-medium text-foreground">{t('browse.kind')}</h2>
-          <ul className="mt-2 grid grid-cols-2 gap-1 lg:grid-cols-1">
+          <ul className="mt-2 grid grid-cols-[repeat(auto-fit,minmax(min(100%,12rem),1fr))] gap-1 lg:grid-cols-1">
             {facets.kinds.map((facet) => {
               const active = activeKinds.has(facet.kind)
               const unavailable = !active && kindsFull
               const className = cn(
-                'flex items-center gap-2.5 rounded-xl px-2.5 py-2 text-sm transition-colors',
+                'flex min-h-11 items-center gap-2.5 rounded-xl px-2.5 py-2 text-sm transition-colors',
                 active
                   ? 'bg-muted font-medium text-foreground'
                   : unavailable
@@ -67,7 +67,7 @@ export function CatalogFilters({ facets }: { facets: FacetsDto }) {
                   {/* A selected filter fills its mark. Colour and weight both
                       change, so the pressed state never rests on hue alone. */}
                   <KindIcon kind={facet.kind} className="size-4 shrink-0" weight={active ? 'fill' : 'bold'} />
-                  <span className="flex-1 truncate">{t(facet.labelKey)}</span>
+                  <span className="min-w-0 flex-1">{t(facet.labelKey)}</span>
                   <span className="text-xs tabular-nums text-muted-foreground">{facet.count}</span>
                 </>
               )
@@ -120,7 +120,7 @@ export function CatalogFilters({ facets }: { facets: FacetsDto }) {
                   const active = selected.has(option.id)
                   const unavailable = !active && full
                   const className = cn(
-                    'inline-flex min-h-8 items-center gap-1.5 rounded-full px-2.5 py-1 text-[13px]',
+                    'inline-flex min-h-9 max-w-full items-center gap-1.5 rounded-full px-2.5 py-1 text-[13px]',
                     active
                       ? 'bg-foreground font-medium text-background'
                       : unavailable ? 'cursor-not-allowed text-muted-foreground' : 'material-face',

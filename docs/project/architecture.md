@@ -17,7 +17,7 @@ an agent drives.
 | Concern                   | Choice                                                                           |
 | ------------------------- | -------------------------------------------------------------------------------- |
 | Runtime                   | Node 24 on Singapore VPS; retained Cloudflare Worker adapter                     |
-| Frontend                  | React 19 + React Router 8 (SSR), Tailwind CSS 4, Sunbeam, beui                 |
+| Frontend                  | React 19 + React Router 8 (SSR), Tailwind CSS 4, AstraFoundry, beui                 |
 | Backend                   | Hono, layered DDD                                                                |
 | Database                  | TencentDB MySQL over the private network; frozen D1 source retained; Drizzle ORM |
 | Cache / secondary storage | Redis (Node); Cloudflare KV (retained Worker adapter)                            |
@@ -570,7 +570,7 @@ With no cookie, no class is emitted and the stylesheet follows
 `prefers-color-scheme`; an explicit choice writes `light` or `dark`, and `light`
 is what lets a user override a dark OS setting.
 
-Related: the raw colour properties (`--bg`, `--fg`, …) deliberately do not share
+Related: the raw colour properties (`--background`, `--foreground`, …) deliberately do not share
 names with the `@theme inline` keys that consume them. `inline` substitutes the
 resolved value straight into each utility, so a theme key defined as
 `var(--color-background)` bakes the light value into `bg-background` and no dark
@@ -578,12 +578,18 @@ override can reach it.
 
 ### Registry design and delivery
 
-The site uses Sunbeam foundations from `@astrafoundry/design` with the
-existing React Router shell and semantic utilities. The blue whale remains
-the product mark. The registry's warm surfaces, flat controls, yellow
-search action, locally served fonts and script-independent cards are
-described in [UI patterns](../frontend/ui-patterns.md). Share previews
-use their own blue identity.
+The registry uses the material utilities and CJK stacks from
+`@astrafoundry/design`. The local Ocean palette in `app.css` pairs cobalt
+and mist in light mode, sky blue and navy in dark mode. The whale and six
+[empty states](../frontend/ui-patterns.md) use transparent AVIFs. CSS
+selects compact or expanded layouts while links and install commands
+remain in the initial document.
+
+Vite builds the Node entry and React Router server separately. Each
+bundle has its own copy of the domain error class. A shared symbol lets
+the loader recognize a missing plugin across the two copies. A missing
+record serves the same HTTP 404 and recovery links as an unknown route.
+Unexpected storage errors still reach the error boundary as failures.
 
 The public API retains complete summaries. Listing loaders send only
 the fields needed for cards, pagination and metadata to the browser.

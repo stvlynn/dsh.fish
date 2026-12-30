@@ -1,8 +1,4 @@
-export interface BlogTocItem {
-  readonly title: string
-  readonly url: string
-  readonly depth: number
-}
+export type { ArticleHeading as BlogTocItem } from '@/shared/ui/article-body'
 
 export interface BlogSeriesNavItem {
   readonly id: string

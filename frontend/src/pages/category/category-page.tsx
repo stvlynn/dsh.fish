@@ -90,9 +90,9 @@ export default function CategoryPage({ loaderData }: Route.ComponentProps) {
   const name = t(categoryLabelKey(category))
 
   return (
-    <div className="mx-auto max-w-6xl px-6 py-10">
-      <header className="mb-8">
-        <h1 className="flex items-center gap-2.5 font-display text-4xl tracking-tight [overflow-wrap:anywhere]">
+    <div className="mx-auto max-w-6xl px-4 py-6 sm:px-6 sm:py-10">
+      <header className="mb-5 [overflow-wrap:anywhere] sm:mb-8">
+        <h1 className="flex items-center gap-2.5 font-display text-3xl tracking-tight sm:text-4xl">
           <CategoryIcon id={category} className="size-7 shrink-0 text-muted-foreground" />
           {t('collection.category.title', { category: name })}
         </h1>

@@ -2,39 +2,10 @@ import { ARTIFACT_KINDS, CATEGORIES, TOPICS, kindPluralKey } from '@/entities/ar
 import { KindIcon } from '@/entities/artifact/ui/kind-icon'
 import { CategoryIcon } from '@/entities/artifact/ui/category-icon'
 import { useT } from '@/shared/config/i18n'
-import { HARNESS_REPO_URL, HUB_DISCORD_URL, HUB_REPO_URL } from '@/shared/config/site'
 import { LocaleLink } from '@/shared/ui/locale-link'
-import {
-  BrowseIcon,
-  DiscordIcon,
-  DocsIcon,
-  BlogIcon,
-  ExternalLinkIcon,
-  GithubIcon,
-  SubmitIcon,
-  type Icon,
-} from '@/shared/ui/icon'
-
-/** The same four destinations, and the same four marks, as the header bar. */
-const NAV: readonly { to: string; key: string; icon: Icon }[] = [
-  { to: '/browse', key: 'nav.browse', icon: BrowseIcon },
-  { to: '/docs', key: 'nav.docs', icon: DocsIcon },
-  { to: '/blog', key: 'nav.blog', icon: BlogIcon },
-  { to: '/submit', key: 'nav.submit', icon: SubmitIcon },
-]
-
-/**
- * Everything this footer points to that is not part of the site.
- *
- * The two brand marks carry the destination on their own, so they are the label
- * as much as the text is; the harness keeps the generic outbound mark because
- * there is no mark that means "the project this hub serves".
- */
-const EXTERNAL: readonly { href: string; key: string; icon: Icon }[] = [
-  { href: HUB_REPO_URL, key: 'nav.github', icon: GithubIcon },
-  { href: HUB_DISCORD_URL, key: 'nav.discord', icon: DiscordIcon },
-  { href: HARNESS_REPO_URL, key: 'nav.harness', icon: ExternalLinkIcon },
-]
+import { NAV, EXTERNAL } from '@/shared/ui/site-links'
+import { NextPageIcon } from '@/shared/ui/icon'
+import { useId, type ReactNode } from 'react'
 
 /**
  * The footer, and the site's internal link graph.
@@ -51,10 +22,9 @@ export function SiteFooter() {
 
   return (
     <footer className="border-t border-border">
-      <div className="mx-auto max-w-6xl px-6 py-12">
-        <div className="grid gap-8 sm:grid-cols-2 lg:grid-cols-4">
-          <nav aria-label={t('browse.kind')}>
-            <h2 className="text-sm font-medium text-foreground">{t('browse.kind')}</h2>
+      <div className="mx-auto max-w-6xl px-5 py-6 sm:px-6 sm:py-10">
+        <div className="grid sm:grid-cols-2 sm:gap-8 lg:grid-cols-4">
+          <FooterGroup label={t('browse.kind')}>
             <ul className="mt-3 space-y-1.5">
               {ARTIFACT_KINDS.map((kind) => (
                 <li key={kind}>
@@ -65,10 +35,9 @@ export function SiteFooter() {
                 </li>
               ))}
             </ul>
-          </nav>
+          </FooterGroup>
 
-          <nav aria-label={t('browse.topic')}>
-            <h2 className="text-sm font-medium text-foreground">{t('browse.topic')}</h2>
+          <FooterGroup label={t('browse.topic')}>
             <ul className="mt-3 space-y-1.5">
               {TOPICS.map((topic) => (
                 <li key={topic.id}>
@@ -76,10 +45,9 @@ export function SiteFooter() {
                 </li>
               ))}
             </ul>
-          </nav>
+          </FooterGroup>
 
-          <nav aria-label={t('browse.category')}>
-            <h2 className="text-sm font-medium text-foreground">{t('browse.category')}</h2>
+          <FooterGroup label={t('browse.category')}>
             <ul className="mt-3 flex flex-wrap gap-x-5 gap-y-1.5">
               {CATEGORIES.map((category) => (
                 <li key={category.id}>
@@ -90,10 +58,9 @@ export function SiteFooter() {
                 </li>
               ))}
             </ul>
-          </nav>
+          </FooterGroup>
 
-          <nav aria-label={t('app.name')}>
-            <h2 className="text-sm font-medium text-foreground">{t('app.name')}</h2>
+          <FooterGroup label={t('app.name')}>
             <ul className="mt-3 space-y-1.5">
               {NAV.map((entry) => (
                 <li key={entry.to}>
@@ -117,12 +84,9 @@ export function SiteFooter() {
                 </li>
               ))}
             </ul>
-          </nav>
+          </FooterGroup>
         </div>
 
-        <p className="mt-8 border-t border-border pt-6 text-sm text-muted-foreground">
-          {t('app.tagline')}
-        </p>
       </div>
     </footer>
   )
@@ -143,5 +107,26 @@ function FooterLink({ to, children }: { to: string; children: React.ReactNode })
     >
       {children}
     </LocaleLink>
+  )
+}
+
+/** Keep every anchor in the initial document. Only small viewports fold the lists. */
+function FooterGroup({ label, children }: { label: string; children: ReactNode }) {
+  const id = useId()
+  return (
+    <nav aria-label={label} className="min-w-0 border-b border-border last:border-0 sm:border-0">
+      <input type="checkbox" className="peer sr-only sm:hidden" id={id} aria-controls={id + '-list'} />
+      <label
+        htmlFor={id}
+        className="flex min-h-12 cursor-pointer items-center justify-between text-sm font-medium peer-checked:[&>svg]:rotate-90 peer-focus-visible:outline-2 sm:hidden"
+      >
+        {label}
+        <NextPageIcon className="size-4" />
+      </label>
+      <h2 className="hidden text-sm font-medium sm:block">{label}</h2>
+      <div id={id + '-list'} className="hidden pb-3 peer-checked:block sm:block sm:pb-0">
+        {children}
+      </div>
+    </nav>
   )
 }

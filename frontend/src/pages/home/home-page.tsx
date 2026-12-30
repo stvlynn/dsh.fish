@@ -92,9 +92,9 @@ export default function HomePage({ loaderData }: Route.ComponentProps) {
 
   return (
     <>
-      <section className="mx-auto grid max-w-6xl items-center gap-4 px-5 pb-10 pt-6 sm:px-6 md:grid-cols-[1.12fr_1fr] md:gap-6 md:py-14 lg:py-16">
+      <section className="mx-auto grid max-w-6xl grid-cols-1 items-center gap-4 px-[clamp(.75rem,5vw,1.5rem)] pb-9 pt-5 md:grid-cols-[minmax(0,1.12fr)_minmax(0,1fr)] md:gap-6 md:py-12 lg:py-14">
         <div className="min-w-0">
-          <h1 className="font-display text-balance [overflow-wrap:anywhere] text-[clamp(2.6rem,5vw,4.1rem)] leading-[1.02] tracking-[-0.035em]">
+          <h1 className="font-display text-balance [overflow-wrap:anywhere] text-[clamp(1.875rem,10vw,2.6rem)] md:text-[clamp(2.5rem,5vw,4.1rem)] leading-[1.02] tracking-[-0.035em]">
             {t('home.heroTitle')}
           </h1>
           <p className="mt-4 max-w-[47ch] text-pretty text-base leading-relaxed text-muted-foreground lg:text-lg">
@@ -105,7 +105,7 @@ export default function HomePage({ loaderData }: Route.ComponentProps) {
             role="search"
             action={localePath('/browse')}
             method="get"
-            className="mt-6 flex items-center gap-2 rounded-full border border-border-strong bg-card p-1.5 pl-5 focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-ring"
+            className="mt-5 flex min-w-0 items-center gap-2 rounded-full border border-border-strong bg-card p-1.5 pl-5 focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-ring"
           >
             <SearchIcon className="size-5 shrink-0 text-muted-foreground" weight="bold" />
             <input
@@ -117,23 +117,23 @@ export default function HomePage({ loaderData }: Route.ComponentProps) {
             />
             <button
               type="submit"
-              className="press material-face-primary inline-flex h-11 shrink-0 items-center gap-2 rounded-full px-5 text-sm font-semibold text-brand-foreground"
+              className="press material-face-primary inline-flex h-11 shrink-0 items-center gap-2 rounded-full px-5 text-sm font-semibold text-brand-foreground max-[330px]:w-11 max-[330px]:justify-center max-[330px]:px-0"
             >
-              {t('home.searchAction')}
-              <ForwardIcon className="hidden size-4 sm:block" weight="bold" />
+              <span className="max-[330px]:sr-only">{t('home.searchAction')}</span>
+              <ForwardIcon className="size-4 min-[331px]:hidden sm:block" weight="bold" />
             </button>
           </Form>
 
-          <nav aria-label={t('home.byKind')} className="mt-4 flex flex-wrap items-center gap-1.5">
+          <nav aria-label={t('home.byKind')} className="mt-4 grid grid-cols-2 items-stretch gap-1.5 max-[275px]:grid-cols-1 sm:flex sm:flex-wrap">
             {kinds.map((facet) => (
               <LocaleLink
                 key={facet.kind}
                 to={`/kind/${facet.kind}`}
                 title={t(kindDescriptionKey(facet.kind))}
-                className="press material-face inline-flex min-h-9 items-center gap-1.5 rounded-full px-3 text-[13px] font-medium"
+                className="press material-face inline-flex min-h-10 min-w-0 items-center gap-1.5 rounded-full px-2.5 sm:min-h-9 sm:px-3 text-[13px] font-medium"
               >
                 <KindIcon kind={facet.kind} className="size-4 shrink-0" />
-                {t(kindPluralKey(facet.kind))}
+                <span className="min-w-0 leading-tight">{t(kindPluralKey(facet.kind))}</span>
                 <span className="text-xs text-muted-foreground tabular-nums">{facet.count}</span>
               </LocaleLink>
             ))}
@@ -147,12 +147,12 @@ export default function HomePage({ loaderData }: Route.ComponentProps) {
           alt=""
           src={largeWhale}
           srcSet={`${smallWhale} 420w, ${largeWhale} 750w`}
-          sizes="(max-width: 767px) 225px, (max-width: 1152px) 44vw, 500px"
-          className="row-start-1 mx-auto w-52 sm:w-64 md:col-start-2 md:w-full"
+          sizes="(max-width: 639px) 207px, (max-width: 767px) 256px, (max-width: 1152px) 44vw, 500px"
+          className="row-start-1 mx-auto w-[min(54vw,13rem,36svh)] sm:w-64 md:col-start-2 md:w-full"
         />
       </section>
 
-      <div className="mx-auto max-w-6xl space-y-12 px-5 pb-16 sm:px-6">
+      <div className="mx-auto flex max-w-6xl flex-col gap-10 px-[clamp(.75rem,5vw,1.5rem)] pb-14">
         <Rail title={t('home.trending')} to="/browse" linkKey="home.browseAll" total={total}>
           <CatalogGrid artifacts={trending} />
         </Rail>
@@ -190,7 +190,7 @@ function Rail({
   return (
     <section>
       <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-        <h2 className="font-display text-[2rem] leading-tight tracking-tight">{title}</h2>
+        <h2 className="font-display text-[clamp(1.5rem,5vw,2rem)] leading-tight tracking-tight">{title}</h2>
         <LocaleLink
           to={to}
           className="inline-flex min-h-10 items-center gap-1.5 text-sm font-medium hover:underline"

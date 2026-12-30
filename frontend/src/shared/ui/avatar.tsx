@@ -2,8 +2,6 @@
 // agents/message → MessageAvatar), lifted into a standalone primitive: the
 // same round, clipped, muted-fill slot, with an image layer on top.
 
-import { motion, useReducedMotion } from 'motion/react'
-import { useEffect, useRef, useState } from 'react'
 import { cn } from '@/shared/lib/utils'
 
 export type AvatarSize = 'sm' | 'md' | 'lg'
@@ -32,21 +30,12 @@ function initialsOf(name: string): string {
   return letters.toUpperCase()
 }
 
+// A cached image can finish before hydration. Keep initials visible on failure.
+function showLoadedPortrait(image: HTMLImageElement | null) {
+  if (image?.complete && image.naturalWidth > 0) image.style.visibility = 'visible'
+}
+
 export function Avatar({ src, name, size = 'md', className }: AvatarProps) {
-  const reduce = useReducedMotion()
-  const imageRef = useRef<HTMLImageElement>(null)
-  const [loaded, setLoaded] = useState(false)
-  const [failed, setFailed] = useState(false)
-
-  // A cached image can finish decoding before hydration attaches `onLoad`, so
-  // the mounted element is asked directly rather than waiting for an event
-  // that already fired.
-  useEffect(() => {
-    const image = imageRef.current
-    setFailed(false)
-    setLoaded(image?.complete === true && image.naturalWidth > 0)
-  }, [src])
-
   return (
     <span
       className={cn(
@@ -56,19 +45,18 @@ export function Avatar({ src, name, size = 'md', className }: AvatarProps) {
       )}
     >
       <span aria-hidden>{initialsOf(name)}</span>
-      {src && !failed ? (
-        <motion.img
-          ref={imageRef}
+      {src ? (
+        <img
+          key={src}
           src={src}
           alt=""
           aria-hidden
           referrerPolicy="no-referrer"
-          initial={false}
-          animate={{ opacity: loaded ? 1 : 0 }}
-          transition={reduce ? { duration: 0 } : { duration: 0.2 }}
-          onLoad={() => setLoaded(true)}
-          onError={() => setFailed(true)}
-          className="absolute inset-0 size-full object-cover"
+          loading="lazy"
+          decoding="async"
+          ref={showLoadedPortrait}
+          onLoad={(event) => showLoadedPortrait(event.currentTarget)}
+          className="invisible absolute inset-0 size-full object-cover"
         />
       ) : null}
     </span>

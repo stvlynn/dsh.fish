@@ -1,3 +1,4 @@
+import { EmptyState } from '@/shared/ui/empty-state'
 import { data } from 'react-router'
 import type { Route } from './+types/artifact-detail-page'
 import { isDomainError } from '@/entities/artifact'
@@ -141,8 +142,8 @@ export default function ArtifactDetailPage({ loaderData }: Route.ComponentProps)
 
   return (
     <ArtifactAsk artifactId={artifact.id} ask={artifact.ask}>
-      <article className="mx-auto w-full min-w-0 max-w-6xl px-6 py-10">
-      <header className="border-b border-border pb-8">
+      <article className="mx-auto w-full min-w-0 max-w-6xl px-4 py-6 min-[375px]:px-6 sm:py-10">
+      <header className="border-b border-border pb-6 [overflow-wrap:anywhere] sm:pb-8">
         {/* A visible trail, matching the BreadcrumbList in the head. A crawler
             reads both; a reader arriving from a search result only has this
             one to tell them where in the catalog they landed. */}
@@ -174,7 +175,7 @@ export default function ArtifactDetailPage({ loaderData }: Route.ComponentProps)
           </ol>
         </nav>
 
-        <div className="mt-4 grid min-w-0 items-start gap-x-8 gap-y-6 lg:grid-cols-[1fr_22rem]">
+        <div className="mt-4 grid min-w-0 items-start gap-x-8 gap-y-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
               <KindChip kind={artifact.kind} />
@@ -197,12 +198,12 @@ export default function ArtifactDetailPage({ loaderData }: Route.ComponentProps)
               ) : null}
             </div>
 
-            <h1 className="mt-4 font-display text-4xl tracking-tight [overflow-wrap:anywhere]">{artifact.displayName}</h1>
-            <p className="mt-2 max-w-2xl text-lg leading-relaxed text-muted-foreground">
+            <h1 className="mt-4 font-display text-[clamp(1.75rem,5vw,2.5rem)] leading-tight tracking-tight">{artifact.displayName}</h1>
+            <p className="mt-2 max-w-2xl leading-relaxed text-muted-foreground sm:text-lg">
               {artifact.summary}
             </p>
 
-            <dl className="mt-6 flex flex-wrap items-center gap-x-6 gap-y-2 text-sm text-muted-foreground">
+            <dl className="mt-6 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm sm:gap-x-6 text-muted-foreground">
               {/* The score always renders — unlike the counted stats, there is
                   no "zero means unknown" case for it. */}
               <Metric icon={ScoreIcon} label={t('artifact.score')} value={artifact.score} />
@@ -224,14 +225,14 @@ export default function ArtifactDetailPage({ loaderData }: Route.ComponentProps)
                 />
               ) : null}
               {artifact.starVelocity7d > 0 ? (
-                <div className="flex items-center gap-1.5">
+                <div className="flex min-w-0 items-center gap-1.5">
                   <dt className="sr-only">{t('artifact.starVelocity')}</dt>
                   <dd>
                     <VelocityIndicator count={artifact.starVelocity7d} window="week" />
                   </dd>
                 </div>
               ) : artifact.starVelocity30d > 0 ? (
-                <div className="flex items-center gap-1.5">
+                <div className="flex min-w-0 items-center gap-1.5">
                   <dt className="sr-only">{t('artifact.starVelocity')}</dt>
                   <dd>
                     <VelocityIndicator count={artifact.starVelocity30d} window="month" />
@@ -239,17 +240,17 @@ export default function ArtifactDetailPage({ loaderData }: Route.ComponentProps)
                 </div>
               ) : null}
               {artifact.license ? (
-                <div className="flex items-center gap-1.5">
+                <div className="flex min-w-0 items-center gap-1.5">
                   <dt className="sr-only">{t('artifact.license')}</dt>
-                  <dd className="inline-flex items-center gap-1.5">
+                  <dd className="inline-flex min-w-0 items-center gap-1.5">
                     <LicenseIcon className="size-3.5" />
                     {artifact.license}
                   </dd>
                 </div>
               ) : null}
-              <div className="flex items-center gap-1.5">
+              <div className="flex min-w-0 items-center gap-1.5">
                 <dt className="sr-only">{t('artifact.updated')}</dt>
-                <dd className="inline-flex items-center gap-1.5">
+                <dd className="inline-flex min-w-0 items-center gap-1.5">
                   <UpdatedIcon className="size-3.5" />
                   {t('artifact.updated')}{' '}
                   {/* A machine-readable date beside the human one: "3 days ago" is
@@ -263,9 +264,9 @@ export default function ArtifactDetailPage({ loaderData }: Route.ComponentProps)
                   reader can diff what the registry indexed against what the
                   repository serves now. */}
               {artifact.sourceCommitSha ? (
-                <div className="flex items-center gap-1.5">
+                <div className="flex min-w-0 items-center gap-1.5">
                   <dt className="sr-only">{t('artifact.indexedCommit')}</dt>
-                  <dd className="inline-flex items-center gap-1.5">
+                  <dd className="inline-flex min-w-0 items-center gap-1.5">
                     <CommitIcon className="size-3.5" />
                     {t('artifact.indexedCommit')}{' '}
                     {artifact.sourceCommitUrl ? (
@@ -307,11 +308,13 @@ export default function ArtifactDetailPage({ loaderData }: Route.ComponentProps)
             ) : null}
 
             {artifact.keywords.length > 0 ? (
-              <>
-                <h2 className="sr-only">{t('artifact.keywords')}</h2>
+              <details className="mt-2 text-sm text-muted-foreground">
+                <summary className="w-fit cursor-pointer py-2 hover:text-foreground">
+                  {t('artifact.keywords')}
+                </summary>
                 <ul className="mt-2 flex flex-wrap gap-1.5">
-                  {artifact.keywords.slice(0, 12).map((keyword) => (
-                    <li key={keyword}>
+                  {artifact.keywords.slice(0, 12).map((keyword, index) => (
+                    <li key={`${keyword}-${index}`}>
                       <LocaleLink
                         to={`/browse?q=${encodeURIComponent(keyword)}`}
                         rel="nofollow"
@@ -322,7 +325,7 @@ export default function ArtifactDetailPage({ loaderData }: Route.ComponentProps)
                     </li>
                   ))}
                 </ul>
-              </>
+              </details>
             ) : null}
           </div>
 
@@ -339,6 +342,12 @@ export default function ArtifactDetailPage({ loaderData }: Route.ComponentProps)
               {t('artifact.source')}
               <ExternalLinkIcon className="size-4 text-muted-foreground" weight="bold" />
             </a>
+            <a
+              href="#hub_install"
+              className="press material-face-primary inline-flex min-h-11 items-center justify-center rounded-full px-4 text-sm font-semibold text-brand-foreground lg:hidden"
+            >
+              {t('artifact.install')}
+            </a>
             <ArtifactAskSuggestions artifactId={artifact.id} />
           </div>
         </div>
@@ -347,7 +356,7 @@ export default function ArtifactDetailPage({ loaderData }: Route.ComponentProps)
       {/* `min-w-0` is what lets a wide table or fence scroll inside the
           column instead of stretching the grid — grid items default to
           `min-width: auto`, which is the content's intrinsic width. */}
-      <div className="grid min-w-0 gap-10 pt-8 lg:grid-cols-[1fr_22rem]">
+      <div className="grid min-w-0 gap-10 pt-8 lg:grid-cols-[minmax(0,1fr)_22rem]">
         <section id="readme" className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
             <h2 className="text-base font-semibold tracking-tight">{t('artifact.readme')}</h2>
@@ -369,11 +378,13 @@ export default function ArtifactDetailPage({ loaderData }: Route.ComponentProps)
               className="mt-5"
             />
           ) : (
-            <p className="mt-4 text-sm text-muted-foreground">{t('artifact.noReadme')}</p>
+            <EmptyState scene="book" size="panel">
+              <p>{t('artifact.noReadme')}</p>
+            </EmptyState>
           )}
         </section>
 
-        <div className="min-w-0 lg:sticky lg:top-24 lg:self-start">
+        <div className="min-w-0 lg:top-24 lg:self-start lg:[@media(min-height:38rem)]:sticky">
           {/* Install, the README badge, then reviews: rail cards, not a
               section that only appears after the readme. A long readme would
               otherwise bury the comments; sitting here they stay in view with
@@ -399,9 +410,9 @@ export default function ArtifactDetailPage({ loaderData }: Route.ComponentProps)
  */
 function Metric({ icon: Icon, label, value }: { icon: Icon; label: string; value: number }) {
   return (
-    <div className="flex items-center gap-1.5">
+    <div className="flex min-w-0 items-center gap-1.5">
       <dt className="sr-only">{label}</dt>
-      <dd className="inline-flex items-center gap-1.5">
+      <dd className="inline-flex min-w-0 items-center gap-1.5">
         <Icon className="size-3.5" />
         <span className="font-medium tabular-nums text-foreground">
           <AnimatedNumber value={value} />

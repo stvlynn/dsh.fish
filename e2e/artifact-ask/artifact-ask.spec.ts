@@ -142,6 +142,28 @@ test.describe('artifact ask', () => {
     expect(posts[0]?.question).toBe(question)
   })
 
+  test('keeps one conversation and a draft across a column and sheet switch', async ({ page }) => {
+    const posts: Array<{ question: string; queryId?: string }> = []
+    await mockAsk(page, (post) => {
+      posts.push(post)
+      return { status: 200, body: sseBody() }
+    })
+    await gotoAskable(page, GITHUB)
+    await suggestions(page).locator('li button').first().click()
+    const surface = askSurface(page)
+    await expect(surface.getByText('It exposes Postgres as tools.')).toBeVisible()
+    await surface.getByLabel('Ask about this repository…').fill('Follow-up')
+
+    const toSheet = isDesktopViewport(page)
+    await page.setViewportSize({ width: toSheet ? 390 : 1280, height: 840 })
+    const target = toSheet ? askSheet(page) : page.locator('#ask-panel')
+    await expect(target.getByLabel('Ask about this repository…')).toHaveValue('Follow-up')
+    await expect(target.getByText('It exposes Postgres as tools.')).toBeVisible()
+    await target.getByRole('button', { name: 'Send prompt' }).click()
+    await expect.poll(() => posts.length).toBe(2)
+    expect(posts[1]).toEqual({ question: 'Follow-up', queryId: QUERY_ID })
+  })
+
   test('streams an answer, cites a path, and links DeepWiki', async ({ page }) => {
     const posts: Array<{ question: string; queryId?: string }> = []
     await mockAsk(page, (post) => {
@@ -181,14 +203,18 @@ test.describe('artifact ask', () => {
     const surface = askSurface(page)
     await surface.getByLabel('Ask about this repository…').fill('What is this plugin?')
     await surface.getByRole('button', { name: 'Send prompt' }).click()
-    await expect(surface.getByRole('alert')).toContainText('Too many questions right now')
+    await expect(surface.getByRole('alert')).toContainText('Too many questions')
     await expect(surface.getByRole('button', { name: 'Send prompt' })).toBeEnabled()
   })
 
   test('uses a right column at 1280 and a bottom sheet below lg', async ({ page }) => {
     await gotoAskable(page, GITHUB)
     await expect(page.getByRole('heading', { name: 'Install', level: 2 })).toBeVisible()
-    await expect(page.getByRole('heading', { name: 'README badge' })).toBeVisible()
+    const badge = page.locator('details').filter({ has: page.locator('summary', { hasText: 'README badge' }) })
+    await expect(badge.locator('summary')).toBeVisible()
+    await expect(badge.locator('pre')).toBeHidden()
+    await badge.locator('summary').click()
+    await expect(badge.locator('pre')).toBeVisible()
     await expect(page.getByRole('heading', { name: 'Reviews' })).toBeVisible()
 
     await openAsk(page)

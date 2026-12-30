@@ -1,6 +1,6 @@
+import { ArticleBody } from '@/shared/ui/article-body'
+import { EmptyState } from '@/shared/ui/empty-state'
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
-import { EASE_OUT, SPRING_PANEL } from '@/shared/lib/ease'
 import { cn } from '@/shared/lib/utils'
 import { LocaleNavLink } from '@/shared/ui/locale-link'
 import { useT } from '@/shared/config/i18n'
@@ -26,149 +26,105 @@ export function DocsShell({
   children: React.ReactNode
 }) {
   const t = useT()
-  const reduce = useReducedMotion()
   const [menuOpen, setMenuOpen] = useState(false)
   const [query, setQuery] = useState('')
-  const menuButtonRef = useRef<HTMLButtonElement>(null)
-  const dialogRef = useRef<HTMLDivElement>(null)
-  const closeButtonRef = useRef<HTMLButtonElement>(null)
-
+  const dialogRef = useRef<HTMLDialogElement>(null)
   const filtered = useMemo(() => filterNav(nav, query), [nav, query])
 
   useEffect(() => {
-    if (!menuOpen) return
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
-        setMenuOpen(false)
-        return
-      }
-      if (event.key !== 'Tab') return
+    const dialog = dialogRef.current
+    if (!menuOpen || !dialog) return
 
-      const focusable = dialogRef.current?.querySelectorAll<HTMLElement>(
-        'a[href], button:not([disabled]), input:not([disabled]), [tabindex]:not([tabindex="-1"])',
-      )
-      if (!focusable || focusable.length === 0) return
-      const first = focusable[0]
-      const last = focusable[focusable.length - 1]
-      if (event.shiftKey && document.activeElement === first) {
-        event.preventDefault()
-        last?.focus()
-      } else if (!event.shiftKey && document.activeElement === last) {
-        event.preventDefault()
-        first?.focus()
-      }
+    // Native modality supplies inert background content and Escape handling.
+    // Crossing the desktop breakpoint also releases the mobile scroll lock.
+    const wide = window.matchMedia('(min-width: 64rem)')
+    const close = () => setMenuOpen(false)
+    if (wide.matches) {
+      close()
+      return
     }
     const previousOverflow = document.body.style.overflow
-    const menuButton = menuButtonRef.current
+    dialog.showModal()
     document.body.style.overflow = 'hidden'
-    window.addEventListener('keydown', onKey)
-    closeButtonRef.current?.focus()
+    wide.addEventListener('change', close)
     return () => {
+      wide.removeEventListener('change', close)
+      if (dialog.open) dialog.close()
       document.body.style.overflow = previousOverflow
-      window.removeEventListener('keydown', onKey)
-      menuButton?.focus()
     }
   }, [menuOpen])
 
   return (
-    <div className="mx-auto flex w-full max-w-6xl gap-10 px-6 py-10 lg:py-14">
-      <aside className="hidden w-56 shrink-0 lg:block">
-        <DocsSearch query={query} onQueryChange={setQuery} />
-        <DocsNav nav={filtered} currentUrl={currentUrl} />
+    <div className="mx-auto flex w-full max-w-6xl flex-col gap-4 px-4 py-6 [overflow-wrap:anywhere] sm:px-6 sm:py-10 lg:flex-row lg:gap-10 lg:py-14">
+      <aside className="hidden lg:block lg:w-56 lg:shrink-0 [@media(scripting:none)]:block">
+        <input id="docs-contents" type="checkbox" aria-controls="docs-tree" className="peer sr-only lg:hidden" />
+        <label
+          htmlFor="docs-contents"
+          className="flex min-h-11 cursor-pointer items-center gap-2 text-sm font-medium peer-focus-visible:outline-2 lg:hidden"
+        >
+          <MenuIcon className="size-4 shrink-0" weight="bold" />
+          {t('docs.menu')}
+        </label>
+        <div id="docs-tree" className="hidden peer-checked:block lg:block">
+          <DocsSearch query={query} onQueryChange={setQuery} />
+          <DocsNav nav={filtered} currentUrl={currentUrl} />
+        </div>
       </aside>
 
       <div className="min-w-0 flex-1">
-        <div className="mb-6 flex items-center justify-between gap-3 lg:hidden">
-          <button
-            ref={menuButtonRef}
-            type="button"
-            className="press inline-flex h-11 items-center gap-2 rounded-lg border border-border px-3 text-sm font-medium"
-            aria-expanded={menuOpen}
-            aria-controls="docs-mobile-nav"
-            aria-haspopup="dialog"
-            onClick={() => setMenuOpen(true)}
-          >
-            <MenuIcon className="size-4" weight="bold" />
-            {t('docs.menu')}
-          </button>
-        </div>
-
-        <AnimatePresence initial={false}>
-          {menuOpen ? (
-            <motion.div
-              className="fixed inset-0 z-50 lg:hidden"
-              initial={reduce ? false : { opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={reduce ? undefined : { opacity: 0 }}
-              transition={{ duration: 0.18, ease: EASE_OUT }}
-            >
-              <div
-                className="absolute inset-0 bg-foreground/20"
-                aria-hidden="true"
-                onClick={() => setMenuOpen(false)}
-              />
-              <motion.div
-                ref={dialogRef}
-                id="docs-mobile-nav"
-                role="dialog"
-                aria-modal="true"
-                aria-label={t('docs.menu')}
-                className="absolute inset-y-0 left-0 flex w-[min(20rem,90vw)] flex-col gap-4 overflow-y-auto border-r border-border bg-background p-5"
-                initial={reduce ? false : { transform: 'translateX(-100%)' }}
-                animate={{ transform: 'translateX(0%)' }}
-                exit={reduce ? undefined : { transform: 'translateX(-100%)' }}
-                transition={reduce ? { duration: 0.12, ease: EASE_OUT } : SPRING_PANEL}
-              >
-                <div className="flex items-center justify-between">
-                  <p className="text-sm font-medium">{t('nav.docs')}</p>
-                  <button
-                    ref={closeButtonRef}
-                    type="button"
-                    className="press hit-area grid size-10 place-items-center rounded-lg border border-border"
-                    aria-label={t('community.dismiss')}
-                    onClick={() => setMenuOpen(false)}
-                  >
-                    <CloseIcon className="size-4" weight="bold" />
-                  </button>
-                </div>
-                <DocsSearch query={query} onQueryChange={setQuery} />
-                <DocsNav
-                  nav={filtered}
-                  currentUrl={currentUrl}
-                  onNavigate={() => setMenuOpen(false)}
-                />
-              </motion.div>
-            </motion.div>
-          ) : null}
-        </AnimatePresence>
-
-        <article className="min-w-0 text-[15px] leading-7 text-foreground/90 [&_p]:[overflow-wrap:anywhere] [&_li]:[overflow-wrap:anywhere]">
-          {children}
-        </article>
-      </div>
-
-      {toc.length > 0 ? (
-        <nav
-          aria-label={t('docs.onThisPage')}
-          className="sticky top-24 hidden h-fit w-44 shrink-0 xl:block"
+        <button
+          type="button"
+          className="press mb-4 inline-flex min-h-11 items-center gap-2 rounded-lg border border-border px-3 text-sm font-medium lg:hidden [@media(scripting:none)]:hidden"
+          aria-expanded={menuOpen}
+          aria-controls="docs-mobile-nav"
+          aria-haspopup="dialog"
+          onClick={() => setMenuOpen(true)}
         >
-          <p className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
-            {t('docs.onThisPage')}
-          </p>
-          <ol className="mt-3 space-y-1.5 text-sm">
-            {toc.map((item) => (
-              <li key={item.url} style={{ paddingInlineStart: Math.max(0, item.depth - 2) * 12 }}>
-                <a
-                  href={item.url}
-                  className="text-muted-foreground transition-colors duration-150 hover:text-foreground"
+          <MenuIcon className="size-4 shrink-0" weight="bold" />
+          {t('docs.menu')}
+        </button>
+
+        <dialog
+          ref={dialogRef}
+          id="docs-mobile-nav"
+          aria-label={t('docs.menu')}
+          className="fixed inset-y-0 left-0 m-0 h-dvh max-h-none w-[min(20rem,90vw)] max-w-none overflow-y-auto overscroll-contain border-r border-border bg-background text-foreground backdrop:bg-foreground/20"
+          onCancel={() => setMenuOpen(false)}
+          onClick={(event) => {
+            if (event.target === event.currentTarget) setMenuOpen(false)
+          }}
+          onKeyDown={(event) => {
+            // Keep reverse tabbing inside the sheet when the browser would
+            // otherwise move focus into its toolbar.
+            if (event.key !== 'Tab' || !event.shiftKey) return
+            const dialog = event.currentTarget
+            if (event.target !== dialog.querySelector('button')) return
+            const last = dialog.querySelector<HTMLElement>('nav a:last-of-type') ?? dialog.querySelector('input')
+            if (!last) return
+            event.preventDefault()
+            last.focus()
+          }}
+        >
+          {menuOpen ? (
+            <div className="min-h-full px-4 pb-5">
+              <div className="sticky top-0 z-10 mb-2 flex items-center justify-between gap-2 bg-background py-2">
+                <p className="text-sm font-medium">{t('nav.docs')}</p>
+                <button
+                  type="button"
+                  className="press hit-area grid size-10 shrink-0 place-items-center rounded-lg border border-border"
+                  aria-label={t('community.dismiss')}
+                  onClick={() => setMenuOpen(false)}
                 >
-                  {item.title}
-                </a>
-              </li>
-            ))}
-          </ol>
-        </nav>
-      ) : null}
+                  <CloseIcon className="size-4" weight="bold" />
+                </button>
+              </div>
+              <DocsSearch query={query} onQueryChange={setQuery} />
+              <DocsNav nav={filtered} currentUrl={currentUrl} onNavigate={() => setMenuOpen(false)} />
+            </div>
+          ) : null}
+        </dialog>
+        <ArticleBody toc={toc}>{children}</ArticleBody>
+      </div>
     </div>
   )
 }
@@ -182,7 +138,7 @@ function DocsSearch({
 }) {
   const t = useT()
   return (
-    <label className="relative mb-5 block">
+    <label className="relative mb-5 block [@media(scripting:none)]:hidden">
       <SearchIcon className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
       <input
         type="search"
@@ -191,7 +147,7 @@ function DocsSearch({
         placeholder={t('docs.search.placeholder')}
         aria-label={t('docs.search.placeholder')}
         autoComplete="off"
-        className="h-11 w-full rounded-lg border border-border bg-card pr-3 pl-9 text-sm outline-none focus-visible:border-border-strong"
+        className="h-11 w-full rounded-lg border border-border bg-card pr-3 pl-9 text-base focus-visible:border-border-strong lg:text-sm"
       />
     </label>
   )
@@ -208,7 +164,11 @@ function DocsNav({
 }) {
   const t = useT()
   if (nav.length === 0) {
-    return <p className="text-sm text-muted-foreground">{t('docs.search.empty')}</p>
+    return (
+      <EmptyState scene="spyglass" size="inline">
+        <p>{t('docs.search.empty')}</p>
+      </EmptyState>
+    )
   }
 
   return (
@@ -231,14 +191,14 @@ function DocsNav({
             to={node.url}
             onClick={onNavigate}
             className={cn(
-              'press flex min-h-9 items-center gap-2 rounded-lg px-2 text-sm',
+              'press flex min-h-11 items-center gap-2 rounded-lg px-2 text-sm lg:min-h-9',
               active
                 ? 'bg-muted font-medium text-foreground'
                 : 'text-muted-foreground hover:text-foreground',
             )}
           >
             {node.kind ? (
-              <KindIcon kind={node.kind} className="size-4" weight={active ? 'fill' : 'bold'} />
+              <KindIcon kind={node.kind} className="size-4 shrink-0" weight={active ? 'fill' : 'bold'} />
             ) : null}
             {node.title}
           </LocaleNavLink>
@@ -248,9 +208,9 @@ function DocsNav({
   )
 }
 
-function filterNav(nav: readonly DocsNavNode[], query: string): DocsNavNode[] {
+function filterNav(nav: readonly DocsNavNode[], query: string): readonly DocsNavNode[] {
   const needle = query.trim().toLowerCase()
-  if (needle === '') return [...nav]
+  if (needle === '') return nav
 
   const out: DocsNavNode[] = []
   let pendingSeparator: DocsNavNode | undefined

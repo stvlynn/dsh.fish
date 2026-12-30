@@ -1,7 +1,5 @@
 @import 'tailwindcss';
-/* Only bring in the Sunbeam foundations used by the registry. Scanning the
-   entire UI catalog here would generate CSS for unrelated demos and widgets. */
-@import '@astrafoundry/design/tokens/sunbeam.css' layer(theme);
+/* Use AstraFoundry materials and type with the registry's ocean colors. */
 @import '@astrafoundry/design/tokens/material.css';
 @import '@astrafoundry/design/fonts/cjk.css';
 @import './fallbacks.css';
@@ -35,8 +33,7 @@
   --color-card-foreground: var(--card-foreground);
   --color-muted: var(--muted);
   --color-muted-foreground: var(--muted-foreground);
-  /* The existing primary utility also draws text, thin icons and underlines.
-     Use contrast-safe ink for those, reserving the yellow face for actions. */
+  /* Keep text and badges in ink. Brand colors are for the primary action. */
   --color-primary: var(--foreground);
   --color-primary-foreground: var(--background);
   --color-brand: var(--primary);
@@ -54,7 +51,22 @@
     --font-latin-display: 'Fraunces', 'Fraunces Fallback';
     --font-latin-sans: 'IBM Plex Sans Variable', 'IBM Plex Sans Fallback';
     --font-latin-mono: 'JetBrains Mono', 'JetBrains Mono Fallback';
-    --line-strong: var(--ink-300);
+    color-scheme: light;
+    --background: hsl(211 56% 98%);
+    --foreground: hsl(218 60% 14%);
+    --card: hsl(0 0% 100%);
+    --card-foreground: var(--foreground);
+    --muted: hsl(212 43% 93%);
+    --muted-foreground: hsl(215 24% 37%);
+    --primary: hsl(216 93% 43%);
+    --primary-foreground: hsl(0 0% 100%);
+    --accent: hsl(210 95% 91%);
+    --accent-foreground: hsl(217 85% 32%);
+    --border: hsl(213 34% 86%);
+    --line-strong: hsl(214 26% 69%);
+    --flat-face: rgb(25 83 161 / 0.07);
+    --flat-face-hover: rgb(25 83 161 / 0.12);
+    --flat-face-pressed: rgb(25 83 161 / 0.17);
     --destructive: hsl(10 76% 42%);
     --shadow-column: 8px 0 24px color-mix(in oklab, var(--foreground) 16%, transparent);
 
@@ -73,29 +85,24 @@
     );
   }
 
-  /* The package switches with .dark. Mirror the same surfaces when the
-     reader has no theme cookie, including on documents without scripts. */
-  @media (prefers-color-scheme: dark) {
-    :root:not(.light) {
-      color-scheme: dark;
-      --background: hsl(22 18% 3%);
-      --foreground: var(--ink-50);
-      --card: var(--ink-800);
-      --card-foreground: var(--ink-50);
-      --muted: var(--ink-700);
-      --muted-foreground: var(--ink-300);
-      --accent: hsl(45 70% 13%);
-      --accent-foreground: var(--yellow-300);
-      --border: hsl(26 10% 18%);
-      --flat-face: rgb(255 255 255 / 0.07);
-      --flat-face-hover: rgb(255 255 255 / 0.1);
-      --flat-face-pressed: rgb(255 255 255 / 0.13);
-    }
-  }
-
+  /* One definition covers the explicit and OS-selected dark surfaces. */
   :root {
     @variant dark {
-      --line-strong: var(--ink-500);
+      color-scheme: dark;
+      --background: hsl(219 53% 7%);
+      --foreground: hsl(211 55% 96%);
+      --card: hsl(217 45% 12%);
+      --muted: hsl(216 35% 18%);
+      --muted-foreground: hsl(211 30% 75%);
+      --primary: hsl(206 98% 69%);
+      --primary-foreground: hsl(218 66% 10%);
+      --accent: hsl(214 64% 24%);
+      --accent-foreground: hsl(205 100% 83%);
+      --border: hsl(216 34% 23%);
+      --line-strong: hsl(214 23% 43%);
+      --flat-face: rgb(138 192 255 / 0.11);
+      --flat-face-hover: rgb(138 192 255 / 0.17);
+      --flat-face-pressed: rgb(138 192 255 / 0.23);
       --destructive: hsl(10 80% 70%);
       --shadow-column: inset -1px 0 0 color-mix(in oklab, var(--foreground) 12%, transparent);
       --artifact-og-opacity: 0.38;
@@ -125,6 +132,7 @@
     background-color: var(--background);
     color: var(--foreground);
     font-family: var(--font-stack-sans);
+    overflow-wrap: anywhere;
     -webkit-font-smoothing: antialiased;
   }
 
@@ -138,8 +146,8 @@
   }
 
   ::selection {
-    color: var(--ink-900);
-    background-color: var(--yellow-300);
+    color: var(--accent-foreground);
+    background-color: var(--accent);
   }
 }
 
@@ -243,7 +251,7 @@
 /* The mobile sheet and palette need scripting. Keep the actual destinations
    reachable from a compact second row with scripting turned off. */
 @media (scripting: none) {
-  .site-bar button {
+  .site-bar button:not([popovertarget]) {
     display: none;
   }
 
@@ -268,4 +276,48 @@
       justify-content: space-between;
     }
   }
+}
+
+@keyframes settle {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+.community-card {
+  animation: settle 180ms ease-out backwards;
+}
+
+html:has(.search-dialog[open]) {
+  overflow: hidden;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .search-dialog[open], [popover]:popover-open, #mobile-nav {
+    animation: settle 125ms ease-out;
+  }
+}
+
+/* Keep invitations away from an open sheet, a compact keyboard, or a short landscape viewport. */
+body:has(#mobile-nav, dialog[open], [role="dialog"][aria-modal="true"], #ask-panel[aria-hidden="false"]) .community-deck {
+  display: none;
+}
+
+@media (height < 26rem), (width < 17rem) {
+  .community-deck { display: none; }
+}
+
+@media (width < 15rem) {
+  .site-bar {
+    flex-wrap: wrap;
+    height: auto;
+    padding-block: 0.5rem;
+  }
+}
+
+@media (height < 25rem) {
+  header:has(> .site-bar) { position: static; }
+}
+
+@media (scripting: none) {
+  .site-bar > [popovertarget] { margin-left: auto; }
 }

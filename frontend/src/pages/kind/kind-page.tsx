@@ -95,12 +95,12 @@ export default function KindPage({ loaderData }: Route.ComponentProps) {
   const kindName = t(kindPluralKey(kind))
 
   return (
-    <div className="mx-auto max-w-6xl px-6 py-10">
-      <header className="mb-8">
+    <div className="mx-auto max-w-6xl px-4 py-6 sm:px-6 sm:py-10">
+      <header className="mb-5 [overflow-wrap:anywhere] sm:mb-8">
         {/* The kind's mark at heading scale. It is the same glyph the chip on
             every row below carries, which is what makes the listing read as one
             collection rather than a filtered pile. */}
-        <h1 className="flex items-center gap-2.5 font-display text-4xl tracking-tight [overflow-wrap:anywhere]">
+        <h1 className="flex items-center gap-2.5 font-display text-3xl tracking-tight sm:text-4xl">
           <KindIcon kind={kind} className="size-7 shrink-0 text-muted-foreground" />
           {t('collection.kind.title', { kind: kindName })}
         </h1>

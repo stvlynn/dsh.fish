@@ -107,8 +107,9 @@ test.describe('the catalog taxonomy', () => {
   test('the footer marks every kind and every category the taxonomy defines', async ({ page }) => {
     await page.goto('/', { waitUntil: 'domcontentloaded' })
 
-    const kinds = page.getByRole('navigation', { name: 'Type' })
-    const categories = page.getByRole('navigation', { name: 'Category' })
+    const footer = page.getByRole('contentinfo')
+    const kinds = footer.getByRole('navigation', { name: 'Type', exact: true })
+    const categories = footer.getByRole('navigation', { name: 'Category', exact: true })
 
     // The footer is the one page that links the whole taxonomy, including the
     // categories no seeded row happens to use.
@@ -117,10 +118,11 @@ test.describe('the catalog taxonomy', () => {
     await expect(categories.getByRole('link')).toHaveCount(CATEGORIES.length)
     await expect(categories.locator('a svg')).toHaveCount(CATEGORIES.length)
 
-    const kindMarks = await marksIn(kinds)
+    // The mobile disclosure chevron belongs to the group, not its destinations.
+    const kindMarks = await marksIn(kinds.getByRole('link'))
     expect(new Set(kindMarks).size, 'each kind needs its own mark').toBe(ARTIFACT_KINDS.length)
 
-    const categoryMarks = await marksIn(categories)
+    const categoryMarks = await marksIn(categories.getByRole('link'))
     expect(new Set(categoryMarks).size, 'each category needs its own mark').toBe(CATEGORIES.length)
     for (const mark of categoryMarks) {
       expect(kindMarks, 'a mark cannot mean both a kind and a category').not.toContain(mark)
@@ -178,7 +180,10 @@ test.describe('facts about a row', () => {
     const verified = page.getByRole('article').filter({ hasText: '@turtle/dsh-turtle-ui' })
     await expect(verified.getByText('Verified')).toBeVisible()
 
-    const unverified = page.getByRole('article').filter({ hasText: 'claude-code-hooks' })
+    const unverified = page.getByRole('article').filter({
+      has: page.getByRole('heading', { name: 'Claude Code hooks', exact: true }),
+    })
+    await expect(unverified).toBeVisible()
     await expect(unverified.getByText('Verified')).toHaveCount(0)
 
     // The filter that selects verified rows uses the badge's own mark, filled,
@@ -198,7 +203,7 @@ test.describe('facts about a row', () => {
 
     // Warning, not the kind's own mark: the two sit side by side and must not
     // read as one fact.
-    const chip = page.locator('article > header').getByText('Bundle')
+    const chip = page.locator('article > header').getByText('Bundle', { exact: true })
     expect(await markOf(badge)).not.toEqual(await markOf(chip))
   })
 
@@ -280,15 +285,14 @@ test.describe('controls', () => {
     expect(search).not.toEqual(sort)
   })
 
-  test('an empty result says so, and marks it with the control that ran it', async ({ page }) => {
+  test('empty search loads one decorative engraving and marks both actions', async ({ page }) => {
     await page.goto('/browse?q=zzzznothinghere', { waitUntil: 'domcontentloaded' })
     const panel = page.locator('.border-dashed')
-    await expect(panel).toContainText('Nothing matches those filters yet.')
-    // Its own mark, plus one on each of the two ways forward.
-    await expect(panel.locator('svg')).toHaveCount(3)
-    // And that mark is the search control's, so the panel reads as the outcome
-    // of the field above it rather than as a decoration.
-    expect(await markOf(panel)).toEqual(await markOf(page.locator('header form div').first()))
+    await expect(panel).toContainText('No matches.')
+    const image = panel.locator('[data-empty="spyglass"] img')
+    await expect(image).toHaveAttribute('alt', '')
+    await expect.poll(() => image.evaluate((node: HTMLImageElement) => node.naturalWidth)).toBeGreaterThan(0)
+    await expect(panel.locator('a svg')).toHaveCount(2)
   })
 
   test('the copy control swaps its mark once the command is on the clipboard', async ({ page }) => {
@@ -304,8 +308,6 @@ test.describe('controls', () => {
     expect(await page.evaluate(() => (window as { __copied?: string[] }).__copied)).toHaveLength(1)
     const confirmed = page.getByRole('button', { name: 'Copied' }).first()
     await expect(confirmed).toBeVisible()
-    // Polled, not read once: the swap keeps both glyphs mounted while the
-    // outgoing one blurs away, which is the point of doing it that way.
     await expect.poll(async () => markOf(confirmed)).not.toEqual(idle)
   })
 })

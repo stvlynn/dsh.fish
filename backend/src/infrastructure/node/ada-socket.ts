@@ -1,23 +1,25 @@
 import type { AdaSocket, OpenAdaSocket } from '../ada/ada-client.js'
 
-/** Native Node WebSocket; Workers use fetch Upgrade instead. */
-export const openNodeAdaSocket: OpenAdaSocket = (url) =>
+/** The Ada client owns the deadline and cancellation for both runtimes. */
+export const openNodeAdaSocket: OpenAdaSocket = (url, signal) =>
   new Promise((resolve, reject) => {
+    signal.throwIfAborted()
     const socket = new WebSocket(url.replace(/^https:/, 'wss:'))
-    const timer = setTimeout(() => failed(), 10_000)
-    const failed = () => {
-      clearTimeout(timer)
-      socket.close()
-      reject(new Error('Ada WebSocket connection failed.'))
+    function cleanup() {
+      signal.removeEventListener('abort', failed)
+      socket.removeEventListener('error', failed)
+      socket.removeEventListener('open', connected)
     }
-    socket.addEventListener('error', failed, { once: true })
-    socket.addEventListener(
-      'open',
-      () => {
-        clearTimeout(timer)
-        socket.removeEventListener('error', failed)
-        resolve(socket as unknown as AdaSocket)
-      },
-      { once: true },
-    )
+    function failed() {
+      cleanup()
+      socket.close()
+      reject(signal.reason ?? new Error('Ada WebSocket connection failed.'))
+    }
+    function connected() {
+      cleanup()
+      resolve(socket as unknown as AdaSocket)
+    }
+    signal.addEventListener('abort', failed)
+    socket.addEventListener('error', failed)
+    socket.addEventListener('open', connected)
   })

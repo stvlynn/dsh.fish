@@ -92,20 +92,27 @@ export default function BrowsePage({ loaderData }: Route.ComponentProps) {
   const localePath = useLocalePath()
   const [params] = useSearchParams()
   const query = params.get('q') ?? ''
+  const sort = params.get('sort') ?? ''
 
   return (
-    <div className="mx-auto max-w-6xl px-6 py-10">
-      <header className="mb-8">
-        <h1 className="font-display text-4xl tracking-tight [overflow-wrap:anywhere]">
+    <div className="mx-auto max-w-6xl px-4 py-6 sm:px-6 sm:py-10">
+      <header className="mb-5 [overflow-wrap:anywhere] sm:mb-8">
+        <h1 className="line-clamp-2 font-display text-3xl tracking-tight sm:text-4xl">
           {query ? t('browse.searchTitle', { query }) : t('browse.title')}
         </h1>
-        <Form role="search" method="get" action={localePath('/browse')} className="mt-4 flex flex-wrap gap-2">
+        <Form
+          role="search"
+          method="get"
+          action={localePath('/browse')}
+          className="mt-4 flex flex-wrap gap-2"
+        >
           {/* `basis-full` below `sm`: the sort select and the submit button take
               close to 300px between them, which on a phone leaves the field too
               narrow to read a query back in. Its own row above them instead. */}
           <div className="relative min-w-0 basis-full sm:flex-1 sm:basis-auto">
             <SearchIcon className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
             <input
+              key={query}
               type="search"
               name="q"
               defaultValue={query}
@@ -117,13 +124,14 @@ export default function BrowsePage({ loaderData }: Route.ComponentProps) {
           {/* The glyph sits inside the control's box rather than beside it, so
               the row keeps three fields and not five. The native disclosure
               arrow stays: it is the only thing that says "this is a select". */}
-          <div className="relative">
+          <div className="relative min-w-0 max-w-full grow sm:grow-0">
             <SortIcon className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
             <select
+              key={sort}
               name="sort"
-              defaultValue={params.get('sort') ?? ''}
+              defaultValue={sort}
               aria-label={t('browse.sort')}
-              className="h-11 max-w-full rounded-full border border-border-strong bg-card pl-9 pr-3 text-sm"
+              className="h-11 w-full max-w-full rounded-full border border-border-strong bg-card pl-9 pr-3 text-base sm:text-sm"
             >
               <option value="">{t('browse.sort.relevance')}</option>
               <option value="popular">{t('browse.sort.popular')}</option>
@@ -145,7 +153,7 @@ export default function BrowsePage({ loaderData }: Route.ComponentProps) {
           {params.get('verified') === 'true' && <input type="hidden" name="verified" value="true" />}
           <button
             type="submit"
-            className="press material-face-primary inline-flex h-11 items-center gap-2 rounded-full px-5 text-sm font-semibold text-brand-foreground"
+            className="press material-face-primary inline-flex min-h-11 grow items-center justify-center gap-2 rounded-full px-4 sm:grow-0 sm:px-5 text-sm font-semibold text-brand-foreground"
           >
             <SearchIcon className="size-4" weight="bold" />
             {t('home.searchAction')}
@@ -153,10 +161,10 @@ export default function BrowsePage({ loaderData }: Route.ComponentProps) {
         </Form>
       </header>
 
-      <div className="grid gap-8 lg:grid-cols-[13rem_minmax(0,1fr)]">
+      <div className="grid min-w-0 grid-cols-1 gap-5 lg:grid-cols-[13rem_minmax(0,1fr)] lg:gap-8">
         <CatalogFilters facets={facets} />
 
-        <div>
+        <div className="min-w-0">
           <p role="status" className="mb-4 text-sm text-muted-foreground">
             <span className="tabular-nums">{results.total}</span> {t('browse.resultCount')}
           </p>

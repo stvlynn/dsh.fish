@@ -20,6 +20,10 @@
 - Device-grant tests (`frontend/src/shared/api/device-grant.test.ts`) pin that
   `/device` claims a user code via `GET /api/auth/device` before approve/deny,
   and that an unclaimed approve is a failure (`DEVICE_CODE_NOT_CLAIMED`).
+  Browser tests change the code while a claim is in flight to verify that
+  stale results cannot restore consent. Domain tests cover administrators
+  and members on both channels. Device grants can submit reviews. Admin
+  actions, publication and ownership claims require a browser session.
 - Device-token redemption (`backend/src/infrastructure/auth/d1-safe-consume.test.ts`)
   pins that `consumeOne` is find-then-delete by id: D1 refuses Better Auth's
   drizzle `DELETE … WHERE id IN (SELECT id FROM same table)` subquery, which is
@@ -237,7 +241,7 @@ asserting CSS-pixel layout, not engine differences.
 **Catalog-card Social preview** (`e2e/catalog-og/`) is a fixture page that uses
 the same `--artifact-og-*` tokens as `app.css`. Playwright fulfills
 `/og-card-preview.html` and its PNGs from that folder. The preview reads the
-installed Sunbeam palette and the local surface overrides. It asserts
+registry’s light and dark Ocean colors. It asserts
 image opacity, blur and title contrast, and writes treatment screenshots. Run
 that project alone with `pnpm exec playwright test --project=catalog-og`.
 
@@ -319,11 +323,23 @@ DeepWiki citation (the search URL; the favicon is decorative and CI stubs
 `https://deepwiki.com/**` so a 403 there cannot drop the `<img>`); follow-up reuses `queryId`; 429 copy; right column vs bottom sheet;
 `skipHtml` on a script delta; no transform drift under reduced motion; a
 suggested opener redraws on shuffle and posts the question it displays.
+A viewport change after sending a suggestion must preserve its answer,
+the next draft and the follow-up query ID without another submission.
+The thread, display clock and proxy tests use fake streams and sockets
+to exercise cancellation, interrupted answers and delayed responses.
 
 Limiter load tests live in
 `backend/src/infrastructure/ask/kv-ask-rate-limiter.load.test.ts` against a
 fake Ada. The live probe (`scripts/ada-live-probe.ts`) is ops-only, gated on
 `LIVE_ADA_PROBE=1`, capped at 20 Fast requests, and is not a GitHub Actions job.
+
+The search palette tests exercise keyboard selection of service-ranked
+results, focus restoration, empty and failed searches, and switching
+languages with a filter, fragment and a saved theme. With scripting
+disabled, the recovery tests verify the HTTP status, title, `noindex`
+and machine-readable destinations for both a missing plugin and an
+unknown route. Run them against a production Node build too, since its
+domain and page modules can be bundled separately.
 
 Pagination is covered end to end in `e2e/catalog-pagination/`. The shared seed
 stays one row per kind; the e2e D1 then inserts twenty filler bundles so
@@ -389,8 +405,8 @@ pnpm run test:dsh
 
 ## Design tokens
 
-`frontend/src/app/styles/palette.test.ts` resolves the installed Sunbeam
-scale and the application's semantic aliases. The tests check sRGB gamut,
+`frontend/src/app/styles/palette.test.ts` resolves the registry’s Ocean
+scale and its semantic aliases. The tests check sRGB gamut,
 WCAG contrast for foregrounds, focus and primary actions, separation
 between page, card and muted surfaces, and parity between explicit and
 system dark mode. The catalog social-preview fixture shares this token

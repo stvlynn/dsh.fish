@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useId, useRef, useState } from 'react'
+import { EmptyState } from '@/shared/ui/empty-state'
+import { memo, useMemo, useSyncExternalStore } from 'react'
 import { AgentActivity } from '@/shared/ui/agents/agent-activity'
 import type { AgentActivityItem } from '@/shared/ui/agents/agent-activity/types'
 import { Citations, type CitationItem } from '@/shared/ui/agents/citations'
@@ -11,112 +12,34 @@ import { Loader } from '@/shared/ui/motion/loader'
 import { Markdown } from '@/shared/ui/markdown'
 import { useT } from '@/shared/config/i18n'
 import { useDisplayClock } from '@/shared/lib/hooks/use-display-clock'
-import { AskHttpError, startAskStream } from '../api/ask-stream'
-import {
-  applyAskEvent,
-  deepWikiSearchUrl,
-  emptyAskSession,
-  githubBlobUrl,
-  startTurn,
-  type AskSession,
-  type AskTurn,
-} from '../model/ask-session'
+import { deepWikiSearchUrl, githubBlobUrl, type AskTurn } from '../model/ask-session'
+import type { AskThread } from '../model/ask-thread'
 
-/**
- * A question handed to the thread from outside it — today, a suggested opener.
- *
- * The counter is what distinguishes "asked again" from a re-render, so the same
- * text can be sent twice without the panel treating the second click as noise.
- */
-export type AskRequest = { id: number; question: string }
-
-/**
- * The ask conversation: composer, streamed answer, scanned paths, cites.
- * `queryId` stays in this tab so a follow-up reuses Ada's thread.
- */
-export function AskArtifactPanel({
-  artifactId,
-  className,
-  request,
-}: {
-  artifactId: string
-  className?: string
-  request?: AskRequest
-}) {
+export function AskArtifactPanel({ thread, className }: { thread: AskThread; className?: string }) {
   const t = useT()
-  const idPrefix = useId()
-  const [session, setSession] = useState<AskSession>(emptyAskSession)
-  const [draft, setDraft] = useState('')
-  const [busy, setBusy] = useState(false)
-  const [banner, setBanner] = useState<string | undefined>()
-  const handledRequest = useRef(0)
-
-  const send = useCallback(
-    async (question: string) => {
-      const trimmed = question.trim()
-      if (trimmed === '' || busy) return
-      const turnId = `${idPrefix}-${session.turns.length}`
-      setBanner(undefined)
-      setBusy(true)
-      setDraft('')
-      setSession((current) => startTurn(current, trimmed, turnId))
-      try {
-        const { queryId, events } = await startAskStream({
-          artifactId,
-          question: trimmed,
-          ...(session.queryId === undefined ? {} : { queryId: session.queryId }),
-        })
-        for await (const event of events) {
-          setSession((current) => applyAskEvent(current, event, queryId))
-        }
-      } catch (error) {
-        const copy =
-          error instanceof AskHttpError && error.code === 'RATE_LIMITED'
-            ? t('ask.rateLimited')
-            : error instanceof AskHttpError && (error.code === 'UNAVAILABLE' || error.status === 503)
-              ? t('ask.unavailable')
-              : t('ask.error')
-        setBanner(copy)
-        setDraft(trimmed)
-        setSession((current) =>
-          applyAskEvent(current, { type: 'error', message: copy }, current.queryId),
-        )
-      } finally {
-        setBusy(false)
-      }
-    },
-    [artifactId, busy, idPrefix, session.queryId, session.turns.length, t],
-  )
-
-  useEffect(() => {
-    if (request === undefined || request.id === handledRequest.current) return
-    handledRequest.current = request.id
-    // A stream in flight owns the thread, so the question lands in the composer
-    // instead: the reader can see it, edit it, and send it when the turn ends.
-    if (busy) setDraft(request.question)
-    else void send(request.question)
-  }, [busy, request, send])
+  const { session, draft } = useSyncExternalStore(thread.subscribe, thread.getSnapshot, thread.getSnapshot)
+  const busy = session.turns.at(-1)?.status === 'streaming'
 
   return (
     <div className={className}>
       <MessageScroller className="min-h-0 flex-1 px-1" label={t('ask.title')}>
         <MessageGroup spacing="default">
+          {!session.turns.length && (
+            <EmptyState scene="message" size="panel">
+              {t('ask.title')}
+            </EmptyState>
+          )}
           {session.turns.map((turn) => (
-            <AskTurnView key={turn.id} turn={turn} queryId={session.queryId} idPrefix={turn.id} />
+            <AskTurnView key={turn.id} turn={turn} />
           ))}
         </MessageGroup>
       </MessageScroller>
-      {banner ? (
-        <p className="px-1 py-2 text-sm text-destructive" role="alert">
-          {banner}
-        </p>
-      ) : null}
       <PromptInput
         value={draft}
-        onValueChange={setDraft}
-        onSubmit={(value) => void send(value)}
+        onValueChange={thread.setDraft}
+        onSubmit={thread.send}
         loading={busy}
-        disabled={false}
+        onStop={thread.stop}
         submitLabel={t('ask.send')}
         stopLabel={t('ask.stop')}
         placeholder={t('ask.placeholder')}
@@ -129,44 +52,40 @@ export function AskArtifactPanel({
   )
 }
 
-function AskTurnView({
-  turn,
-  queryId,
-  idPrefix,
-}: {
-  turn: AskTurn
-  queryId?: string
-  idPrefix: string
-}) {
+// The reducer retains completed turn references. A new token must not
+// reparse every preceding answer's Markdown or restart its display clock.
+const AskTurnView = memo(function AskTurnView({ turn }: { turn: AskTurn }) {
   const t = useT()
   const displayed = useDisplayClock(turn.answer, {
     flush: turn.status !== 'streaming',
     resetKey: turn.id,
   })
-  const activity: AgentActivityItem[] = turn.files.map((file, index) => ({
-    id: `${turn.id}-file-${index}`,
-    type: 'tool',
-    action: 'read',
-    target: t('ask.scanning', { path: file.path }),
-  }))
-  const fileCitations: CitationItem[] = turn.cites.map((cite, index) => ({
-    id: `${turn.id}-cite-${index}`,
-    title: cite.path,
-    domain: cite.repo,
-    url: githubBlobUrl(cite),
-  }))
-  const deepWikiCitation: CitationItem[] =
-    turn.status === 'complete' && queryId !== undefined
-      ? [
-          {
-            id: `${turn.id}-deepwiki`,
-            title: t('ask.deepwiki'),
-            domain: 'deepwiki.com',
-            url: deepWikiSearchUrl(queryId),
-          },
-        ]
-      : []
-  const citations = [...deepWikiCitation, ...fileCitations]
+  const activity = useMemo<AgentActivityItem[]>(() =>
+    turn.files.map((file, index) => ({
+      id: `${turn.id}-file-${index}`,
+      type: 'tool',
+      action: 'read',
+      target: t('ask.scanning', { path: file.path }),
+    })),
+  [t, turn.files, turn.id])
+  const citations = useMemo<CitationItem[]>(() => {
+    if (turn.status === 'streaming') return []
+    const items = turn.cites.map((cite, index) => ({
+      id: `${turn.id}-cite-${index}`,
+      title: cite.path,
+      domain: cite.repo,
+      url: githubBlobUrl(cite),
+    }))
+    if (turn.queryId) {
+      items.unshift({
+        id: `${turn.id}-deepwiki`,
+        title: t('ask.deepwiki'),
+        domain: 'deepwiki.com',
+        url: deepWikiSearchUrl(turn.queryId),
+      })
+    }
+    return items
+  }, [t, turn.cites, turn.id, turn.queryId, turn.status])
 
   return (
     <>
@@ -201,27 +120,28 @@ function AskTurnView({
               }
             />
           ) : null}
-          {displayed !== '' || turn.status !== 'streaming' ? (
+          {displayed !== '' ? (
             <StreamingResponse
-              status={turn.status === 'error' ? 'error' : turn.status}
-              copyText={turn.answer}
-              sources={citations}
+              status={turn.status === 'stopped' ? 'complete' : turn.status}
               showActions={false}
             >
-              {displayed === '' ? (
-                <p className="text-sm text-muted-foreground">
-                  {turn.status === 'error' ? (turn.error ?? t('ask.error')) : t('ask.complete')}
-                </p>
-              ) : (
-                <Markdown source={displayed} />
-              )}
+              <AnswerMarkdown source={displayed} />
             </StreamingResponse>
           ) : null}
-          {citations.length > 0 && turn.status !== 'streaming' ? (
+          {turn.status === 'complete' && !displayed ? (
+            <p className="text-sm text-muted-foreground">{t('ask.complete')}</p>
+          ) : null}
+          {turn.status === 'stopped' ? (
+            <p className="text-sm text-muted-foreground" role="status">{t('ask.stopped')}</p>
+          ) : null}
+          {turn.error ? (
+            <p className="text-sm text-destructive" role="alert">{t(turn.error)}</p>
+          ) : null}
+          {citations.length > 0 ? (
             <Citations
               citations={citations}
               title={t('ask.sources')}
-              idPrefix={idPrefix}
+              idPrefix={turn.id}
               defaultOpen
               className="mt-2"
             />
@@ -230,4 +150,6 @@ function AskTurnView({
       </Message>
     </>
   )
-}
+})
+
+const AnswerMarkdown = memo(Markdown)

@@ -43,7 +43,11 @@ export function LocaleLinks({
             hrefLang={locale.tag}
             lang={locale.tag}
             aria-current={locale.code === active ? 'true' : undefined}
-            onClick={() => writeLocaleCookie(locale.code)}
+            onClick={(event) => {
+              // The fragment never reaches SSR. Carry it over at activation.
+              event.currentTarget.hash = window.location.hash
+              writeLocaleCookie(locale.code)
+            }}
             className={cn('flex items-center gap-2', itemClassName)}
           >
             <span className="flex-1 truncate">{locale.nativeName}</span>

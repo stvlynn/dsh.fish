@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { MemoryRouter } from 'react-router'
 import { LocaleProvider, translate } from '@/shared/config/i18n'
-import { IconDefaults, SearchIcon, VerifiedIcon, WarningIcon } from '@/shared/ui/icon'
+import { IconDefaults, VerifiedIcon, WarningIcon } from '@/shared/ui/icon'
 import { drawsGlyph } from '@/shared/ui/icon/icon.fixture'
 import { kindIcon } from '@/entities/artifact/model/icons'
 import type { Artifact } from '@/entities/artifact/model/types'
@@ -72,14 +72,13 @@ describe('a catalog grid of mock rows', () => {
 })
 
 describe('an empty catalog grid', () => {
-  it('says what happened, and marks it with the control that produced it', () => {
+  it('serves the search illustration only with empty results', () => {
     const html = render([])
     expect(html).toContain(translate('en', 'browse.empty'))
-    expect(html).toContain(translate('en', 'browse.emptyHint'))
-    // The search that came back empty, in the mark of the control that ran it.
-    expect(drawsGlyph(html, SearchIcon)).toBe(true)
-    // Its own mark plus one on each of the two ways forward.
-    expect(glyphCount(html)).toBe(3)
+    expect(html).toContain('data-empty="spyglass"')
+    expect(html).toContain('alt=""')
+    expect(glyphCount(html)).toBe(2)
+    expect(render(mockCatalog())).not.toContain('data-empty=')
   })
 
   it('offers both ways forward as reachable targets', () => {

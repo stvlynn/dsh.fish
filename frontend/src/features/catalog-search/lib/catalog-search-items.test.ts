@@ -7,19 +7,19 @@ import {
   catalogSearchItems,
 } from './catalog-search-items'
 
-const copy = {
-  searchLabel: 'Search plugins',
-  searchAllLabel: 'Search the catalog for “postgres”',
-  errorLabel: 'Something went wrong.',
-}
+const label = 'Search for “postgres”'
 
 const commands: CommandItem[] = [
   { id: '/browse', label: 'Browse', onSelect: () => undefined },
 ]
 
 describe('catalogSearchItems', () => {
+  it('encodes punctuation and spaces in catalog queries', () => {
+    expect(browseSearchPath('A&B #1')).toBe('/browse?q=A%26B%20%231')
+  })
+
   it('lists navigation when the query is empty', () => {
-    const items = catalogSearchItems('', commands, [mockArtifact()], false, copy, vi.fn(), vi.fn())
+    const items = catalogSearchItems('', commands, [mockArtifact()], label, vi.fn(), vi.fn())
     expect(items).toEqual(commands)
   })
 
@@ -29,15 +29,13 @@ describe('catalogSearchItems', () => {
       'postgres',
       commands,
       [],
-      false,
-      copy,
+      label,
       onBrowse,
       vi.fn(),
     )
 
     expect(items[0]?.id).toBe('browse-search')
-    expect(items[0]?.label).toBe(copy.searchAllLabel)
-    expect(items[0]?.keywords).toContain('postgres')
+    expect(items[0]?.label).toBe(label)
     items[0]?.onSelect()
     expect(onBrowse).toHaveBeenCalledWith('postgres')
   })
@@ -54,46 +52,21 @@ describe('catalogSearchItems', () => {
       'postgres',
       commands,
       [hit],
-      false,
-      copy,
+      label,
       vi.fn(),
       onArtifact,
     )
 
     expect(items.map((item) => item.id)).toEqual(['browse-search', 'artifact:dsh-postgres-mcp'])
     expect(items[1]?.label).toBe('Postgres MCP')
-    expect(items[1]?.keywords).toEqual(
-      expect.arrayContaining(['postgres', 'Talk to Postgres.', 'dsh-postgres-mcp', 'sql']),
-    )
     items[1]?.onSelect()
     expect(onArtifact).toHaveBeenCalledWith('dsh-postgres-mcp')
+    expect(artifactPath(hit.id)).toBe('/a/dsh-postgres-mcp')
   })
 
-  it('reports a failed request instead of rendering it as no matches', () => {
-    const onBrowse = vi.fn()
-    const items = catalogSearchItems(
-      'postgres',
-      commands,
-      [mockArtifact()],
-      true,
-      copy,
-      onBrowse,
-      vi.fn(),
-    )
-
-    expect(items.map((item) => item.id)).toEqual(['browse-search', 'search-error'])
-    expect(items[1]?.label).toBe(copy.errorLabel)
-    items[1]?.onSelect()
-    expect(onBrowse).toHaveBeenCalledWith('postgres')
-  })
-})
-
-describe('search destinations', () => {
-  it('encodes the query on the browse URL', () => {
-    expect(browseSearchPath('mcp server')).toBe('/browse?q=mcp%20server')
-  })
-
-  it('opens a hit on its artifact page', () => {
-    expect(artifactPath('dsh-postgres-mcp')).toBe('/a/dsh-postgres-mcp')
+  it('preserves server results even when the label does not contain the term', () => {
+    const hits = [mockArtifact({ displayName: 'SQL toolkit' })]
+    const items = catalogSearchItems('postgres', commands, hits, label, vi.fn(), vi.fn())
+    expect(items.map((item) => item.label)).toEqual([label, 'SQL toolkit'])
   })
 })

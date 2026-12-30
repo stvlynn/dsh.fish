@@ -11,7 +11,7 @@ import { githubAvatarUrl } from '@/shared/lib/github-avatar'
 import { Avatar } from '@/shared/ui/avatar'
 import { DiscordIcon, GithubIcon, type Icon } from '@/shared/ui/icon'
 import { ToastStack, type ToastItem } from '@/shared/ui/motion/toast-stack'
-import { writeDismissedToasts, type CommunityToastId } from '../model/dismissal'
+import { readDismissedToasts, writeDismissedToasts, type CommunityToastId } from '../model/dismissal'
 
 /**
  * How long the page has to itself before the stack arrives, in ms.
@@ -96,11 +96,13 @@ export function CommunityToasts({ dismissed }: CommunityToastsProps) {
   const t = useT()
   const [retired, setRetired] = useState<readonly CommunityToastId[]>([])
   const [revealed, setRevealed] = useState(false)
+  const allDismissed = TOASTS.every(({ id }) => dismissed.includes(id))
 
   useEffect(() => {
+    if (allDismissed) return
     const timer = window.setTimeout(() => setRevealed(true), REVEAL_DELAY_MS)
     return () => window.clearTimeout(timer)
-  }, [])
+  }, [allDismissed])
 
   /** What this reader has not already retired in an earlier session. */
   const offered = useMemo(
@@ -134,7 +136,8 @@ export function CommunityToasts({ dismissed }: CommunityToastsProps) {
 
   /** Remember a decision without changing what is on screen. */
   const record = (id: CommunityToastId) => {
-    writeDismissedToasts([...dismissed, ...retired, id])
+    // A second click or another tab can record a dismissal between renders.
+    writeDismissedToasts([...readDismissedToasts(document.cookie), ...dismissed, ...retired, id])
   }
 
   return (
@@ -145,7 +148,7 @@ export function CommunityToasts({ dismissed }: CommunityToastsProps) {
       toasts={revealed ? items : []}
       onDismiss={(id) => {
         record(id)
-        setRetired((current) => [...current, id])
+        setRetired((current) => current.includes(id) ? current : [...current, id])
       }}
       // Acting on a toast retires it too, but only in the cookie: taking it
       // off screen mid-click would cancel the navigation it was clicked for.

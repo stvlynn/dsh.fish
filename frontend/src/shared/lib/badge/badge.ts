@@ -22,10 +22,10 @@ import { compactNumber } from '@/shared/lib/format'
  * `GRADE_BADGE` in `entities/artifact/model/types.ts` is the same mapping
  * expressed in Tailwind utilities for the HTML UI; these hexes are its hues at
  * the -600 step, the lightness a white badge label stays readable on. Keep the
- * two in step: S amber, A emerald, B sky, C grey.
+ * two in step: S indigo, A emerald, B sky, C grey.
  */
 export const GRADE_HEX: Readonly<Record<QualityGrade, string>> = {
-  S: '#d97706',
+  S: '#4f46e5',
   A: '#059669',
   B: '#0284c7',
   C: '#6b7280',

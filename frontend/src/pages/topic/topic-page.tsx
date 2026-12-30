@@ -15,7 +15,10 @@ export function meta({ loaderData, params }: Route.MetaArgs): Route.MetaDescript
   const { origin, locale, topic, results, offset } = loaderData
   const name = translate(locale, topicLabelKey(topic))
   const title = translate(locale, 'collection.topic.title', { topic: name })
-  const description = translate(locale, 'collection.topic.description', { topic: name })
+  const description = [
+    translate(locale, 'collection.topic.description', { topic: name }),
+    translate(locale, 'collection.topic.guidance'),
+  ].join(' ')
   const indexable = offset === 0 && results.total >= MIN_INDEXABLE_RESULTS
   return pageMeta({
     origin,
@@ -64,9 +67,9 @@ export default function TopicPage({ loaderData }: Route.ComponentProps) {
   const t = useT()
   const name = t(topicLabelKey(topic))
   return (
-    <div className="mx-auto max-w-6xl px-6 py-10">
-      <header className="mb-8 max-w-3xl">
-        <h1 className="font-display text-4xl tracking-tight [overflow-wrap:anywhere]">
+    <div className="mx-auto max-w-6xl px-4 py-6 sm:px-6 sm:py-10">
+      <header className="mb-5 [overflow-wrap:anywhere] sm:mb-8 max-w-3xl">
+        <h1 className="font-display text-3xl tracking-tight sm:text-4xl">
           {t('collection.topic.title', { topic: name })}
         </h1>
         <p className="mt-2 text-pretty leading-relaxed text-muted-foreground">

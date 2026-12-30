@@ -111,7 +111,7 @@ test.describe('product docs on a desktop', () => {
     await expect(page.getByRole('heading', { level: 1, name: 'How the score works' })).toBeVisible()
     await expect(
       page.getByRole('heading', {
-        name: 'Three dimensions, blended by weight',
+        name: 'Weighted scores',
       }),
     ).toBeVisible()
     await expect(page.locator('article').getByText(/score = round\(/)).toBeVisible()

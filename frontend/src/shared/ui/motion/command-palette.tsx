@@ -1,329 +1,117 @@
-// beui.dev/components/blocks/command-palette — vendored from the beui registry.
-// Import aliases are remapped onto this project's FSD shared layer; the
-// component logic is unchanged, so it can be re-pulled from beui on update.
-
-import { motion, useReducedMotion } from 'motion/react'
-import {
-  type ReactNode,
-  useCallback,
-  useEffect,
-  useId,
-  useMemo,
-  useRef,
-  useState,
-} from 'react'
-import { createPortal } from 'react-dom'
-import { EASE_OUT } from '@/shared/lib/ease'
+import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
+import { CloseIcon, type Icon, SearchIcon } from '@/shared/ui/icon'
 import { cn } from '@/shared/lib/utils'
-import { SearchIcon, type Icon } from '@/shared/ui/icon'
 
 export type CommandItem = {
   id: string
   label: string
   group?: string
-  hint?: string
-  keywords?: string[]
   icon?: Icon
-  badge?: ReactNode
   onSelect: () => void
 }
 
-export interface CommandPaletteProps {
-  items: CommandItem[]
-  /** Opens with Cmd/Ctrl + this key. Default: "k" */
-  shortcut?: string
-  placeholder?: string
-  emptyMessage?: string
-  open?: boolean
-  onOpenChange?: (open: boolean) => void
-  /** Called on every query change, for live server-backed results. */
-  onQueryChange?: (query: string) => void
+interface Props {
+  items: readonly CommandItem[]
+  query: string
+  label: string
+  closeLabel: string
+  status?: ReactNode
+  onQueryChange: (value: string) => void
+  onDismiss: () => void
 }
 
-function fuzzyMatch(needle: string, hay: string) {
-  if (!needle) return true
-  const lowerNeedle = needle.toLowerCase()
-  const lowerHay = hay.toLowerCase()
-  let i = 0
-  for (const ch of lowerHay) {
-    if (ch === lowerNeedle[i]) i++
-    if (i === lowerNeedle.length) return true
-  }
-  return false
-}
-
-// Opened via a keyboard shortcut many times a day — entrance must read as
-// instant. Tight spring, even faster exit.
-const PANEL_SPRING = {
-  type: 'spring',
-  stiffness: 560,
-  damping: 40,
-  mass: 0.5,
-} as const
-
-export function CommandPalette({
-  items,
-  shortcut = 'k',
-  placeholder,
-  emptyMessage,
-  open: controlledOpen,
-  onOpenChange,
-  onQueryChange,
-}: CommandPaletteProps) {
-  const [internalOpen, setInternalOpen] = useState(false)
-  const controlled = controlledOpen !== undefined
-  const open = controlled ? controlledOpen : internalOpen
-  const setOpen = useCallback(
-    (v: boolean) => {
-      if (!controlled) setInternalOpen(v)
-      onOpenChange?.(v)
-    },
-    [controlled, onOpenChange],
-  )
-
-  const [query, setQuery] = useState('')
-  const [active, setActive] = useState(0)
-  // Portal target only exists client-side; render nothing during SSR/hydration.
-  const [mounted, setMounted] = useState(false)
-  useEffect(() => setMounted(true), [])
+/**
+ * The browser owns focus containment, return focus and Escape. Only the
+ * search service filters rows. Preserve its order for keyboard and pointer.
+ */
+export function CommandPalette({ items, query, label, closeLabel, status, onQueryChange, onDismiss }: Props) {
+  const dialog = useRef<HTMLDialogElement>(null)
+  const list = useRef<HTMLDivElement>(null)
   const uid = useId()
-  const reduce = useReducedMotion()
-  const updateQuery = useCallback(
-    (value: string) => {
-      setQuery(value)
-      setActive(0)
-      onQueryChange?.(value)
-    },
-    [onQueryChange],
-  )
-  const inputRef = useRef<HTMLInputElement>(null)
-  const listRef = useRef<HTMLDivElement>(null)
+  const [selected, setSelected] = useState<string>()
+  const active = Math.max(0, items.findIndex((item) => item.id === selected))
+
+  // Close while the dialog is still connected so focus returns to the opener.
+  useLayoutEffect(() => {
+    const node = dialog.current!
+    node.showModal()
+    return () => node.close()
+  }, [])
 
   useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === shortcut.toLowerCase()) {
-        e.preventDefault()
-        setOpen(!open)
-        return
-      }
-      if (e.key === 'Escape' && open) {
-        e.preventDefault()
-        setOpen(false)
-      }
-    }
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [open, shortcut, setOpen])
+    list.current?.querySelector('[aria-selected=true]')?.scrollIntoView({ block: 'nearest' })
+  }, [active])
 
-  useEffect(() => {
-    if (open) {
-      updateQuery('')
-      setActive(0)
-      requestAnimationFrame(() => inputRef.current?.focus())
-    }
-  }, [open, updateQuery])
-
-  useEffect(() => {
-    if (!open) return
-    const root = document.documentElement
-    const previousRootOverflow = root.style.overflow
-    const previousBodyOverflow = document.body.style.overflow
-    root.style.overflow = 'hidden'
-    document.body.style.overflow = 'hidden'
-    return () => {
-      root.style.overflow = previousRootOverflow
-      document.body.style.overflow = previousBodyOverflow
-    }
-  }, [open])
-
-  const filtered = useMemo(() => {
-    if (!query) return items
-    return items.filter((it) => {
-      const haystacks = [it.label, it.group ?? '', ...(it.keywords ?? [])]
-      return haystacks.some((h) => fuzzyMatch(query, h))
-    })
-  }, [items, query])
-
-  // Reserve the icon column only when at least one item brings an icon, so
-  // icon-less lists don't render a dead gap before every label.
-  const hasIcons = useMemo(() => items.some((it) => it.icon), [items])
-
-  const grouped = useMemo(() => {
-    const map = new Map<string, CommandItem[]>()
-    filtered.forEach((it) => {
-      const g = it.group ?? 'Results'
-      const groupItems = map.get(g) ?? []
-      groupItems.push(it)
-      map.set(g, groupItems)
-    })
-    return Array.from(map.entries())
-  }, [filtered])
-
-  const onKeyDown = (e: React.KeyboardEvent) => {
-    if (e.key === 'ArrowDown') {
-      e.preventDefault()
-      setActive((a) => Math.min(filtered.length - 1, a + 1))
-    } else if (e.key === 'ArrowUp') {
-      e.preventDefault()
-      setActive((a) => Math.max(0, a - 1))
-    } else if (e.key === 'Enter') {
-      e.preventDefault()
-      const it = filtered[active]
-      if (it) {
-        it.onSelect()
-        setOpen(false)
-      }
-    }
+  function choose(item: CommandItem) {
+    onDismiss()
+    item.onSelect()
   }
 
-  useEffect(() => {
-    if (!open) return
-    const el = listRef.current?.querySelector<HTMLButtonElement>(`[data-index="${active}"]`)
-    el?.scrollIntoView({ block: 'nearest' })
-  }, [active, open])
-
-  let cursor = 0
-
-  if (!mounted) return null
-
-  // Always-mounted container; pointer events fully disabled when closed so clicks
-  // pass through to the page. Portaled to <body> so ancestors with transforms,
-  // filters, or fixed positioning can't trap the overlay in their stacking context.
-  return createPortal(
-    <div
-      aria-hidden={!open}
-      inert={!open}
-      className={cn('fixed inset-0 z-[100]', open ? 'pointer-events-auto' : 'pointer-events-none')}
+  return (
+    <dialog
+      ref={dialog}
+      onCancel={onDismiss}
+      onClick={(event) => { if (event.target === event.currentTarget) onDismiss() }}
+      aria-label={label}
+      className="search-dialog fixed mx-auto my-auto w-[min(36rem,94vw)] max-w-none overflow-hidden rounded-2xl border border-border bg-card p-0 text-foreground shadow-xl backdrop:bg-foreground/25"
     >
-      <motion.button
-        type="button"
-        aria-label="Close command palette"
-        initial={false}
-        animate={{ opacity: open ? 1 : 0 }}
-        transition={{ duration: open ? 0.18 : 0.12, ease: EASE_OUT }}
-        onClick={() => setOpen(false)}
-        className={cn(
-          'absolute inset-0 bg-background/5 [backdrop-filter:blur(12px)_saturate(140%)] [-webkit-backdrop-filter:blur(12px)_saturate(140%)]',
-          open ? 'pointer-events-auto' : 'pointer-events-none',
-        )}
-      />
-      <div className="pointer-events-none absolute inset-0 flex items-start justify-center p-4 pt-[18vh]">
-        <motion.div
-          role="dialog"
-          aria-modal="true"
-          aria-label="Command palette"
-          initial={false}
-          animate={{
-            opacity: open ? 1 : 0,
-            y: open || reduce ? 0 : -8,
-            scale: open || reduce ? 1 : 0.97,
+      <div className="flex items-center gap-2 border-b border-border px-3">
+        <SearchIcon className="size-4 shrink-0 text-muted-foreground" weight="bold" />
+        <input
+          value={query}
+          onChange={(event) => {
+            setSelected(undefined)
+            onQueryChange(event.target.value)
           }}
-          transition={
-            reduce ? { duration: 0.1 } : open ? PANEL_SPRING : { duration: 0.12, ease: EASE_OUT }
-          }
-          onKeyDown={onKeyDown}
-          className={cn(
-            'w-full max-w-xl overflow-hidden rounded-xl border border-border bg-card shadow-lg will-change-transform',
-            open ? 'pointer-events-auto' : 'pointer-events-none',
-          )}
-        >
-          <div className="flex items-center gap-3 border-b border-border px-4">
-            <SearchIcon className="size-4 shrink-0 text-muted-foreground" weight="bold" />
-            <input
-              ref={inputRef}
-              value={query}
-              onChange={(e) => updateQuery(e.target.value)}
-              placeholder={placeholder}
-              tabIndex={open ? 0 : -1}
-              role="combobox"
-              aria-expanded={open}
-              aria-controls={`${uid}-list`}
-              aria-activedescendant={filtered.length > 0 ? `${uid}-opt-${active}` : undefined}
-              aria-autocomplete="list"
-              className="h-12 flex-1 bg-transparent text-sm text-foreground outline-none placeholder:text-muted-foreground"
-            />
-            <kbd className="hidden rounded border border-border bg-background px-1.5 py-0.5 text-[10px] text-muted-foreground sm:inline-block">
-              ESC
-            </kbd>
-          </div>
-          <div
-            ref={listRef}
-            id={`${uid}-list`}
-            role="listbox"
-            aria-label="Commands"
-            className="max-h-[60vh] overflow-y-auto overscroll-contain p-2 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
-          >
-            {filtered.length === 0 ? (
-              <div className="p-8 text-center text-sm text-muted-foreground">{emptyMessage}</div>
-            ) : (
-              grouped.map(([group, list]) => (
-                <div key={group} className="mb-1 last:mb-0">
-                  <div
-                    aria-hidden
-                    className="px-2 py-1.5 text-xs font-medium text-muted-foreground"
-                  >
-                    {group}
-                  </div>
-                  {list.map((it) => {
-                    const idx = cursor++
-                    const isActive = idx === active
-                    const Icon = it.icon
-                    return (
-                      <button
-                        key={it.id}
-                        type="button"
-                        id={`${uid}-opt-${idx}`}
-                        role="option"
-                        aria-selected={isActive}
-                        data-index={idx}
-                        onMouseEnter={() => setActive(idx)}
-                        onClick={() => {
-                          it.onSelect()
-                          setOpen(false)
-                        }}
-                        tabIndex={open ? 0 : -1}
-                        className={cn(
-                          'relative isolate flex w-full items-center gap-3 rounded-md px-2 py-2 text-left text-sm transition-colors',
-                          isActive ? 'text-foreground' : 'text-muted-foreground',
-                        )}
-                      >
-                        {isActive ? (
-                          <motion.span
-                            layoutId={`${uid}-active`}
-                            className="absolute inset-0 z-0 rounded-md bg-primary/[0.05]"
-                            transition={
-                              reduce
-                                ? { duration: 0 }
-                                : // Tracks rapid arrow-key navigation — keep it tighter
-                                  // than SPRING_LAYOUT so it never lags the active row.
-                                  { type: 'spring', stiffness: 480, damping: 38 }
-                            }
-                          />
-                        ) : null}
-                        {Icon ? (
-                          <Icon className="relative z-10 size-4 shrink-0" weight={isActive ? 'fill' : 'bold'} />
-                        ) : hasIcons ? (
-                          <span className="relative z-10 size-4 shrink-0" />
-                        ) : null}
-                        <span className="relative z-10 flex-1 truncate">{it.label}</span>
-                        {it.badge ? (
-                          <span className="relative z-10 shrink-0">{it.badge}</span>
-                        ) : null}
-                        {it.hint ? (
-                          <kbd className="relative z-10 rounded border border-border bg-background px-1.5 py-0.5 text-[10px] text-muted-foreground">
-                            {it.hint}
-                          </kbd>
-                        ) : null}
-                      </button>
-                    )
-                  })}
-                </div>
-              ))
-            )}
-          </div>
-        </motion.div>
+          onKeyDown={(event) => {
+            if (event.nativeEvent.isComposing || !items.length) return
+            if (event.key === 'Enter') {
+              event.preventDefault()
+              choose(items[active]!)
+            } else if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+              event.preventDefault()
+              const offset = event.key === 'ArrowUp' ? -1 : 1
+              setSelected(items[(active + offset + items.length) % items.length]!.id)
+            }
+          }}
+          role="combobox"
+          aria-label={label}
+          placeholder={label}
+          aria-expanded
+          aria-autocomplete="list"
+          aria-controls={uid}
+          aria-activedescendant={items.length ? uid + '-' + active : undefined}
+          className="h-13 min-w-0 flex-1 bg-transparent text-base outline-none placeholder:text-muted-foreground"
+        />
+        <button type="button" aria-label={closeLabel} onClick={onDismiss} className="grid size-11 place-items-center rounded-full hover:bg-muted">
+          <CloseIcon weight="bold" />
+        </button>
       </div>
-    </div>,
-    document.body,
+      <div className="max-h-[min(62dvh,calc(100dvh-5rem))] overflow-y-auto overscroll-contain p-2">
+        <div ref={list} id={uid} role="listbox" aria-label={label}>
+          {items.map(({ id, label: title, icon: Glyph }, index) => (
+            <button
+              key={id}
+              role="option"
+              type="button"
+              id={uid + '-' + index}
+              tabIndex={-1}
+              aria-selected={index === active}
+              onPointerMove={() => setSelected(id)}
+              onMouseDown={(event) => event.preventDefault()}
+              onClick={() => choose(items[index]!)}
+              className={cn(
+                'flex min-h-11 w-full items-center gap-3 rounded-xl px-3 py-2 text-left text-sm',
+                index === active && 'bg-accent text-accent-foreground',
+              )}
+            >
+              {Glyph ? <Glyph className="size-4 shrink-0" weight={index === active ? 'fill' : 'bold'} /> : null}
+              <span className="line-clamp-2" title={title}>{title}</span>
+            </button>
+          ))}
+        </div>
+        <div role="status" className="text-center text-sm text-muted-foreground">{status}</div>
+      </div>
+    </dialog>
   )
 }

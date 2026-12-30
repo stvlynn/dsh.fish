@@ -3,21 +3,18 @@ import {
   useCallback,
   useContext,
   useEffect,
-  useRef,
+  Suspense,
   useState,
   type CSSProperties,
   type ReactNode,
 } from 'react'
-import { useReducedMotion } from 'motion/react'
 import type { ArtifactDetail } from '@/entities/artifact/model/types'
-import { AskArtifactPanel, AskSuggestions, type AskRequest } from '@/features/ask-artifact'
+import { AskArtifactPanel, AskArtifactSheet, AskSuggestions, createAskThread } from '@/features/ask-artifact'
 import { useT } from '@/shared/config/i18n'
 import { EASE_OUT_CSS } from '@/shared/lib/ease'
 import { cn } from '@/shared/lib/utils'
 import { AskPanelClosedIcon, AskPanelOpenIcon } from '@/shared/ui/icon'
 import { IconSwap } from '@/shared/ui/icon-swap'
-import { Button } from '@/shared/ui/motion/button'
-import { BottomSheet } from '@/shared/ui/motion/bottom-sheet'
 
 const LG_QUERY = '(min-width: 1024px)'
 
@@ -55,23 +52,31 @@ export function ArtifactAsk({
   ask: ArtifactDetail['ask']
   children: ReactNode
 }) {
+  if (!ask.available) return children
+  return <AskLayout key={artifactId} artifactId={artifactId}>{children}</AskLayout>
+}
+
+function AskLayout({ artifactId, children }: { artifactId: string; children: ReactNode }) {
   const t = useT()
-  const [open, setOpen] = useState(false)
+  // Defer the sheet and gesture code until first use. Keep it for the exit animation.
+  const [expanded, setOpen] = useState<boolean>()
+  const open = expanded === true
   const desktop = useMinWidthLg()
-  const reduce = useReducedMotion()
-  const [request, setRequest] = useState<AskRequest | undefined>()
-  const nextRequestId = useRef(0)
+  const [thread] = useState(() => createAskThread(artifactId))
+
+  // The thread survives viewport switches and closing the panel. Changing
+  // plugins tears down the keyed layout and aborts its in-flight request.
+  useEffect(() => thread.stop, [thread])
 
   const askQuestion = useCallback((question: string) => {
     setOpen(true)
-    nextRequestId.current += 1
-    setRequest({ id: nextRequestId.current, question })
-  }, [])
+    thread.suggest(question)
+  }, [thread])
 
   useEffect(() => {
     if (!open || !desktop) return
     const onKey = (event: KeyboardEvent) => {
-      if (event.key !== 'Escape') return
+      if (event.key !== 'Escape' || event.defaultPrevented || document.querySelector('dialog[open], :popover-open')) return
       event.preventDefault()
       setOpen(false)
     }
@@ -79,15 +84,12 @@ export function ArtifactAsk({
     return () => window.removeEventListener('keydown', onKey)
   }, [open, desktop])
 
-  if (!ask.available) return children
-
-  const thread = (
-    <AskArtifactPanel
-      artifactId={artifactId}
-      request={request}
-      className="flex min-h-0 flex-1 flex-col"
-    />
-  )
+  const loading = <p role="status" className="text-sm text-muted-foreground">{t('ask.thinking')}</p>
+  const panel = open && desktop ? (
+    <Suspense fallback={loading}>
+      <AskArtifactPanel thread={thread} className="flex min-h-0 flex-1 flex-col" />
+    </Suspense>
+  ) : null
 
   return (
     <AskChannel.Provider value={askQuestion}>
@@ -112,21 +114,15 @@ export function ArtifactAsk({
           open={desktop && open}
           onClose={() => setOpen(false)}
           title={t('ask.title')}
-          reduceMotion={Boolean(reduce)}
         >
-          {desktop ? thread : null}
+          {panel}
         </AskColumn>
 
-        <BottomSheet
-          open={!desktop && open}
-          onOpenChange={setOpen}
-          title={t('ask.title')}
-          snapPoints={[0.72, 0.94]}
-          className="bg-card"
-          backdropClassName="bg-background/50"
-        >
-          {desktop ? null : thread}
-        </BottomSheet>
+        {!desktop && expanded !== undefined && (
+          <Suspense fallback={open ? loading : null}>
+            <AskArtifactSheet open={open} onOpenChange={setOpen} thread={thread} />
+          </Suspense>
+        )}
       </div>
     </AskChannel.Provider>
   )
@@ -159,11 +155,10 @@ function AskTopBar({ open, onToggle }: { open: boolean; onToggle: () => void }) 
     // A real row, pulled back with negative margin, so the control has a
     // hit box Playwright can see. `h-0` plus overflow left the button
     // clipped after the page scrolled to the reviews rail.
-    <div className="sticky top-16 z-10 -mb-11 flex justify-end px-3 pt-3 sm:px-6">
-      <Button
+    <div className="sticky top-16 z-10 -mb-11 flex justify-end px-3 pt-3 sm:px-6 [@media(scripting:none)]:hidden">
+      <button
         type="button"
-        variant={open ? 'secondary' : 'ghost'}
-        size="icon"
+        className="press hit-area grid size-8 place-items-center rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground"
         aria-expanded={open}
         aria-controls="ask-panel"
         aria-label={label}
@@ -176,7 +171,7 @@ function AskTopBar({ open, onToggle }: { open: boolean; onToggle: () => void }) 
             <AskPanelClosedIcon className="size-4" weight="bold" />
           )}
         </IconSwap>
-      </Button>
+      </button>
     </div>
   )
 }
@@ -185,13 +180,11 @@ function AskColumn({
   open,
   onClose,
   title,
-  reduceMotion,
   children,
 }: {
   open: boolean
   onClose: () => void
   title: string
-  reduceMotion: boolean
   children: ReactNode
 }) {
   const t = useT()
@@ -208,7 +201,7 @@ function AskColumn({
       style={
         {
           width: open ? ASK_PANEL_WIDTH : 0,
-          transition: reduceMotion ? 'none' : `width 200ms ${EASE_OUT_CSS}`,
+          transition: `width 200ms ${EASE_OUT_CSS}`,
         } as CSSProperties
       }
     >
@@ -219,21 +212,20 @@ function AskColumn({
         )}
         style={{
           width: ASK_PANEL_WIDTH,
-          transition: reduceMotion ? 'none' : `opacity 150ms ${EASE_OUT_CSS}`,
+          transition: `opacity 150ms ${EASE_OUT_CSS}`,
         }}
         inert={!open}
       >
         <header className="flex h-12 shrink-0 items-center gap-1 px-3 ps-4">
           <h2 className="me-auto text-sm font-semibold tracking-tight">{title}</h2>
-          <Button
+          <button
             type="button"
-            variant="ghost"
-            size="icon"
+            className="press hit-area grid size-8 place-items-center rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground"
             aria-label={t('ask.collapse')}
             onClick={onClose}
           >
             <AskPanelOpenIcon className="size-4" weight="bold" />
-          </Button>
+          </button>
         </header>
         <div className="flex min-h-0 flex-1 flex-col px-4 pb-4">{children}</div>
       </div>

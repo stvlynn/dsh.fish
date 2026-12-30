@@ -5,7 +5,59 @@ Can someone read the page with scripting disabled? Does a machine client
 receive the right artifact and installation instructions? How much data
 has to cross each boundary?
 
-## Results on the local catalog
+## Ocean update
+
+The same production probe and fixtures compare the original site at
+`db4015f`, the first redesign at `e0bea5e` and the current build. Negative
+changes mean fewer bytes. The JavaScript totals include the route, shared
+entry and static imports. They exclude on-demand chunks.
+
+| Gzip bytes | Original | First redesign | Ocean | vs. original | vs. first redesign |
+|---|---:|---:|---:|---:|---:|
+| Home JS | 265,184 | 215,187 | 163,740 | -38.3% | -23.9% |
+| Browse JS | 267,977 | 216,791 | 165,377 | -38.3% | -23.7% |
+| Plugin detail JS | 352,700 | 295,293 | 219,965 | -37.6% | -25.5% |
+| Shared CSS | 12,842 | 16,500 | 16,708 | +30.1% | +1.3% |
+| Home HTML | 20,521 | 18,877 | 19,737 | -3.8% | +4.6% |
+| Browse HTML | 26,831 | 25,411 | 26,460 | -1.4% | +4.1% |
+
+The header uses a browser dialog and popover. The desktop Q&A transcript
+and mobile gestures load only when used. CSS and native controls handle
+the initial installation view, outlines and navigation. The increased
+HTML since the first redesign includes language links, disclosure controls
+and full text for truncated summaries. Shared CSS is 208 bytes larger
+than in that redesign and 3,866 bytes larger than the original stylesheet.
+
+With scripting disabled, all 9 home cards and 24 browse cards were visible.
+Both documents had one canonical and seven alternate language links. All
+six negotiated Markdown responses matched their aliases, all six aliases
+carried `noindex`, and the six agent checks below still passed. A missing
+plugin and an unknown route both returned 404 with recovery links in
+the original HTML. This is deterministic protocol coverage. It does not
+estimate search ranking or an agent's success rate on arbitrary tasks.
+
+The new whale illustration weighs 16,442 or 40,570 bytes depending on
+the selected source. The six [empty-state illustrations](../frontend/ui-patterns.md#empty-states)
+are separate AVIFs, each under 14 KiB. They are absent from a populated
+home page. On the English desktop home page the two WOFF2 requests
+totaled 67,720 bytes, down from 116,540. Chromium requested only the
+active language catalog on each non-English page. English was bundled.
+
+All six localized home pages hydrated with the expected language,
+canonical and seven alternates. At widths of 280, 320, 375, 390, 768,
+1,024, 1,280 and 1,920 CSS pixels, all 48 checks found no document
+overflow. On a 375-pixel screen with scripting disabled, the first
+browse result started at 389 pixels, 44 pixels higher than in the first
+redesign. The verified filter reduced the 24 visible results to two.
+
+A second pass disabled scripts and images on seven paths covering browse,
+a long search, detail, docs, blog, submission and a missing page. At 280,
+320, 375, 639, 640, 767, 768, 1,023, 1,024, 1,280 and 1,920 pixels,
+all 77 checks kept the document within the viewport. This check allows
+local scrolling inside code blocks and tables. See the
+[copy report](copy.md) for the separate text budget.
+
+## Original comparison through `e0bea5e`
 
 Compared with `db4015f`, using the same 26 live artifacts, Node 24.22.3,
 Chromium 156, English, a 1,280 × 900 viewport and no saved session. The
@@ -37,7 +89,7 @@ revision, exactly one profile-aware CLI command and an alternate link that
 retains the selected profile. No plugin is installed. Independent agent trials
 would be needed to estimate task success in an LLM.
 
-## Language and device checks
+### Language and device checks
 
 The production home page hydrated in English, Simplified and Traditional
 Chinese, Japanese, Korean and Russian. In Chromium each page had its own
@@ -47,7 +99,7 @@ browse page with scripting disabled the first result began at 433 pixels.
 Opening the filter list and following the verified link narrowed 24 cards
 to the two verified records.
 
-## Delivery costs
+### Delivery costs
 
 All byte figures below use gzip. The script compresses each unique static
 asset in the React Router route manifest separately. Route sizes include

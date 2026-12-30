@@ -73,7 +73,7 @@ test.describe('the rest of the touch surface', () => {
     await page.goto('/browse?q=zzzznothinghere', { waitUntil: 'domcontentloaded' })
 
     const panel = page.locator('.border-dashed')
-    await expect(panel).toContainText('Nothing matches those filters yet.')
+    await expect(panel).toContainText('No matches.')
 
     const actions = panel.getByRole('link')
     await expect(actions).toHaveCount(2)

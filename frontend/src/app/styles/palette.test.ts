@@ -2,7 +2,7 @@ import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 import { luminance, readPalettes } from './palette'
 
-const { light, dark, darkSystem } = readPalettes(fileURLToPath(new URL('../../../', import.meta.url)))
+const { light, dark } = readPalettes(fileURLToPath(new URL('../../../', import.meta.url)))
 
 const pairs = [
   ['foreground', 'background'],
@@ -23,7 +23,7 @@ const pairs = [
   ['ring', 'card'],
 ] as const
 
-describe.each(Object.entries({ light, dark }))('Sunbeam in %s mode', (_, palette) => {
+describe.each(Object.entries({ light, dark }))('Ocean colors in %s mode', (_, palette) => {
   it.each(pairs)('keeps %s legible on %s', (text, surface) => {
     const a = luminance(palette[text]!)
     const b = luminance(palette[surface]!)
@@ -38,9 +38,12 @@ describe.each(Object.entries({ light, dark }))('Sunbeam in %s mode', (_, palette
   })
 })
 
-it('keeps explicit and system dark surfaces identical', () => {
-  expect(darkSystem).toEqual(dark)
+it('keeps a blue action on both surfaces with contrasting ink', () => {
   expect(luminance(light.background!)).toBeGreaterThan(0.9)
   expect(luminance(dark.background!)).toBeLessThan(0.05)
-  expect(light.brand).toEqual(dark.brand)
+  for (const theme of [light, dark]) {
+    const hue = Number(/^hsl\((\d+)/.exec(theme.brand!)?.[1])
+    expect(hue).toBeGreaterThanOrEqual(200)
+    expect(hue).toBeLessThanOrEqual(225)
+  }
 })

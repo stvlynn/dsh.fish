@@ -30,7 +30,7 @@ export interface AdaSocket {
   close(): void
 }
 
-export type OpenAdaSocket = (url: string) => Promise<AdaSocket>
+export type OpenAdaSocket = (url: string, signal: AbortSignal) => Promise<AdaSocket>
 
 export interface AdaClientOptions {
   readonly fetch?: FetchLike
@@ -65,21 +65,33 @@ export class AdaClient implements ArtifactAskPort {
   async start(input: ArtifactAskInput): Promise<ArtifactAskSession> {
     const queryId = input.queryId?.trim() || adaQueryId(input.question)
     const started = this.now()
-    const response = await this.fetch(ADA_QUERY_URL, {
-      method: 'POST',
-      headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({
-        mode: 'fast',
-        user_query: input.question,
-        keywords: [],
-        repo_names: [input.repoName],
-        additional_context: '',
-        query_id: queryId,
-        use_notes: false,
-        generate_summary: false,
-        source: input.source,
-      }),
-    })
+    const deadline = new AbortController()
+    const signal = input.signal ? AbortSignal.any([input.signal, deadline.signal]) : deadline.signal
+    const timer = setTimeout(() => deadline.abort(), this.totalTimeoutMs)
+    let response: Response
+    try {
+      response = await this.fetch(ADA_QUERY_URL, {
+        signal,
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({
+          mode: 'fast',
+          user_query: input.question,
+          keywords: [],
+          repo_names: [input.repoName],
+          additional_context: '',
+          query_id: queryId,
+          use_notes: false,
+          generate_summary: false,
+          source: input.source,
+        }),
+      })
+    } catch (error) {
+      if (!deadline.signal.aborted) throw error
+      throw DomainError.unavailable('The Q&A service timed out.', { phase: 'query' })
+    } finally {
+      clearTimeout(timer)
+    }
 
     if (response.status === 429 || response.status >= 500) {
       const retryAfter = parseRetryAfter(response.headers.get('retry-after'))
@@ -111,10 +123,12 @@ export class AdaClient implements ArtifactAskPort {
       })
     }
 
-    const socket = await this.connect(queryId)
+    const remaining = this.totalTimeoutMs - (this.now() - started)
+    if (remaining <= 0) throw DomainError.unavailable('The Q&A service timed out.', { phase: 'query' })
+    const socket = await this.connect(queryId, Math.min(remaining, this.connectTimeoutMs), input.signal)
     return {
       queryId,
-      events: this.subscribe(queryId, started, socket),
+      events: this.subscribe(queryId, started, socket, input.signal),
     }
   }
 
@@ -122,83 +136,63 @@ export class AdaClient implements ArtifactAskPort {
     queryId: string,
     started: number,
     socket: AdaSocket,
+    signal?: AbortSignal,
   ): AsyncIterable<AskEvent> {
-    const queue: Array<AskEvent | { type: 'end' } | { type: 'fail'; error: Error }> = []
+    let queue: AskEvent[] = []
     let notify: (() => void) | undefined
     const wake = () => notify?.()
     let lastMessageAt = this.now()
-
-    const onMessage = (event: { data?: unknown }) => {
+    socket.addEventListener('message', (event) => {
       lastMessageAt = this.now()
       const raw = typeof event.data === 'string' ? event.data : String(event.data ?? '')
-      for (const mapped of mapAdaFrame(raw)) {
-        queue.push(mapped)
-      }
+      for (const mapped of mapAdaFrame(raw)) queue.push(mapped)
+      wake()
+    })
+    const onDisconnect = () => {
+      queue.push({ type: 'error', message: 'The Q&A service is temporarily unavailable.' })
       wake()
     }
-    const onClose = () => {
-      queue.push({ type: 'end' })
-      wake()
-    }
-    const onError = () => {
-      queue.push({ type: 'fail', error: new Error('Ada stream failed.') })
-      wake()
-    }
+    socket.addEventListener('close', onDisconnect)
+    socket.addEventListener('error', onDisconnect)
 
-    socket.addEventListener('message', onMessage)
-    socket.addEventListener('close', onClose)
-    socket.addEventListener('error', onError)
-
-    const now = this.now
-    const idleTimeoutMs = this.idleTimeoutMs
-    const totalTimeoutMs = this.totalTimeoutMs
-
+    const { now, idleTimeoutMs, totalTimeoutMs } = this
     return {
       async *[Symbol.asyncIterator]() {
         let finished = false
+        signal?.addEventListener('abort', wake)
         try {
-          while (!finished) {
-            const elapsed = now() - started
-            if (elapsed >= totalTimeoutMs) {
+          while (!signal?.aborted) {
+            const time = now()
+            const remaining = Math.min(started + totalTimeoutMs, lastMessageAt + idleTimeoutMs) - time
+            if (remaining <= 0) {
               yield { type: 'error', message: 'The Q&A service timed out.' }
-              break
+              return
             }
-            if (now() - lastMessageAt >= idleTimeoutMs) {
-              yield { type: 'error', message: 'The Q&A service timed out.' }
-              break
-            }
-
             if (queue.length === 0) {
-              const remaining = Math.max(
-                1,
-                Math.min(idleTimeoutMs - (now() - lastMessageAt), totalTimeoutMs - elapsed),
-              )
-              await Promise.race([
-                new Promise<void>((resolve) => {
-                  notify = resolve
-                }),
-                sleep(remaining),
-              ])
+              // A token, timeout and cancellation all release the same waiter.
+              // Retaining one idle timer per delta can exhaust Worker limits.
+              await new Promise<void>((resolve) => {
+                const timer = setTimeout(wake, remaining)
+                notify = () => {
+                  clearTimeout(timer)
+                  notify = undefined
+                  resolve()
+                }
+              })
               continue
             }
 
-            const next = queue.shift()
-            if (next === undefined) continue
-            if (next.type === 'end') {
-              finished = true
-              break
-            }
-            if (next.type === 'fail') {
-              yield { type: 'error', message: 'The Q&A service is temporarily unavailable.' }
-              finished = true
-              break
-            }
-            yield next
-            if (next.type === 'done' || next.type === 'error') {
-              finished = true
+            const batch = queue
+            queue = []
+            for (const event of batch) {
+              if (signal?.aborted) return
+              finished = event.type === 'done' || event.type === 'error'
+              yield event
+              if (finished) return
             }
           }
         } finally {
+          signal?.removeEventListener('abort', wake)
           socket.close()
           console.info(
             JSON.stringify({
@@ -213,28 +207,39 @@ export class AdaClient implements ArtifactAskPort {
     }
   }
 
-  private async connect(queryId: string): Promise<AdaSocket> {
+  private async connect(queryId: string, timeoutMs: number, parent?: AbortSignal): Promise<AdaSocket> {
     const url = `${ADA_WS_PATH}${encodeURIComponent(queryId)}`
-    const timeout = abortableTimeout(
-      this.connectTimeoutMs,
-      DomainError.unavailable('The Q&A service timed out.', { phase: 'connect' }),
-    )
+    const deadline = new AbortController()
+    const signal = parent ? AbortSignal.any([parent, deadline.signal]) : deadline.signal
+    signal.throwIfAborted()
+    const timer = setTimeout(() => deadline.abort(), Math.max(0, timeoutMs))
+    let rejectAbort: () => void
     try {
-      return await Promise.race([this.openSocket(url), timeout.promise])
-    } catch (error) {
-      if (error instanceof DomainError) throw error
-      throw DomainError.unavailable('The Q&A service is temporarily unavailable.', {
-        phase: 'websocket',
+      return await new Promise<AdaSocket>((resolve, reject) => {
+        rejectAbort = () => reject(signal.reason)
+        signal.addEventListener('abort', rejectAbort)
+        this.openSocket(url, signal).then((socket) => {
+          // An upgrade may already be completing when the deadline wins.
+          if (signal.aborted) socket.close()
+          else resolve(socket)
+        }, reject)
       })
+    } catch (error) {
+      if (deadline.signal.aborted) {
+        throw DomainError.unavailable('The Q&A service timed out.', { phase: 'connect' })
+      }
+      if (error instanceof DomainError || parent?.aborted) throw error
+      throw DomainError.unavailable('The Q&A service is temporarily unavailable.', { phase: 'websocket' })
     } finally {
-      timeout.cancel()
+      clearTimeout(timer)
+      signal.removeEventListener('abort', rejectAbort!)
     }
   }
 }
 
 function defaultOpenSocket(fetchImpl: FetchLike): OpenAdaSocket {
-  return async (url) => {
-    const response = await fetchImpl(url, { headers: { Upgrade: 'websocket' } })
+  return async (url, signal) => {
+    const response = await fetchImpl(url, { headers: { Upgrade: 'websocket' }, signal })
     const socket = (response as Response & { webSocket?: AdaSocket & { accept?: () => void } })
       .webSocket
     if (!socket) {
@@ -339,21 +344,4 @@ export function parseRetryAfter(value: string | null): number | undefined {
   const when = Date.parse(value)
   if (Number.isNaN(when)) return undefined
   return Math.max(0, Math.ceil((when - Date.now()) / 1000))
-}
-
-function sleep(ms: number): Promise<void> {
-  return new Promise((resolve) => setTimeout(resolve, ms))
-}
-
-function abortableTimeout(ms: number, error: DomainError): { promise: Promise<never>; cancel: () => void } {
-  let timer: ReturnType<typeof setTimeout> | undefined
-  const promise = new Promise<never>((_, reject) => {
-    timer = setTimeout(() => reject(error), ms)
-  })
-  return {
-    promise,
-    cancel: () => {
-      if (timer !== undefined) clearTimeout(timer)
-    },
-  }
 }

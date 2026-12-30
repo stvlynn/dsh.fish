@@ -1,27 +1,44 @@
 # Streaming display
 
-Ask (and any later surface that paints model-native text) keeps two clocks.
+Each plugin owns one in-memory conversation. The desktop column and mobile
+sheet subscribe to the same thread. Switching layouts or reopening the panel
+restores the draft, previous answers and follow-up `queryId`. Opening a
+suggestion sends it once. While a turn is active a suggestion goes into the
+composer for review.
 
-**Arrival** is the SSE reader. Deltas, file scans and cites update session
-state as soon as a frame is parsed. The Worker already flushes the first
-bytes of a stream; this layer does not re-batch them.
+## Transport lifetime
 
-**Display** is `useDisplayClock` in `shared/lib`. It segments each new suffix
-once with `Intl.Segmenter` (code points if that fails) and releases graphemes
-on `requestAnimationFrame` from the unrendered backlog:
+The active request owns its turn until completion, error or Stop. Stopping
+keeps partial text and aborts the request. Leaving the plugin also aborts.
+A late response cannot finish a newer turn. A failed request restores the
+question only when the composer is empty. An unexpected end of stream keeps
+the partial answer and reports the interruption.
 
-`rate = clamp(pending / 0.25s, 20, 800)` graphemes per second;
-`budget += rate × elapsed`; emit `floor(budget)`, at most 512 per frame.
+The server forwards cancellation from the request or response body to the
+Ada adapter. This wakes a pending socket read so that the subscription closes
+and the concurrency lease can be released. The initial POST shares the total
+time budget. Connection attempts have a shorter deadline, and a socket that
+opens after cancellation is closed. Waiting for a token uses one timer,
+cleared whenever a token, cancellation or deadline wakes the reader.
 
-The 250 ms time constant overlaps adjacent transport batches. Elapsed time is
-wall-clock, so 60 Hz and 120 Hz cover the same progress. Leftover budget
-carries to the next frame.
+## Display and arrival
 
-Smoothness stops when the fragment is known to be finished (`done` / `error`),
-when `prefers-reduced-motion` is set, when more than 4,096 graphemes are
-waiting, or when the tab is hidden (a 50 ms timer drains the queue because
-rAF pauses). Freshness then wins: the paint head snaps to the arrival head.
+**Arrival** is the SSE reader. Deltas, file scans and cites update the
+conversation as each frame is parsed. The transcript UI is loaded on first
+open. Hidden panels have no subscribers. Completed turns retain their identity
+so new tokens do not reparse earlier answers.
 
-Structural events (scanned files, cites) are not played per grapheme. They
-apply on arrival. Ending the turn flushes any remaining answer text in the
-same frame so the UI never animates a stream the runtime has already closed.
+**Display** is `useDisplayClock` in `shared/lib`. New text enters one queue of
+pending grapheme widths. An incoming delta leaves the current animation frame
+scheduled. The frame advances a UTF-16 offset and displays the source prefix
+ending at that grapheme boundary.
+
+The rate is `clamp(pending / 0.25s, 20, 800)` graphemes per second. Each
+animation frame adds `rate × elapsed` to the budget and emits its whole part,
+up to 512 graphemes. Fractional budget carries between frames. The elapsed
+time makes progress consistent across refresh rates.
+
+Completion, interruption, reduced motion and backlogs over 4,096 graphemes
+show the latest text immediately. Hiding the tab flushes a pending frame.
+While hidden, one timer coalesces deltas for up to 50 ms without segmenting
+text. Returning to the tab flushes that batch immediately.

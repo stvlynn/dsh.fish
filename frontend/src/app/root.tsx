@@ -9,6 +9,7 @@ import {
   ScrollRestoration,
   useLocation,
   useRouteLoaderData,
+  useRouteError,
 } from 'react-router'
 import type { Route } from '../+types/root'
 import { readThemeCookie, type ThemePreference } from '@/shared/lib/theme'
@@ -19,7 +20,6 @@ import {
   DEFAULT_LOCALE,
   catalogUrl,
   LocaleProvider,
-  localizedPath,
   splitLocalePath,
   translate,
   type Locale,
@@ -28,8 +28,8 @@ import { documentLanguage } from '@/shared/lib/seo'
 import { analyticsIdForDocument, GoogleAnalytics } from '@/shared/lib/analytics'
 import { adsensePublisherIdForDocument, GoogleAdsense } from '@/shared/lib/adsense'
 import { hubContext } from '@/shared/api/hub-context'
-import { HomeIcon, IconDefaults } from '@/shared/ui/icon'
-import { NotFoundRecovery } from '@/pages/not-found/not-found-recovery'
+import { IconDefaults } from '@/shared/ui/icon'
+import { RecoveryPage } from '@/pages/not-found/not-found-recovery'
 import './styles/app.css'
 
 export const links: Route.LinksFunction = () => [
@@ -161,25 +161,8 @@ export default function App() {
   )
 }
 
-export function ErrorBoundary({ error }: Route.ErrorBoundaryProps) {
-  const data = useRouteLoaderData<typeof loader>('root')
-  const locale: Locale = data?.locale ?? DEFAULT_LOCALE
-  const isNotFound = isRouteErrorResponse(error) && error.status === 404
-  const title = isNotFound ? translate(locale, 'notFound.title') : translate(locale, 'common.error')
-  const body = isNotFound ? translate(locale, 'notFound.body') : translate(locale, 'common.error')
-
-  return (
-    <div className="mx-auto flex min-h-[60vh] max-w-2xl flex-col items-center justify-center gap-4 px-6 text-center">
-      <h1 className="text-3xl font-semibold tracking-tight">{title}</h1>
-      <p className="text-muted-foreground">{body}</p>
-      <a
-        href={localizedPath(locale, '/')}
-        className="press inline-flex items-center gap-2 rounded-lg bg-primary px-5 py-2.5 text-sm font-medium text-primary-foreground"
-      >
-        <HomeIcon className="size-4" weight="bold" />
-        {translate(locale, 'notFound.home')}
-      </a>
-      {isNotFound ? <NotFoundRecovery /> : null}
-    </div>
-  )
+export function ErrorBoundary() {
+  // The framework entry re-exports this component, so read the router context directly.
+  const error = useRouteError()
+  return <RecoveryPage missing={isRouteErrorResponse(error) && error.status === 404} />
 }

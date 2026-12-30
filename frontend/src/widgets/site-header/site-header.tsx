@@ -1,88 +1,63 @@
 import { useNavigate } from 'react-router'
-import { useEffect, useMemo, useState } from 'react'
-import { AnimatePresence, motion } from 'motion/react'
-import { EASE_OUT } from '@/shared/lib/ease'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { useDismiss } from '@/shared/lib/hooks/use-dismiss'
 import { IconSwap } from '@/shared/ui/icon-swap'
 import { LocaleLink, LocaleNavLink, useLocalePath } from '@/shared/ui/locale-link'
 import { AccountMenu } from '@/features/account-menu'
 import { CatalogSearchPalette } from '@/features/catalog-search'
 import { LocaleSwitcher } from '@/features/locale-switcher'
 import { useT } from '@/shared/config/i18n'
-import { HUB_DISCORD_URL, HUB_REPO_URL } from '@/shared/config/site'
+import { NAV, SOCIAL } from '@/shared/ui/site-links'
 import { writeThemeCookie } from '@/shared/lib/theme'
 import { cn } from '@/shared/lib/utils'
 import {
-  BrowseIcon,
   CloseIcon,
   DarkThemeIcon,
   DashboardIcon,
-  DiscordIcon,
-  DocsIcon,
-  BlogIcon,
-  GithubIcon,
   LightThemeIcon,
   MenuIcon,
   SearchIcon,
-  SubmitIcon,
-  type Icon,
 } from '@/shared/ui/icon'
-
-/**
- * The four destinations, each with the mark it keeps everywhere else: the same
- * glyph identifies a destination in the bar, in the mobile sheet, in the command
- * palette and in the footer, which is what lets a reader learn it once.
- */
-const NAV: readonly { to: string; key: string; icon: Icon }[] = [
-  { to: '/browse', key: 'nav.browse', icon: BrowseIcon },
-  { to: '/docs', key: 'nav.docs', icon: DocsIcon },
-  { to: '/blog', key: 'nav.blog', icon: BlogIcon },
-  { to: '/submit', key: 'nav.submit', icon: SubmitIcon },
-]
-
-/**
- * The project's source and its community, in the bar and in the mobile sheet.
- *
- * Both are icon-only in the bar: a logo mark that a reader already recognises
- * needs no word beside it, and the word would cost the room the destinations
- * need. The accessible name carries it for anyone the mark does not reach.
- */
-const SOCIAL: readonly { href: string; key: string; icon: Icon }[] = [
-  { href: HUB_REPO_URL, key: 'nav.github', icon: GithubIcon },
-  { href: HUB_DISCORD_URL, key: 'nav.discord', icon: DiscordIcon },
-]
 
 export function SiteHeader({ hasSessionCookie }: { hasSessionCookie: boolean }) {
   const t = useT()
   const navigate = useNavigate()
   const localePath = useLocalePath()
-  const [mobileOpen, setMobileOpen] = useState(false)
-  const [paletteOpen, setPaletteOpen] = useState(false)
+  const [overlay, setOverlay] = useState<'menu' | 'search' | null>(null)
+  const mobileOpen = overlay === 'menu'
+  const header = useRef<HTMLElement>(null)
+  const menuButton = useRef<HTMLButtonElement>(null)
+  const dismiss = useCallback(() => setOverlay(null), [])
+  useDismiss(mobileOpen, dismiss, header)
 
-  const commands = useMemo(
-    () => [
-      ...NAV.map((entry) => ({
-        id: entry.to,
-        label: t(entry.key),
-        group: t('nav.browse'),
-        icon: entry.icon,
-        onSelect: () => navigate(localePath(entry.to)),
-      })),
-      {
-        id: 'dashboard',
-        label: t('nav.dashboard'),
-        group: t('nav.dashboard'),
-        icon: DashboardIcon,
-        onSelect: () => navigate(localePath('/dashboard')),
-      },
-    ],
-    // `t` and `localePath` are both derived from the request's language, so the
-    // palette's labels and destinations change together when it does.
-    [navigate, localePath, t],
-  )
+  useEffect(() => {
+    const wide = window.matchMedia('(min-width: 48rem)')
+    const onResize = () => {
+      if (wide.matches) setOverlay((current) => current === 'menu' ? null : current)
+    }
+    const onKey = (event: KeyboardEvent) => {
+      if (event.isComposing || event.repeat || event.defaultPrevented) return
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
+        event.preventDefault()
+        setOverlay((current) => current === 'search' ? null : 'search')
+      }
+    }
+    wide.addEventListener('change', onResize)
+    window.addEventListener('keydown', onKey)
+    return () => {
+      wide.removeEventListener('change', onResize)
+      window.removeEventListener('keydown', onKey)
+    }
+  }, [])
 
   return (
-    <header className="sticky top-0 z-40 border-b border-border bg-background">
-      <div className="site-bar mx-auto flex h-16 max-w-6xl items-center gap-2 px-4 sm:px-6">
+    <header ref={header} className="sticky top-0 z-40 border-b border-border bg-background">
+      <div
+        className="site-bar mx-auto flex h-16 max-w-6xl items-center gap-2 px-[clamp(.375rem,4vw,1rem)] sm:px-6"
+        onClickCapture={(event) => {
+          if (mobileOpen && !menuButton.current?.contains(event.target as Node)) dismiss()
+        }}
+      >
         <LocaleLink to="/" aria-label={t('app.name')} className="flex shrink-0 items-center gap-2 text-xl font-semibold tracking-tight">
           <img
             src="/icons/whale-brand.png"
@@ -94,7 +69,7 @@ export function SiteHeader({ hasSessionCookie }: { hasSessionCookie: boolean }) 
           />
           {/* The wordmark gives its seat to the controls on a phone; the mark
               alone still says whose site this is. */}
-          <span className="hidden min-[370px]:inline md:hidden lg:inline">{t('app.name')}</span>
+          <span className="hidden min-[384px]:inline md:hidden lg:inline">{t('app.name')}</span>
         </LocaleLink>
 
         <nav className="ml-4 hidden items-center lg:gap-1 md:flex">
@@ -129,19 +104,19 @@ export function SiteHeader({ hasSessionCookie }: { hasSessionCookie: boolean }) 
         <button
           type="button"
           aria-label={t('nav.search')}
-          onClick={() => setPaletteOpen(true)}
-          className="press hit-area ml-auto grid size-9 shrink-0 place-items-center rounded-full hover:bg-muted xl:hidden"
+          onClick={() => setOverlay('search')}
+          className="press hit-area ml-auto grid max-[276px]:hidden size-9 shrink-0 place-items-center rounded-full hover:bg-muted xl:hidden"
         >
           <SearchIcon className="size-4" weight="bold" />
         </button>
         <button
           type="button"
-          onClick={() => setPaletteOpen(true)}
+          onClick={() => setOverlay('search')}
           className="press ml-auto hidden h-9 items-center gap-2 material-face rounded-full px-3 text-sm text-muted-foreground xl:flex"
         >
           <SearchIcon className="size-4" weight="bold" />
           {t('nav.search')}
-          <kbd className="ml-2 rounded border border-border px-1.5 py-0.5 font-mono text-[10px]">
+          <kbd className="ml-2 rounded border border-border px-1.5 py-0.5 font-sans text-[10px]">
             &#8984;K
           </kbd>
         </button>
@@ -166,10 +141,12 @@ export function SiteHeader({ hasSessionCookie }: { hasSessionCookie: boolean }) 
         <AccountMenu hasSessionCookie={hasSessionCookie} />
 
         <button
+          ref={menuButton}
           type="button"
           aria-label={t('nav.menu')}
+          aria-controls={mobileOpen ? 'mobile-nav' : undefined}
           aria-expanded={mobileOpen}
-          onClick={() => setMobileOpen((open) => !open)}
+          onClick={() => setOverlay(mobileOpen ? null : 'menu')}
           className="press hit-area grid size-9 shrink-0 place-items-center rounded-full hover:bg-muted md:hidden"
         >
           <IconSwap swapKey={mobileOpen ? 'close' : 'menu'}>
@@ -183,24 +160,25 @@ export function SiteHeader({ hasSessionCookie }: { hasSessionCookie: boolean }) 
       </div>
 
       {/* Grows out of the bar it belongs to rather than appearing beside it. */}
-      <AnimatePresence initial={false}>
       {mobileOpen ? (
-        <motion.nav
-          initial={{ height: 0, opacity: 0 }}
-          animate={{ height: 'auto', opacity: 1 }}
-          exit={{ height: 0, opacity: 0 }}
-          transition={{ duration: 0.2, ease: EASE_OUT }}
-          className="overflow-hidden border-t border-border bg-background px-6 md:hidden"
+        <nav
+          id="mobile-nav"
+          aria-label={t('nav.menu')}
+          onKeyDown={(event) => {
+            // The global Escape handler unmounts the focused menu link.
+            if (event.key === 'Escape') menuButton.current?.focus()
+          }}
+          className="overflow-hidden border-t border-border bg-background px-5 md:hidden"
         >
           {/* Destinations only, the two outbound ones labelled because the bar
               has no room to label them. Account actions stay in the avatar menu,
               which is in the bar at every width. */}
-          <div className="py-3">
+          <div className="grid max-h-[calc(100dvh-4.5rem)] gap-x-4 overflow-y-auto overscroll-contain py-2 min-[360px]:grid-cols-2">
           {NAV.map((entry) => (
             <LocaleNavLink
               key={entry.to}
               to={entry.to}
-              onClick={() => setMobileOpen(false)}
+              onClick={dismiss}
               className={({ isActive }) =>
                 cn(
                   'flex min-h-11 items-center gap-2.5 text-sm font-medium',
@@ -222,7 +200,7 @@ export function SiteHeader({ hasSessionCookie }: { hasSessionCookie: boolean }) 
               href={entry.href}
               rel="noreferrer noopener"
               target="_blank"
-              onClick={() => setMobileOpen(false)}
+              onClick={dismiss}
               className="flex min-h-11 items-center gap-2.5 text-sm font-medium text-muted-foreground"
             >
               <entry.icon className="size-4" weight="bold" />
@@ -230,15 +208,20 @@ export function SiteHeader({ hasSessionCookie }: { hasSessionCookie: boolean }) 
             </a>
           ))}
           </div>
-        </motion.nav>
+        </nav>
       ) : null}
-      </AnimatePresence>
 
-      <CatalogSearchPalette
-        commands={commands}
-        open={paletteOpen}
-        onOpenChange={setPaletteOpen}
-      />
+      {overlay === 'search' ? (
+        <CatalogSearchPalette
+          commands={[...NAV, { to: '/dashboard', key: 'nav.dashboard', icon: DashboardIcon }].map((entry) => ({
+            id: entry.to,
+            label: t(entry.key),
+            icon: entry.icon,
+            onSelect: () => navigate(localePath(entry.to)),
+          }))}
+          onDismiss={dismiss}
+        />
+      ) : null}
     </header>
   )
 }
@@ -248,17 +231,15 @@ export function SiteHeader({ hasSessionCookie }: { hasSessionCookie: boolean }) 
  */
 function ThemeToggle({ className }: { className?: string }) {
   const t = useT()
-  // Initialised from what is actually painted, which covers all three cases:
-  // an explicit class from the server, or the system preference when there is
-  // no cookie yet.
+  // Follow OS changes until a reader explicitly chooses a theme.
   const [dark, setDark] = useState(false)
   useEffect(() => {
     const root = document.documentElement
-    setDark(
-      root.classList.contains('dark') ||
-        (!root.classList.contains('light') &&
-          window.matchMedia('(prefers-color-scheme: dark)').matches),
-    )
+    const media = window.matchMedia('(prefers-color-scheme: dark)')
+    const sync = () => setDark(root.classList.contains('dark') || (!root.classList.contains('light') && media.matches))
+    sync()
+    media.addEventListener('change', sync)
+    return () => media.removeEventListener('change', sync)
   }, [])
 
   return (

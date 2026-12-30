@@ -1,6 +1,4 @@
 import { useState } from 'react'
-import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
-import { EASE_OUT } from '@/shared/lib/ease'
 import type { Route } from './+types/submit-page'
 import { hubContext } from '@/shared/api/hub-context'
 import { ARTIFACT_KINDS, kindLabelKey, type ArtifactKind } from '@/entities/artifact/model/types'
@@ -48,7 +46,7 @@ export function loader({ context, params }: Route.LoaderArgs) {
   }
 }
 
-type Outcome = { kind: 'approved'; artifactId: string } | { kind: 'pending' } | { kind: 'error'; message: string }
+type Outcome = { kind: 'submitting' } | { kind: 'approved'; artifactId: string } | { kind: 'pending' } | { kind: 'error'; message: string }
 
 /**
  * Publishing entry point.
@@ -60,13 +58,6 @@ type Outcome = { kind: 'approved'; artifactId: string } | { kind: 'pending' } | 
 export default function SubmitPage() {
   const t = useT()
   const { data: session, isPending } = useSession()
-  const [outcome, setOutcome] = useState<Outcome | null>(null)
-  const [busy, setBusy] = useState(false)
-  // An `<option>` cannot carry a glyph, so the chosen kind's mark is tracked and
-  // drawn inside the field instead. The select stays the source of truth.
-  const [kind, setKind] = useState<ArtifactKind>(ARTIFACT_KINDS[0])
-  const reduce = useReducedMotion()
-
   if (isPending) return <Frame>{t('common.loading')}</Frame>
 
   if (!session?.user) {
@@ -84,11 +75,23 @@ export default function SubmitPage() {
     )
   }
 
+  return <SubmissionForm key={session.user.id} />
+}
+
+function SubmissionForm() {
+  const t = useT()
+  const [outcome, setOutcome] = useState<Outcome | null>(null)
+  const busy = outcome?.kind === 'submitting'
+  const canSubmit = outcome === null || outcome.kind === 'error'
+  // An `<option>` cannot carry a glyph, so the chosen kind's mark is tracked and
+  // drawn inside the field instead. The select stays the source of truth.
+  const [kind, setKind] = useState<ArtifactKind>(ARTIFACT_KINDS[0])
+
   const onSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault()
+    if (!canSubmit) return
     const form = new FormData(event.currentTarget)
-    setBusy(true)
-    setOutcome(null)
+    setOutcome({ kind: 'submitting' })
     try {
       const response = await fetch('/api/v1/submissions', {
         method: 'POST',
@@ -117,8 +120,6 @@ export default function SubmitPage() {
       )
     } catch {
       setOutcome({ kind: 'error', message: t('common.error') })
-    } finally {
-      setBusy(false)
     }
   }
 
@@ -126,71 +127,70 @@ export default function SubmitPage() {
     <Frame>
       <p className="text-sm leading-relaxed text-muted-foreground">{t('submit.body')}</p>
 
-      <form onSubmit={onSubmit} className="mt-8 space-y-4 text-left">
-        <label className="block">
-          <span className="text-sm font-medium">{t('submit.kind')}</span>
-          <span className="relative mt-1.5 block">
-            <KindIcon
-              kind={kind}
-              className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
-              weight="regular"
-            />
-            <select
-              name="kind"
+      <form
+        onSubmit={onSubmit}
+        onChange={() => { if (!busy) setOutcome(null) }}
+        aria-busy={busy}
+        className="mt-6 text-left"
+      >
+        <fieldset disabled={busy} className="min-w-0 space-y-4">
+          <label className="block">
+            <span className="text-sm font-medium">{t('submit.kind')}</span>
+            <span className="relative mt-1.5 block">
+              <KindIcon
+                kind={kind}
+                className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
+                weight="regular"
+              />
+              <select
+                name="kind"
+                required
+                value={kind}
+                onChange={(event) => setKind(event.currentTarget.value as ArtifactKind)}
+                className="h-11 w-full rounded-xl border border-border bg-card pl-9 pr-3 text-base sm:text-sm"
+              >
+                {ARTIFACT_KINDS.map((option) => (
+                  <option key={option} value={option}>
+                    {t(kindLabelKey(option))}
+                  </option>
+                ))}
+              </select>
+            </span>
+          </label>
+
+          <label className="block">
+            <span className="text-sm font-medium">{t('submit.source')}</span>
+            <input
+              name="sourceSpec"
               required
-              value={kind}
-              onChange={(event) => setKind(event.currentTarget.value as ArtifactKind)}
-              className="h-11 w-full rounded-xl border border-border bg-card pl-9 pr-3 text-sm outline-none"
-            >
-              {ARTIFACT_KINDS.map((option) => (
-                <option key={option} value={option}>
-                  {t(kindLabelKey(option))}
-                </option>
-              ))}
-            </select>
-          </span>
-        </label>
+              placeholder={t('submit.sourcePlaceholder')}
+              className="mt-1.5 h-11 w-full rounded-xl border border-border bg-card px-3.5 font-mono text-base sm:text-sm transition-colors focus:border-border-strong"
+            />
+          </label>
 
-        <label className="block">
-          <span className="text-sm font-medium">{t('submit.source')}</span>
-          <input
-            name="sourceSpec"
-            required
-            placeholder={t('submit.sourcePlaceholder')}
-            className="mt-1.5 h-11 w-full rounded-xl border border-border bg-card px-3.5 font-mono text-sm outline-none transition-colors focus:border-border-strong"
-          />
-        </label>
+          <label className="block">
+            <span className="text-sm font-medium">{t('submit.note')}</span>
+            <textarea
+              name="note"
+              rows={3}
+              maxLength={1000}
+              className="mt-1.5 w-full rounded-xl border border-border bg-card px-3.5 py-2.5 text-base sm:text-sm transition-colors focus:border-border-strong"
+            />
+          </label>
 
-        <label className="block">
-          <span className="text-sm font-medium">{t('submit.note')}</span>
-          <textarea
-            name="note"
-            rows={3}
-            maxLength={1000}
-            className="mt-1.5 w-full rounded-xl border border-border bg-card px-3.5 py-2.5 text-sm outline-none transition-colors focus:border-border-strong"
-          />
-        </label>
-
-        <button
-          type="submit"
-          disabled={busy}
-          className="press inline-flex h-11 w-full items-center justify-center gap-2 rounded-lg bg-primary text-sm font-medium text-primary-foreground disabled:opacity-50"
-        >
-          <SubmitIcon className="size-4" weight="bold" />
-          {t('submit.action')}
-        </button>
+          <button
+            type="submit"
+            disabled={!canSubmit}
+            className="press inline-flex min-h-11 w-full px-3 py-2 items-center justify-center gap-2 rounded-lg bg-primary text-sm font-medium text-primary-foreground disabled:opacity-50"
+          >
+            <SubmitIcon className="size-4" weight="bold" />
+            {t(busy ? 'common.loading' : 'submit.action')}
+          </button>
+        </fieldset>
       </form>
 
-      <AnimatePresence initial={false}>
-      {outcome ? (
-        <motion.div
-          role="status"
-          initial={{ opacity: 0, y: reduce ? 0 : 6, scale: reduce ? 1 : 0.98 }}
-          animate={{ opacity: 1, y: 0, scale: 1 }}
-          exit={{ opacity: 0 }}
-          transition={{ duration: 0.22, ease: EASE_OUT }}
-          className="mt-6 rounded-xl border border-border bg-card p-4 text-sm"
-        >
+      {outcome && outcome.kind !== 'submitting' ? (
+        <div role="status" className="mt-6 rounded-xl border border-border bg-card p-4 text-sm">
           {/* Three outcomes, three marks. The glyph is what a reader takes in
               first, so accepted, queued and refused are told apart before the
               sentence beside them is read. */}
@@ -219,9 +219,8 @@ export default function SubmitPage() {
               {outcome.message}
             </p>
           )}
-        </motion.div>
+        </div>
       ) : null}
-      </AnimatePresence>
     </Frame>
   )
 }
@@ -229,8 +228,8 @@ export default function SubmitPage() {
 function Frame({ children }: { children: React.ReactNode }) {
   const t = useT()
   return (
-    <div className="mx-auto max-w-lg px-6 py-14">
-      <h1 className="font-display text-4xl tracking-tight [overflow-wrap:anywhere]">{t('submit.title')}</h1>
+    <div className="mx-auto max-w-lg px-4 py-8 [overflow-wrap:anywhere] sm:px-6 sm:py-14">
+      <h1 className="mb-3 font-display text-3xl tracking-tight sm:text-4xl">{t('submit.title')}</h1>
       {children}
     </div>
   )

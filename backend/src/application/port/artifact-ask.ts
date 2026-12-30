@@ -18,6 +18,7 @@ export type AskEvent =
 export interface ArtifactAskInput {
   readonly repoName: string
   readonly question: string
+  readonly signal?: AbortSignal
   readonly queryId?: string
   readonly source: 'ada.dsh_fish'
 }

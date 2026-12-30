@@ -1,10 +1,17 @@
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/shared/ui/motion/tabs'
-import { CopyButton } from '@/shared/ui/copy-button'
+import { useState, type KeyboardEvent } from 'react'
+import { CopySnippet } from '@/shared/ui/copy-snippet'
 import type { ArtifactDetail, InstallPlanDto } from '@/entities/artifact/model/types'
 import { useT } from '@/shared/config/i18n'
 import { HUB_PLUGIN_SPEC } from '@/shared/config/site'
 import { cn } from '@/shared/lib/utils'
 import { AgentIcon, CliIcon, WarningIcon } from '@/shared/ui/icon'
+
+// README heading slugs strip underscores. This namespace keeps their own
+// #install anchors independent of the registry's install controls.
+const METHODS = [
+  { id: 'cli', label: 'install.viaCli', icon: CliIcon },
+  { id: 'plugin', label: 'install.viaPlugin', icon: AgentIcon },
+] as const
 
 /**
  * The install surface — the reason the site exists.
@@ -23,60 +30,98 @@ export function InstallPanel({
   plan: InstallPlanDto
 }) {
   const t = useT()
+  const [method, setMethod] = useState<typeof METHODS[number]['id']>('cli')
+
+  function navigate(event: KeyboardEvent<HTMLButtonElement>) {
+    const { key } = event
+    if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(key)) return
+    event.preventDefault()
+    const adjacent = method === 'cli' ? 'plugin' : 'cli'
+    const next = key === 'Home' ? 'cli' : key === 'End' ? 'plugin' : adjacent
+    setMethod(next)
+    document.getElementById(`hub_install-tab-${next}`)?.focus()
+  }
 
   return (
-    <section className="rounded-xl border border-border bg-card p-5">
-      <h2 className="text-base font-semibold tracking-tight">{t('install.title')}</h2>
+    <section id="hub_install" tabIndex={-1} className="scroll-mt-24 rounded-xl border border-border bg-card p-4 [overflow-wrap:anywhere] sm:p-5">
+      <h2 id="hub_install-title" className="text-base font-semibold tracking-tight">{t('install.title')}</h2>
 
-      <Tabs defaultValue="cli" variant="segment" className="mt-4">
-        {/* Two routes to the same plan, and the marks say which is which before
-            the labels do: a terminal window against the agent that drives it. */}
-        <TabsList>
-          <TabsTrigger value="cli">
-            {({ active }) => (
-              <>
-                <CliIcon className="size-4" weight={active ? 'fill' : 'bold'} />
-                {t('install.viaCli')}
-              </>
-            )}
-          </TabsTrigger>
-          <TabsTrigger value="plugin">
-            {({ active }) => (
-              <>
-                <AgentIcon className="size-4" weight={active ? 'fill' : 'bold'} />
-                {t('install.viaPlugin')}
-              </>
-            )}
-          </TabsTrigger>
-        </TabsList>
+      {/* Keep the first command visible from the initial HTML. Without scripting
+          both labelled methods are available in reading order. */}
+      <div role="tablist" aria-labelledby="hub_install-title" className="mt-3 flex flex-wrap gap-1 [@media(scripting:none)]:hidden">
+        {METHODS.map(({ id, label, icon: Icon }) => {
+          const active = id === method
+          return (
+            <button
+              key={id}
+              id={`hub_install-tab-${id}`}
+              type="button"
+              role="tab"
+              aria-controls={`hub_install-${id}`}
+              aria-selected={active}
+              tabIndex={active ? 0 : -1}
+              onClick={() => setMethod(id)}
+              onKeyDown={navigate}
+              className={cn(
+                'inline-flex min-h-11 items-center justify-center gap-1.5 rounded-full px-3 py-1 text-sm font-medium',
+                active ? 'bg-foreground text-background' : 'material-face',
+              )}
+            >
+              <Icon className="size-4 shrink-0" weight={active ? 'fill' : 'bold'} />
+              {t(label)}
+            </button>
+          )
+        })}
+      </div>
 
-        <TabsContent value="cli">
-          <p className="text-sm leading-relaxed text-muted-foreground">
-            {t('install.viaCliBody')}
-          </p>
-          <div className="mt-3 space-y-2">
-            {plan.manualCommands.map((command, index) => (
-              <CopyBlock key={`${command}-${index}`} text={command} />
-            ))}
-          </div>
-          <p className="mt-3 text-xs text-muted-foreground">
-            {t('install.profileLabel')}: <code className="font-mono">{plan.profile}</code>
-          </p>
-        </TabsContent>
+      <div
+        role="tabpanel"
+        id="hub_install-cli"
+        aria-labelledby="hub_install-tab-cli"
+        tabIndex={0}
+        className={cn('mt-4', method !== 'cli' && 'hidden')}
+      >
+        <h3 className="mb-1 hidden font-medium [@media(scripting:none)]:block">{t('install.viaCli')}</h3>
+        <p className="text-sm leading-relaxed text-muted-foreground">
+          {t('install.viaCliBody')}
+        </p>
+        <div className="mt-3 space-y-2">
+          {plan.manualCommands.map((command, index) => (
+            // Shell comments describe manual steps, so they have no copy button.
+            <CopySnippet
+              key={`${command}-${index}`}
+              text={command}
+              copyable={!command.trimStart().startsWith('#')}
+            />
+          ))}
+        </div>
+        <dl className="mt-3 flex flex-wrap gap-1.5 text-xs text-muted-foreground">
+          <dt>{t('install.profileLabel')}</dt>
+          <dd className="font-mono">{plan.profile}</dd>
+        </dl>
+      </div>
 
-        <TabsContent value="plugin">
-          <p className="text-sm leading-relaxed text-muted-foreground">
-            {t('install.viaPluginBody')}
-          </p>
-          <div className="mt-3 space-y-2">
-            <CopyBlock text={`dsh plugin --profile ${plan.profile} add ${HUB_PLUGIN_SPEC}`} />
-            <CopyBlock text={`install ${artifact.id} from the hub`} muted />
-          </div>
+      <div
+        role="tabpanel"
+        id="hub_install-plugin"
+        aria-labelledby="hub_install-tab-plugin"
+        tabIndex={0}
+        className={cn('mt-4 [@media(scripting:none)]:block', method !== 'plugin' && 'hidden')}
+      >
+        <h3 className="mb-1 hidden font-medium [@media(scripting:none)]:block">{t('install.viaPlugin')}</h3>
+        <p className="text-sm leading-relaxed text-muted-foreground">
+          {t('install.viaPluginBody')}
+        </p>
+        <div className="mt-3 space-y-2">
+          <CopySnippet text={`dsh plugin --profile ${plan.profile} add ${HUB_PLUGIN_SPEC}`} />
+          <CopySnippet text={`install ${artifact.id} from the hub`} className="text-muted-foreground" />
+        </div>
+        {plan.profile !== 'local-dsh' && (
           <p className="mt-3 text-xs text-muted-foreground">
             {t('install.profileNote', { profile: plan.profile })}
           </p>
-        </TabsContent>
-      </Tabs>
+        )}
+      </div>
 
       {plan.warningKeys.length > 0 ? (
         <ul className="mt-5 space-y-2">
@@ -92,33 +137,5 @@ export function InstallPanel({
         </ul>
       ) : null}
     </section>
-  )
-}
-
-/**
- * A command the reader will copy.
- *
- * Comment lines in a plan (`# Copy the composition to …`) are instructions, not
- * commands, so they render muted and without a copy affordance — copying a
- * comment into a shell does nothing and would be a small lie.
- */
-function CopyBlock({ text, muted = false }: { text: string; muted?: boolean }) {
-  const isComment = text.trimStart().startsWith('#')
-
-  return (
-    <div
-      className={cn(
-        'group relative rounded-md border border-border bg-muted/60 px-3 py-2.5 pr-11 font-mono text-[13px] leading-relaxed',
-        (muted || isComment) && 'text-muted-foreground',
-      )}
-    >
-      <pre className="overflow-x-auto whitespace-pre [scrollbar-width:thin]">{text}</pre>
-      {isComment ? null : (
-        <CopyButton
-          text={text}
-          className="absolute right-2 top-2 opacity-0 transition-opacity focus-visible:opacity-100 group-hover:opacity-100"
-        />
-      )}
-    </div>
   )
 }

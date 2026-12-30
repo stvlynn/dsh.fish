@@ -20,14 +20,17 @@ export function askRoutes() {
 
   routes.post('/artifacts/:id/ask', async (context) => {
     const parsed = askBody.parse(await context.req.json())
+    const downstream = new AbortController()
+    const signal = AbortSignal.any([context.req.raw.signal, downstream.signal])
     const session = await context.get('container').useCases.askArtifact.execute({
       artifactId: context.req.param('id'),
       question: parsed.question,
+      signal,
       ...(parsed.queryId === undefined ? {} : { queryId: parsed.queryId }),
       ip: clientIp(context.req.header('cf-connecting-ip')),
     })
 
-    const body = sseStream(session.events)
+    const body = sseStream(session.events, downstream, signal)
     return new Response(body, {
       status: 200,
       headers: {
@@ -55,34 +58,35 @@ export function formatSse(event: AskEvent): string {
   return `event: ${type}\ndata: ${JSON.stringify(data)}\n\n`
 }
 
-function sseStream(events: AsyncIterable<AskEvent>): ReadableStream<Uint8Array> {
+function sseStream(
+  events: AsyncIterable<AskEvent>,
+  downstream: AbortController,
+  signal: AbortSignal,
+): ReadableStream<Uint8Array> {
   const encoder = new TextEncoder()
   return new ReadableStream({
     async start(controller) {
+      const send = (event: AskEvent) => controller.enqueue(encoder.encode(formatSse(event)))
       try {
-        // Comment frame so the status line leaves the Worker before Ada's
-        // first mapped token — otherwise a long scan looks like a hang.
+        // Flush the headers before the upstream scan produces its first token.
         controller.enqueue(encoder.encode(': ask\n\n'))
         for await (const event of events) {
-          controller.enqueue(encoder.encode(formatSse(event)))
-          if (event.type === 'done' || event.type === 'error') break
+          if (signal.aborted) return
+          send(event)
+          if (event.type === 'done' || event.type === 'error') return
         }
+        if (!signal.aborted) send({ type: 'error', message: 'The answer could not be completed.' })
       } catch (error) {
-        if (isDomainError(error)) {
-          const { body } = toApiError(error)
-          controller.enqueue(
-            encoder.encode(
-              formatSse({ type: 'error', message: body.error.message }),
-            ),
-          )
-        } else {
-          controller.enqueue(
-            encoder.encode(formatSse({ type: 'error', message: 'Unexpected server error.' })),
-          )
-        }
+        if (signal.aborted) return
+        const message = isDomainError(error) ? toApiError(error).body.error.message : 'Unexpected server error.'
+        send({ type: 'error', message })
       } finally {
-        controller.close()
+        // A cancelled response is already closed, even during a pending read.
+        if (!downstream.signal.aborted) controller.close()
       }
+    },
+    cancel() {
+      downstream.abort()
     },
   })
 }

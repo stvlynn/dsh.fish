@@ -31,14 +31,14 @@ export function ArtifactCard({ artifact }: { artifact: CardData }) {
     <article
       data-artifact-id={artifact.id}
       data-kind={artifact.kind}
-      className="group relative isolate flex h-full min-w-0 flex-col overflow-hidden rounded-2xl border border-border bg-card p-5 transition-colors hover:border-border-strong focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-ring"
+      className="group relative isolate flex h-full min-w-0 flex-col overflow-hidden rounded-2xl border border-border bg-card p-[clamp(.875rem,2vw,1.25rem)] transition-colors hover:border-border-strong focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-ring"
     >
       {artifact.ogImageUrl ? <ArtifactOgBackdrop src={artifact.ogImageUrl} /> : null}
 
       <div className="relative flex h-full flex-col">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <KindChip kind={artifact.kind} />
-          <span className="flex shrink-0 items-center gap-2">
+          <span className="flex min-w-0 flex-wrap items-center gap-2">
             <GradeBadge grade={artifact.grade} />
             {artifact.verified ? (
               <span
@@ -60,17 +60,17 @@ export function ArtifactCard({ artifact }: { artifact: CardData }) {
             to={`/a/${artifact.id}`}
             className="after:absolute after:inset-0 after:content-['']"
           >
-            {artifact.displayName}
+            <span className="line-clamp-2" title={artifact.displayName}>{artifact.displayName}</span>
           </LocaleLink>
         </h3>
 
-        <p className="mt-1.5 line-clamp-2 text-pretty [overflow-wrap:anywhere] text-sm leading-relaxed text-muted-foreground">
+        <p title={artifact.summary} className="mt-1.5 line-clamp-2 text-pretty [overflow-wrap:anywhere] text-sm leading-relaxed text-muted-foreground">
           {artifact.summary}
         </p>
 
         <div className="mt-auto flex flex-wrap items-center gap-2 pt-5 text-[13px] text-muted-foreground">
           {artifact.author ? (
-            <span className="truncate font-medium">{artifact.author.name}</span>
+            <span className="max-w-full truncate font-medium" title={artifact.author.name}>{artifact.author.name}</span>
           ) : null}
           <span className="ml-auto flex flex-wrap items-center gap-3">
             {artifact.stats.stars > 0 ? (
