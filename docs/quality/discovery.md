@@ -5,6 +5,37 @@ Can someone read the page with scripting disabled? Does a machine client
 receive the right artifact and installation instructions? How much data
 has to cross each boundary?
 
+## Animated illustrations and Sunbeam icons
+
+The same 26-entry fixture at `249ce1e` was served by the production React
+Router build using the local database shim. Chromium 156 at 1280 × 900
+found all 9 home cards and all 24 browse cards without scripting. All six
+Markdown aliases matched their negotiated documents and carried `noindex`.
+The six agent assertions passed, including the pinned revision and profile.
+
+| Gzip bytes | Original `db4015f` | Raised `19b6f29` | Animated `249ce1e` |
+|---|---:|---:|---:|
+| Home JS | 265,184 | 164,468 | 172,849 |
+| Browse JS | 267,977 | 166,272 | 174,288 |
+| Plugin detail JS | 352,700 | 220,496 | 228,506 |
+| Shared CSS | 12,842 | 17,938 | 19,490 |
+| Home HTML | 20,521 | 20,092 | 19,943 |
+| Browse HTML | 26,831 | 26,960 | 26,057 |
+
+Motion adds 8,381 compressed bytes of initial JavaScript to the raised
+home page and 1,552 bytes of shared CSS. Initial home JavaScript remains
+34.8% below the original. Each icon is server-rendered. React registers
+the motion styles after hydration when the user permits motion. The inline
+SVGs add parsing work. The uncompressed HTML measures 150,065 bytes on
+home and 252,636 on browse. Transfer sizes alone do not predict latency.
+
+The [browser checks](../../e2e/catalog-pagination/art-motion.spec.ts) cover
+a single 420w image request at phone width, a single additional 750w
+request after resizing to desktop, keyboard control, off-screen suspension
+and reduced motion. The [icon suite](../../e2e/icons/icon-system.spec.ts)
+checks the search drawing on hover and keyboard focus and switches the
+motion preference while the document stays open.
+
 ## Raised materials
 
 The same 26-entry local fixture compares the original registry at

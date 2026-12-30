@@ -76,7 +76,7 @@ describe('MarketPage', () => {
     stubDefault()
     render(<MarketPage t={translate} />)
 
-    expect(screen.getByRole('heading', { level: 1, name: 'dsh.fish market' })).toBeTruthy()
+    expect(screen.getByRole('heading', { level: 1, name: 'Plugin market' })).toBeTruthy()
     await waitFor(() =>
       expect(screen.getByText(/profile local-dsh/)).toBeTruthy(),
     )

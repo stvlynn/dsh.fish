@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test'
+import { awaitHydration } from '../lib/hydration'
 import { E2E_ORIGIN } from '../lib/origin'
 
 test.beforeEach(async ({ page }) => {
@@ -23,6 +24,7 @@ test('editing all eight digits invalidates consent and ignores a stale claim', a
   })
 
   await page.goto('/device?user_code=11112222', { waitUntil: 'domcontentloaded' })
+  await awaitHydration(page)
   const input = page.getByLabel('Device code', { exact: true })
   const consent = page.getByRole('button', { name: 'Authorize', exact: true })
   await expect(consent).toBeVisible()
@@ -52,6 +54,7 @@ test('failed submission history is retryable and never appears empty', async ({ 
       : route.fulfill({ json: { items: [] } })
   })
   await page.goto('/dashboard', { waitUntil: 'domcontentloaded' })
+  await awaitHydration(page)
   const empty = page.locator('main [data-empty="boat"]')
   await expect(page.getByRole('alert')).toBeVisible()
   await expect(empty).toHaveCount(0)

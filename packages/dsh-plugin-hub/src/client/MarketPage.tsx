@@ -21,7 +21,7 @@ import { useCallback, useEffect, useId, useRef, useState } from 'react'
 import { AccountTab } from './AccountTab.js'
 import { BrowseTab } from './BrowseTab.js'
 import { InstalledTab } from './InstalledTab.js'
-import { StorefrontIcon } from './Icons.js'
+import { CloseIcon, ProfileIcon, StorefrontIcon } from './Icons.js'
 import type { HubTranslate } from './locale.js'
 import { useInventory } from './Inventory.js'
 
@@ -92,57 +92,61 @@ export function MarketPage({ t, onClose }: MarketPageProps): React.JSX.Element {
 
   return (
     <section className="dshFishMarket">
-      <header className="dshFishMarket__header">
-        <div className="dshFishMarket__identity">
-          <span className="dshFishMarket__mark" aria-hidden="true">
-            <StorefrontIcon size={22} />
-          </span>
-          <div className="dshFishMarket__identityText">
+      <div className="dshFishMarket__bar">
+        <header className="dshFishMarket__header">
+          <div className="dshFishMarket__identity">
+            <StorefrontIcon size={23} />
             <h1 className="dshFishMarket__title">{t('market.title')}</h1>
-            {profile && <p className="dshFishMarket__subtitle">{t('intro', { profile })}</p>}
           </div>
-        </div>
-        {onClose !== undefined && (
-          <button className="dshFishMarket__close" type="button" onClick={onClose}>
-            {t('market.close')}
-          </button>
-        )}
-      </header>
+          {profile && (
+            <span className="dshFishMarket__profile" title={t('intro', { profile })}>
+              <ProfileIcon />
+              <span aria-hidden="true">{profile}</span>
+              <span className="dshFish__srOnly">{t('intro', { profile })}</span>
+            </span>
+          )}
+          {onClose !== undefined && (
+            <button className="dshFishMarket__close" type="button" onClick={onClose} aria-label={t('market.close')} title={t('market.close')}>
+              <CloseIcon size={18} />
+            </button>
+          )}
+        </header>
 
-      <div className="dshFishMarket__tabsRow">
-        <div
-          className="dshFishMarket__tabs"
-          role="tablist"
-          aria-label={t('tabs.aria')}
-          onKeyDown={onTabKeyDown}
-        >
-          {TAB_IDS.map((id, index) => {
-            const selected = id === activeId
-            return (
-              <button
-                key={id}
-                ref={(element) => {
-                  tabRefs.current[index] = element
-                }}
-                id={`${tabsId}-tab-${id}`}
-                className={
-                  selected
-                    ? 'dshFishMarket__tab dshFishMarket__tab--active'
-                    : 'dshFishMarket__tab'
-                }
-                type="button"
-                role="tab"
-                aria-selected={selected}
-                aria-controls={`${tabsId}-panel-${id}`}
-                tabIndex={selected ? 0 : -1}
-                onClick={() => {
-                  selectTab(id)
-                }}
-              >
-                {t(`market.tab.${id}` as 'market.tab.browse')}
-              </button>
-            )
-          })}
+        <div className="dshFishMarket__tabsRow">
+          <div
+            className="dshFishMarket__tabs"
+            role="tablist"
+            aria-label={t('tabs.aria')}
+            onKeyDown={onTabKeyDown}
+          >
+            {TAB_IDS.map((id, index) => {
+              const selected = id === activeId
+              return (
+                <button
+                  key={id}
+                  ref={(element) => {
+                    tabRefs.current[index] = element
+                  }}
+                  id={`${tabsId}-tab-${id}`}
+                  className={
+                    selected
+                      ? 'dshFishMarket__tab dshFishMarket__tab--active'
+                      : 'dshFishMarket__tab'
+                  }
+                  type="button"
+                  role="tab"
+                  aria-selected={selected}
+                  aria-controls={`${tabsId}-panel-${id}`}
+                  tabIndex={selected ? 0 : -1}
+                  onClick={() => {
+                    selectTab(id)
+                  }}
+                >
+                  {t(`market.tab.${id}` as 'market.tab.browse')}
+                </button>
+              )
+            })}
+          </div>
         </div>
       </div>
 

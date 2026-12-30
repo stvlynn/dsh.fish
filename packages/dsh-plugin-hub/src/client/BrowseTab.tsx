@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import { catalogQuery, request, type CatalogItem } from './api.js'
-import { CloseIcon, ExternalLinkIcon, SpinnerIcon, VerifiedIcon } from './Icons.js'
+import { CloseIcon, ExpandIcon, ExternalLinkIcon, KindIcon, SearchIcon, SpinnerIcon, VerifiedIcon } from './Icons.js'
 import { describe, InstallButton, InventoryNotice, type Inventory } from './Inventory.js'
 import { detectLocale, type HubLocaleKey, type HubTranslate } from './locale.js'
 import { ReadmeModal } from './ReadmeModal.js'
@@ -50,33 +50,40 @@ export function BrowseTab({ t, inventory }: { t: HubTranslate; inventory: Invent
         }}
       >
         <label className="dshFish__srOnly" htmlFor={inputId}>{t('search.label')}</label>
-        <input
-          id={inputId}
-          ref={input}
-          className="dshFish__input"
-          type="search"
-          value={query}
-          placeholder={t('search.placeholder')}
-          onChange={(event) => { setQuery(event.target.value) }}
-        />
-        <select
-          className="dshFish__select"
-          value={kind}
-          aria-label={t('kind.all')}
-          onChange={(event) => {
-            setKind(event.target.value)
-            setSearch({ query, kind: event.target.value })
-          }}
-        >
-          <option value="">{t('kind.all')}</option>
-          {KINDS.map((value) => <option key={value} value={value}>{t(`kind.${value}`)}</option>)}
-        </select>
-        <button className="dshFish__button" type="submit">{t('search.submit')}</button>
-        {filtered && (
-          <button className="dshFish__buttonQuiet" type="button" onClick={reset}>
-            <CloseIcon size={13} />{t('search.clear')}
+        <div className="dshFish__field">
+          <button className="dshFish__fieldAction" type="submit" aria-label={t('search.submit')} title={t('search.submit')}>
+            <SearchIcon size={17} />
           </button>
-        )}
+          <input
+            id={inputId}
+            ref={input}
+            className="dshFish__input"
+            type="search"
+            value={query}
+            placeholder={t('search.placeholder')}
+            onChange={(event) => { setQuery(event.target.value) }}
+          />
+          {(filtered || query) && (
+            <button className="dshFish__fieldAction" type="button" onClick={reset} aria-label={t('search.clear')} title={t('search.clear')}>
+              <CloseIcon />
+            </button>
+          )}
+        </div>
+        <div className="dshFish__filter">
+          <select
+            className="dshFish__select"
+            value={kind}
+            aria-label={t('kind.all')}
+            onChange={(event) => {
+              setKind(event.target.value)
+              setSearch({ query, kind: event.target.value })
+            }}
+          >
+            <option value="">{t('kind.all')}</option>
+            {KINDS.map((value) => <option key={value} value={value}>{t(`kind.${value}`)}</option>)}
+          </select>
+          <ExpandIcon />
+        </div>
       </form>
 
       {!selectedItem && <InventoryNotice inventory={inventory} t={t} />}
@@ -90,7 +97,7 @@ export function BrowseTab({ t, inventory }: { t: HubTranslate; inventory: Invent
       )}
       {loading && <p className="dshFish__empty" role="status"><SpinnerIcon /> {t('search.loading')}</p>}
       {results && (
-        <p role="status" className={results.items.length ? 'dshFish__count' : 'dshFish__empty'}>
+        <p role="status" className={!results.items.length ? 'dshFish__empty' : filtered || results.total > results.items.length ? 'dshFish__count' : 'dshFish__srOnly'}>
           {!results.items.length ? t('browse.empty') : results.items.length < results.total
             ? t('search.partial', { count: results.items.length, total: results.total })
             : t('search.count', { count: results.items.length })}
@@ -108,14 +115,18 @@ export function BrowseTab({ t, inventory }: { t: HubTranslate; inventory: Invent
             <li className="dshFish__card" key={item.id}>
               <div className="dshFish__cardHead">
                 <button type="button" className="dshFish__cardName" aria-haspopup="dialog" onClick={() => setSelectedItem(item)}>
-                  {item.displayName}
+                  <KindIcon kind={item.kind} />
+                  <span className="dshFish__identity">
+                    <span>{item.displayName}</span>
+                    <span aria-hidden="true" className="dshFish__kindLabel">{kindLabel}</span>
+                  </span>
                 </button>
                 {item.verified && (
                   <span role="img" aria-label={t('browse.verified')} title={t('browse.verified')} className="dshFish__seal">
                     <VerifiedIcon size={16} />
                   </span>
                 )}
-                <span className="dshFish__tag dshFish__tag--kind">{kindLabel}</span>
+                <span className="dshFish__srOnly">{kindLabel}</span>
                 {item.deprecated && <span className="dshFish__tag dshFish__tag--deprecated">{t('browse.deprecated')}</span>}
               </div>
               {summary && !repeated && <p className="dshFish__cardSummary">{summary}</p>}
@@ -124,7 +135,7 @@ export function BrowseTab({ t, inventory }: { t: HubTranslate; inventory: Invent
                 {item.sourceUrl && (
                   <a className="dshFish__link dshFish__link--source" href={item.sourceUrl} target="_blank" rel="noreferrer noopener">
                     <span>{t('browse.source')}</span>
-                    <ExternalLinkIcon size={11} />
+                    <ExternalLinkIcon size={12} />
                   </a>
                 )}
                 <div className="dshFish__cardActions">

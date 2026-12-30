@@ -1,3 +1,9 @@
+import { Bolt } from '@astrafoundry/icons/bolt'
+import { ChevronDown } from '@astrafoundry/icons/chevron-down'
+import { Layers } from '@astrafoundry/icons/layers'
+import { Package } from '@astrafoundry/icons/package'
+import { Search } from '@astrafoundry/icons/search'
+import { Sliders } from '@astrafoundry/icons/sliders'
 import { CircleCheck } from '@astrafoundry/icons/circle-check'
 import { Download } from '@astrafoundry/icons/download'
 import { ExternalLink } from '@astrafoundry/icons/external-link'
@@ -19,6 +25,22 @@ function icon(Glyph: typeof Store, defaultSize: number) {
   return function HubIcon({ size = defaultSize, animated = true, ...props }: Props): React.JSX.Element {
     return <Glyph size={size} animated={motion && animated} {...props} />
   }
+}
+
+export const SearchIcon = icon(Search, 16)
+export const ExpandIcon = icon(ChevronDown, 14)
+export const ProfileIcon = icon(Layers, 15)
+const kinds = new Map([
+  ['bundle', Package], ['profile', Layers], ['skill', Bolt], ['agent-preset', Sliders],
+])
+
+export function KindIcon({ kind }: { kind: string }): React.JSX.Element {
+  const Drawing = kinds.get(kind) ?? Package
+  return (
+    <span className="dshFish__kindIcon" data-kind={kind}>
+      <Drawing size={21} strokeWidth={1.3} animated={motion} />
+    </span>
+  )
 }
 
 export const DownloadIcon = icon(Download, 14)
