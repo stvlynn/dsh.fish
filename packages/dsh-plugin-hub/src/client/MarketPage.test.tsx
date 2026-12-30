@@ -78,7 +78,7 @@ describe('MarketPage', () => {
 
     expect(screen.getByRole('heading', { level: 1, name: 'dsh.fish market' })).toBeTruthy()
     await waitFor(() =>
-      expect(screen.getByText(/into profile local-dsh/)).toBeTruthy(),
+      expect(screen.getByText(/profile local-dsh/)).toBeTruthy(),
     )
   })
 

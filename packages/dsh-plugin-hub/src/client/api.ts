@@ -62,7 +62,8 @@ export interface CatalogItem {
   license?: string
 }
 
-export interface ArtifactDetail extends CatalogItem {
+export interface ArtifactDetail extends Omit<CatalogItem, 'installs'> {
+  stats?: { installs: number }
   readmeMarkdown?: string
   readmeLocale?: string
   readmeMachineTranslated?: boolean
@@ -104,8 +105,9 @@ export class ApiError extends Error {
   }
 }
 
-export async function request<T>(path: string, body?: object): Promise<T> {
+export async function request<T>(path: string, body?: object, signal?: AbortSignal): Promise<T> {
   const response = await fetch(`${API}${path}`, {
+    signal,
     method: body === undefined ? 'GET' : 'POST',
     headers: body === undefined ? undefined : { 'content-type': 'application/json' },
     body: body === undefined ? undefined : JSON.stringify(body),

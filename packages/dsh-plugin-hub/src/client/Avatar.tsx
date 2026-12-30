@@ -15,7 +15,7 @@ export function Avatar({
   size = 36,
   className = '',
   alt,
-}: AvatarProps): JSX.Element {
+}: AvatarProps): React.JSX.Element {
   const [errored, setErrored] = useState(false)
 
   const initial = name?.trim() ? name.trim().charAt(0).toUpperCase() : ''

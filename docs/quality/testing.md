@@ -33,8 +33,9 @@
   (`packages/dsh-plugin-hub/src/http.test.ts`) surfaces a poll failure on
   `GET /state` instead of keeping the waiting copy, and HubSection replaces
   waiting with that error so Sign in is offered again. HubSection also pins
-  silent Install-to-Uninstall, a card click that opens the README dialog, and
-  the signed-in avatar tooltip, and Check for updates when npm has a newer
+  stale-search cancellation, retry and reset, a keyboard-accessible README
+  dialog, explicit build-script consent and shared install state across tabs.
+  It checks the signed-in avatar tooltip and Check for updates for a newer
   `@dsh-fish/hub`. MarkdownView pins headings, badges, fences, lists and
   tables. `/detail` forwards `locale` and returns `readmeMarkdown`.
 
@@ -383,9 +384,10 @@ into a throwaway `$DSH_HOME`, and asserts:
   do not satisfy the running version is skipped at boot, and this is the only
   assertion that catches it;
 - all nine `hub_*` tools exist on the live `ctx.tools`;
-- `GET /api/dsh-fish/state` answers 200 with `profile` naming the profile that
-  booted, and an unknown route answers 404 — the settings section is a view
-  over these routes, so a broken route is a broken page;
+- the local web session uses DSH's own entry URL and cookies when required,
+  with the launch URL omitted from test output. `GET /api/dsh-fish/state`
+  reports the booted profile and an empty inventory. A missing artifact ID
+  returns 400 before any registry lookup. An unknown route returns 404;
 - the CLI builds, prints its version, lists an empty home as JSON, and refuses
   `--profile desktop` before spawning a package manager.
 
@@ -394,7 +396,9 @@ The suite needs a real `@deepseek-ai/dsh` installation: it resolves one from
 `PATH`, and fails loud when neither exists rather than skipping. It never
 touches `~/.dsh`; each run gets a `mkdtemp` sandbox that is removed afterwards
 behind a path guard. It does need the network, since installing the plugin's
-dependencies goes through pnpm. Build first:
+dependencies goes through pnpm. DSH 0.4 creates a single-package workspace
+for each profile. The test allows pnpm 9 to install into that workspace root
+only in the sandbox launcher's child process. Build first:
 
 ```sh
 pnpm --filter @dsh-fish/hub run build

@@ -471,17 +471,19 @@ agent-driven install cannot drift apart.
 `packages/dsh-plugin-hub` publishes as `@dsh-fish/hub` and ships both a host
 plugin and a browser one. The host half registers the `hub_*` tools and, in a
 composition that serves a client, a same-origin API under `/api/dsh-fish`; the
-browser half is a settings section (Browse, Installed, Account) that calls it.
+browser half exposes the same views in the main market panel and Settings.
 That file is CJS wrapped in `window.__ModuleLoader__.load`, which is how the
 harness client loads plugin UI — a published ESM `client.js` never registers
 and the whole client fails to boot.
 
 Every write in that section goes through the same `PlanInstaller` the tools and
 `@dsh-fish/cli` use, so there is one installer and one lockfile no matter which
-surface started the install. Browse installs (or uninstalls) from the card
-without a plan confirmation; the button shows a spinner while the host writes.
-Clicking a card opens a README modal. Catalog search and that detail request
-forward the host locale so summaries and READMEs match the harness language.
+surface started the install. Within each market or Settings view, one inventory
+hook synchronizes cards, the README dialog and the Installed list. The UI
+serializes writes until the lockfile refresh completes. It starts installs with
+build scripts disabled and requires an explicit opt-in for the selected artifact
+when the host returns `BUILD_ALLOWANCE_REQUIRED`. Catalog and README requests
+forward the host locale and abort superseded reads.
 Two things stay host side on purpose. The device
 token lives in `$DSH_HOME/.dsh-fish-token.json` at mode 0600 and never appears
 in a response body, because a bundle running in a WebView must not be able to

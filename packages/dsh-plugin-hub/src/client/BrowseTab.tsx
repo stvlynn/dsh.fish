@@ -1,107 +1,58 @@
-import { useEffect, useState } from 'react'
-
-import {
-  ApiError,
-  catalogQuery,
-  request,
-  type CatalogItem,
-  type HubState,
-  type WriteOutcome,
-} from './api.js'
-import { DownloadIcon, ExternalLinkIcon, SpinnerIcon, TrashIcon, VerifiedIcon } from './Icons.js'
+import { useEffect, useId, useRef, useState } from 'react'
+import { catalogQuery, request, type CatalogItem } from './api.js'
+import { CloseIcon, ExternalLinkIcon, SpinnerIcon, VerifiedIcon } from './Icons.js'
+import { describe, InstallButton, InventoryNotice, type Inventory } from './Inventory.js'
 import { detectLocale, type HubLocaleKey, type HubTranslate } from './locale.js'
 import { ReadmeModal } from './ReadmeModal.js'
 
 const KINDS = ['bundle', 'profile', 'skill', 'agent-preset'] as const
 
-export function BrowseTab({ t }: { t: HubTranslate }): JSX.Element {
+export function BrowseTab({ t, inventory }: { t: HubTranslate; inventory: Inventory }): React.JSX.Element {
   const [query, setQuery] = useState('')
   const [kind, setKind] = useState('')
-  const [items, setItems] = useState<CatalogItem[] | undefined>(undefined)
-  const [installedIds, setInstalledIds] = useState<ReadonlySet<string>>(() => new Set())
-  const [busyId, setBusyId] = useState<string | undefined>(undefined)
-  const [outcome, setOutcome] = useState<WriteOutcome | undefined>(undefined)
-  const [error, setError] = useState<string | undefined>(undefined)
-  const [selectedItem, setSelectedItem] = useState<CatalogItem | null>(null)
-
+  const [search, setSearch] = useState({ query: '', kind: '' })
+  const [results, setResults] = useState<{ total: number; items: CatalogItem[] }>()
+  const [error, setError] = useState<string>()
+  const [selectedItem, setSelectedItem] = useState<CatalogItem>()
+  const input = useRef<HTMLInputElement>(null)
+  const inputId = useId()
   const locale = detectLocale()
 
-  const reloadInstalled = (): void => {
-    request<HubState>('/state').then(
-      (state) => {
-        setInstalledIds(new Set(state.installed.map((item) => item.artifactId)))
-      },
-      () => undefined,
-    )
-  }
-
-  const search = (nextKind = kind): void => {
-    setError(undefined)
-    request<{ items: CatalogItem[] }>(catalogQuery(query, nextKind, locale)).then(
-      (result) => { setItems(result.items) },
-      (failure: unknown) => { setError(describe(failure, t)) },
-    )
-  }
-
   useEffect(() => {
-    search()
-    reloadInstalled()
-  }, [])
-
-  const install = (item: CatalogItem): void => {
-    setBusyId(item.id)
+    const controller = new AbortController()
+    const path = catalogQuery(search.query, search.kind, locale)
+    setResults(undefined)
     setError(undefined)
-    setOutcome(undefined)
-    request<WriteOutcome>('/install', { artifactId: item.id, allowBuildScripts: true }).then(
-      (result) => {
-        setBusyId(undefined)
-        setOutcome(result)
-        setInstalledIds((prev) => new Set([...prev, item.id]))
-        reloadInstalled()
-      },
-      (failure: unknown) => {
-        setBusyId(undefined)
-        setError(describe(failure, t))
-      },
+    request<{ total: number; items: CatalogItem[] }>(path, undefined, controller.signal).then(
+      (next) => { if (!controller.signal.aborted) setResults(next) },
+      (failure: unknown) => { if (!controller.signal.aborted) setError(describe(failure, t)) },
     )
-  }
+    return () => controller.abort()
+  }, [search, locale, t])
 
-  const uninstall = (item: CatalogItem): void => {
-    setBusyId(item.id)
-    setError(undefined)
-    setOutcome(undefined)
-    request<WriteOutcome>('/remove', { artifactId: item.id }).then(
-      (result) => {
-        setBusyId(undefined)
-        setOutcome(result)
-        setInstalledIds((prev) => {
-          const next = new Set(prev)
-          next.delete(item.id)
-          return next
-        })
-        reloadInstalled()
-      },
-      (failure: unknown) => {
-        setBusyId(undefined)
-        setError(describe(failure, t))
-      },
-    )
+  const reset = () => {
+    setKind('')
+    setQuery('')
+    setSearch({ query: '', kind: '' })
+    input.current?.focus()
   }
+  const loading = !results && !error
+  const filtered = Boolean(search.query.trim() || search.kind)
 
   return (
     <div className="dshFish__panelBody">
       <form
+        role="search"
         className="dshFish__search"
         onSubmit={(event) => {
           event.preventDefault()
-          search()
+          setSearch({ query, kind })
         }}
       >
-        <label className="dshFish__srOnly" htmlFor="dsh-fish-search">
-          {t('search.label')}
-        </label>
+        <label className="dshFish__srOnly" htmlFor={inputId}>{t('search.label')}</label>
         <input
-          id="dsh-fish-search"
+          id={inputId}
+          ref={input}
           className="dshFish__input"
           type="search"
           value={query}
@@ -114,122 +65,70 @@ export function BrowseTab({ t }: { t: HubTranslate }): JSX.Element {
           aria-label={t('kind.all')}
           onChange={(event) => {
             setKind(event.target.value)
-            search(event.target.value)
+            setSearch({ query, kind: event.target.value })
           }}
         >
           <option value="">{t('kind.all')}</option>
-          {KINDS.map((value) => (
-            <option key={value} value={value}>
-              {t(`kind.${value}`)}
-            </option>
-          ))}
+          {KINDS.map((value) => <option key={value} value={value}>{t(`kind.${value}`)}</option>)}
         </select>
-        <button className="dshFish__button" type="submit">
-          {t('search.submit')}
-        </button>
+        <button className="dshFish__button" type="submit">{t('search.submit')}</button>
+        {filtered && (
+          <button className="dshFish__buttonQuiet" type="button" onClick={reset}>
+            <CloseIcon size={13} />{t('search.clear')}
+          </button>
+        )}
       </form>
 
-      {error !== undefined && (
-        <p className="dshFish__error" role="alert">
-          {error}
+      {!selectedItem && <InventoryNotice inventory={inventory} t={t} />}
+      {error && (
+        <div className="dshFish__error" role="alert">
+          {error}{' '}
+          <button type="button" className="dshFish__button" onClick={() => setSearch({ query, kind })}>
+            {t('action.retry')}
+          </button>
+        </div>
+      )}
+      {loading && <p className="dshFish__empty" role="status"><SpinnerIcon /> {t('search.loading')}</p>}
+      {results && (
+        <p role="status" className={results.items.length ? 'dshFish__count' : 'dshFish__empty'}>
+          {!results.items.length ? t('browse.empty') : results.items.length < results.total
+            ? t('search.partial', { count: results.items.length, total: results.total })
+            : t('search.count', { count: results.items.length })}
         </p>
       )}
 
-      {outcome !== undefined && (
-        <p className="dshFish__notice" role="status">
-          {outcome.restartRequired ? t('restart.required') : ''}
-        </p>
-      )}
-
-      {items !== undefined && items.length === 0 && (
-        <p className="dshFish__empty">{t('browse.empty')}</p>
-      )}
-
-      <ul className="dshFish__list">
-        {(items ?? []).map((item) => {
-          const isInstalled = installedIds.has(item.id)
-          const isBusy = busyId === item.id
-          const kindKey = `kind.${item.kind}` as HubLocaleKey
-
+      <ul className="dshFish__list" aria-busy={loading}>
+        {results?.items.map((item) => {
+          const kindLabel = t(`kind.${item.kind}` as HubLocaleKey)
+          const summary = item.summary.trim()
+          const repeated = [item.displayName, kindLabel, item.id].some(
+            (label) => label.toLowerCase() === summary.replace(/[.。]+$/, '').toLowerCase(),
+          )
           return (
-            <li
-              className="dshFish__card dshFish__card--clickable"
-              key={item.id}
-              tabIndex={0}
-              role="button"
-              aria-label={item.displayName}
-              onClick={() => { setSelectedItem(item) }}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter' || e.key === ' ') {
-                  if (e.target === e.currentTarget) {
-                    e.preventDefault()
-                    setSelectedItem(item)
-                  }
-                }
-              }}
-            >
+            <li className="dshFish__card" key={item.id}>
               <div className="dshFish__cardHead">
-                <span className="dshFish__cardName">{item.displayName}</span>
-                <span className="dshFish__tag dshFish__tag--kind">{t(kindKey)}</span>
+                <button type="button" className="dshFish__cardName" aria-haspopup="dialog" onClick={() => setSelectedItem(item)}>
+                  {item.displayName}
+                </button>
                 {item.verified && (
-                  <span className="dshFish__tag dshFish__tag--verified">
-                    <VerifiedIcon size={12} />
-                    {t('browse.verified')}
+                  <span role="img" aria-label={t('browse.verified')} title={t('browse.verified')} className="dshFish__seal">
+                    <VerifiedIcon size={16} />
                   </span>
                 )}
-                {item.deprecated && (
-                  <span className="dshFish__tag dshFish__tag--deprecated">
-                    {t('browse.deprecated')}
-                  </span>
-                )}
+                <span className="dshFish__tag dshFish__tag--kind">{kindLabel}</span>
+                {item.deprecated && <span className="dshFish__tag dshFish__tag--deprecated">{t('browse.deprecated')}</span>}
               </div>
-
-              <p className="dshFish__cardSummary">{item.summary}</p>
-
+              {summary && !repeated && <p className="dshFish__cardSummary">{summary}</p>}
               <div className="dshFish__cardFoot">
-                <span className="dshFish__meta">
-                  {t('browse.installs', { count: item.installs })}
-                </span>
+                {item.installs > 0 && <span className="dshFish__meta">{t('browse.installs', { count: item.installs })}</span>}
                 {item.sourceUrl && (
-                  <a
-                    className="dshFish__link dshFish__link--source"
-                    href={item.sourceUrl}
-                    target="_blank"
-                    rel="noreferrer noopener"
-                    onClick={(e) => { e.stopPropagation() }}
-                  >
+                  <a className="dshFish__link dshFish__link--source" href={item.sourceUrl} target="_blank" rel="noreferrer noopener">
                     <span>{t('browse.source')}</span>
                     <ExternalLinkIcon size={11} />
                   </a>
                 )}
                 <div className="dshFish__cardActions">
-                  {isInstalled ? (
-                    <button
-                      className="dshFish__buttonQuiet dshFish__button--destructive"
-                      type="button"
-                      disabled={busyId !== undefined}
-                      onClick={(e) => {
-                        e.stopPropagation()
-                        uninstall(item)
-                      }}
-                    >
-                      {isBusy ? <SpinnerIcon size={13} /> : <TrashIcon size={13} />}
-                      <span>{isBusy ? t('browse.uninstalling') : t('browse.uninstall')}</span>
-                    </button>
-                  ) : (
-                    <button
-                      className="dshFish__button dshFish__button--primary"
-                      type="button"
-                      disabled={busyId !== undefined}
-                      onClick={(e) => {
-                        e.stopPropagation()
-                        install(item)
-                      }}
-                    >
-                      {isBusy ? <SpinnerIcon size={13} /> : <DownloadIcon size={13} />}
-                      <span>{isBusy ? t('browse.installing') : t('browse.install')}</span>
-                    </button>
-                  )}
+                  <InstallButton id={item.id} inventory={inventory} t={t} />
                 </div>
               </div>
             </li>
@@ -237,23 +136,9 @@ export function BrowseTab({ t }: { t: HubTranslate }): JSX.Element {
         })}
       </ul>
 
-      {selectedItem !== null && (
-        <ReadmeModal
-          item={selectedItem}
-          locale={locale}
-          isInstalled={installedIds.has(selectedItem.id)}
-          isBusy={busyId === selectedItem.id}
-          onClose={() => { setSelectedItem(null) }}
-          onInstall={install}
-          onUninstall={uninstall}
-          t={t}
-        />
+      {selectedItem && (
+        <ReadmeModal item={selectedItem} locale={locale} inventory={inventory} onClose={() => setSelectedItem(undefined)} t={t} />
       )}
     </div>
   )
-}
-
-function describe(failure: unknown, t: HubTranslate): string {
-  if (failure instanceof ApiError) return failure.message
-  return t('error.generic')
 }

@@ -1,68 +1,16 @@
-/**
- * Section styling, in the harness's own design tokens with robust fallbacks.
- *
- * `--dsw-alias-*` are the client's theme aliases. We define semantic local `--dsh-*`
- * tokens with fallbacks for both light and dark themes so components and modals never
- * render as transparent or unstyled.
- */
-/**
- * Storefront chrome for the main-column market page.
- *
- * Kept separate from the settings-section rules above on purpose: the section
- * renders inside a settings modal at 760px, while the market owns the whole main
- * column and must fill it. Sharing one block would mean either the section
- * inherits full-bleed rules or the market inherits a max-width it cannot use.
- *
- * The page defines the same semantic tokens as `.dshFish`, because it is a
- * separate React root in a different part of the tree and cannot inherit them.
- */
+/** One local token set for the two surfaces and the native README dialog.
+ * Keep the host's light/dark aliases, including explicit theme overrides.
+ * The harness loads a standalone client bundle without the site's stylesheet. */
 const marketStyles = String.raw`
 .dshFishMarket {
-  --dsh-bg-primary: var(--dsw-alias-bg-primary, #ffffff);
-  --dsh-bg-secondary: var(--dsw-alias-bg-secondary, #f4f4f6);
-  --dsh-bg-card: var(--dsw-alias-bg-card, #ffffff);
-  --dsh-bg-elevated: var(--dsw-alias-bg-elevated, #ffffff);
-  --dsh-border-l1: var(--dsw-alias-border-l1, #e4e4e7);
-  --dsh-border-l2: var(--dsw-alias-border-l2, #ebebee);
-  --dsh-text-primary: var(--dsw-alias-label-primary, #18181b);
-  --dsh-text-secondary: var(--dsw-alias-label-secondary, #52525b);
-  --dsh-text-tertiary: var(--dsw-alias-label-tertiary, #71717a);
-  --dsh-brand-primary: var(--dsw-alias-state-business-primary, #0070f3);
-
+  container: dshMarket / inline-size;
   display: flex;
   flex-direction: column;
   height: 100%;
   min-height: 0;
   overflow: hidden;
   color: var(--dsh-text-primary);
-  background: var(--dsh-bg-primary);
-}
-
-@media (prefers-color-scheme: dark) {
-  .dshFishMarket {
-    --dsh-bg-primary: var(--dsw-alias-bg-primary, #18181b);
-    --dsh-bg-secondary: var(--dsw-alias-bg-secondary, #222226);
-    --dsh-bg-card: var(--dsw-alias-bg-card, #1f1f23);
-    --dsh-bg-elevated: var(--dsw-alias-bg-elevated, #242428);
-    --dsh-border-l1: var(--dsw-alias-border-l1, #3f3f46);
-    --dsh-border-l2: var(--dsw-alias-border-l2, #2e2e33);
-    --dsh-text-primary: var(--dsw-alias-label-primary, #f4f4f5);
-    --dsh-text-secondary: var(--dsw-alias-label-secondary, #a1a1aa);
-    --dsh-text-tertiary: var(--dsw-alias-label-tertiary, #71717a);
-  }
-}
-
-[data-theme="dark"] .dshFishMarket,
-.dark .dshFishMarket {
-  --dsh-bg-primary: var(--dsw-alias-bg-primary, #18181b);
-  --dsh-bg-secondary: var(--dsw-alias-bg-secondary, #222226);
-  --dsh-bg-card: var(--dsw-alias-bg-card, #1f1f23);
-  --dsh-bg-elevated: var(--dsw-alias-bg-elevated, #242428);
-  --dsh-border-l1: var(--dsw-alias-border-l1, #3f3f46);
-  --dsh-border-l2: var(--dsw-alias-border-l2, #2e2e33);
-  --dsh-text-primary: var(--dsw-alias-label-primary, #f4f4f5);
-  --dsh-text-secondary: var(--dsw-alias-label-secondary, #a1a1aa);
-  --dsh-text-tertiary: var(--dsw-alias-label-tertiary, #71717a);
+  background: var(--dsh-canvas);
 }
 
 .dshFishMarket__header {
@@ -73,6 +21,7 @@ const marketStyles = String.raw`
   padding: 20px 28px 14px;
   border-bottom: 1px solid var(--dsh-border-l2);
   flex: none;
+  flex-wrap: wrap;
 }
 .dshFishMarket__identity {
   display: flex;
@@ -88,7 +37,8 @@ const marketStyles = String.raw`
   height: 38px;
   border-radius: 10px;
   color: var(--dsh-brand-primary);
-  background: var(--dsh-bg-secondary);
+  background: var(--dsh-face);
+  box-shadow: var(--dsh-shadow);
   flex: none;
 }
 .dshFishMarket__identityText {
@@ -162,30 +112,11 @@ const marketStyles = String.raw`
   overflow-y: auto;
   padding: 20px 28px 40px;
 }
-.dshFishMarket__pageHead {
-  margin-bottom: 16px;
-}
-.dshFishMarket__pageTitle {
-  margin: 0;
-  font-size: 15px;
-  font-weight: 600;
-}
-.dshFishMarket__pageSubtitle {
-  margin: 2px 0 0;
-  font-size: 12px;
-  color: var(--dsh-text-tertiary);
-}
-
-/* The panels were written for a settings column; give their content the full
-   main-column width instead of the section's 760px cap. */
-.dshFishMarket__panel > .dshFish {
-  max-width: none;
-}
 .dshFishMarket__panel[hidden] {
   display: none;
 }
 
-@media (max-width: 720px) {
+@container dshMarket (max-width: 720px) {
   .dshFishMarket__header,
   .dshFishMarket__tabsRow,
   .dshFishMarket__body {
@@ -197,8 +128,7 @@ const marketStyles = String.raw`
 
 export const styles = String.raw`
 /* Semantic tokens with solid fallbacks */
-.dshFish,
-.dshFish__modalOverlay {
+.dshFish, .dshFishMarket, .dshFish__modalOverlay {
   --dsh-bg-primary: var(--dsw-alias-bg-primary, #ffffff);
   --dsh-bg-secondary: var(--dsw-alias-bg-secondary, #f4f4f6);
   --dsh-bg-elevated: var(--dsw-alias-bg-elevated, #ffffff);
@@ -209,13 +139,12 @@ export const styles = String.raw`
   --dsh-text-primary: var(--dsw-alias-label-primary, #18181b);
   --dsh-text-secondary: var(--dsw-alias-label-secondary, #52525b);
   --dsh-text-tertiary: var(--dsw-alias-label-tertiary, #71717a);
-  --dsh-brand-primary: var(--dsw-alias-state-business-primary, #0070f3);
+  --dsh-brand-primary: var(--dsw-alias-state-business-primary, #0b5bc9);
   --dsh-code-bg: var(--dsw-alias-bg-secondary, #f4f4f6);
 }
 
 @media (prefers-color-scheme: dark) {
-  .dshFish,
-  .dshFish__modalOverlay {
+  :is(.dshFish, .dshFishMarket, .dshFish__modalOverlay) {
     --dsh-bg-primary: var(--dsw-alias-bg-primary, #18181b);
     --dsh-bg-secondary: var(--dsw-alias-bg-secondary, #222226);
     --dsh-bg-elevated: var(--dsw-alias-bg-elevated, #242428);
@@ -226,15 +155,12 @@ export const styles = String.raw`
     --dsh-text-primary: var(--dsw-alias-label-primary, #f4f4f5);
     --dsh-text-secondary: var(--dsw-alias-label-secondary, #a1a1aa);
     --dsh-text-tertiary: var(--dsw-alias-label-tertiary, #71717a);
-    --dsh-brand-primary: var(--dsw-alias-state-business-primary, #0070f3);
+    --dsh-brand-primary: var(--dsw-alias-state-business-primary, #84bdff);
     --dsh-code-bg: var(--dsw-alias-bg-secondary, #242428);
   }
 }
 
-[data-theme="dark"] .dshFish,
-[data-theme="dark"] .dshFish__modalOverlay,
-.dark .dshFish,
-.dark .dshFish__modalOverlay {
+:is([data-theme="dark"], .dark) :is(.dshFish, .dshFishMarket, .dshFish__modalOverlay) {
   --dsh-bg-primary: var(--dsw-alias-bg-primary, #18181b);
   --dsh-bg-secondary: var(--dsw-alias-bg-secondary, #222226);
   --dsh-bg-elevated: var(--dsw-alias-bg-elevated, #242428);
@@ -245,10 +171,22 @@ export const styles = String.raw`
   --dsh-text-primary: var(--dsw-alias-label-primary, #f4f4f5);
   --dsh-text-secondary: var(--dsw-alias-label-secondary, #a1a1aa);
   --dsh-text-tertiary: var(--dsw-alias-label-tertiary, #71717a);
-  --dsh-brand-primary: var(--dsw-alias-state-business-primary, #0070f3);
+  --dsh-brand-primary: var(--dsw-alias-state-business-primary, #84bdff);
   --dsh-code-bg: var(--dsw-alias-bg-secondary, #242428);
 }
 
+.dshFish, .dshFishMarket, .dshFish__modalOverlay {
+  --dsh-canvas: color-mix(in srgb, var(--dsh-bg-primary), #5484be 7%);
+  --dsh-well: color-mix(in srgb, var(--dsh-bg-secondary), #5584bb 8%);
+  --dsh-face: linear-gradient(var(--dsh-bg-card), color-mix(in srgb, var(--dsh-bg-card), #578bc7 8%));
+  --dsh-shadow: inset 0 1px 0 #ffffff35, 0 1px 2px #142c5010, 0 5px 14px -7px #102a4a35;
+  --dsh-inset: inset 0 1px 3px #102a4a28, 0 1px 0 #ffffff35;
+  overflow-wrap: anywhere;
+}
+:is(.dshFish, .dshFishMarket, .dshFish__modalOverlay) :is(button,a):focus-visible {
+  outline: 2px solid var(--dsh-brand-primary);
+  outline-offset: 3px;
+}
 .dshFish {
   max-width: 760px;
   color: var(--dsh-text-primary);
@@ -265,6 +203,7 @@ export const styles = String.raw`
   display: flex;
   align-items: center;
   gap: 10px;
+  flex-wrap: wrap;
 }
 .dshFish__heading {
   margin: 0;
@@ -293,7 +232,7 @@ export const styles = String.raw`
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  transition: all 0.15s ease;
+  transition: color 150ms, background-color 150ms, border-color 150ms, box-shadow 150ms;
 }
 .dshFish__checkUpdateBtn:hover:not(:disabled) {
   color: var(--dsh-text-primary);
@@ -382,9 +321,12 @@ export const styles = String.raw`
 .dshFish__input,
 .dshFish__select {
   border: 1px solid var(--dsh-border-l2);
-  border-radius: 8px;
-  padding: 7px 11px;
-  background: var(--dsh-bg-primary);
+  border-radius: 13px;
+  padding: 8px 12px;
+  min-height: 40px;
+  max-width: 100%;
+  background: var(--dsh-well);
+  box-shadow: var(--dsh-inset);
   color: var(--dsh-text-primary);
   font: inherit;
   font-size: 13px;
@@ -403,9 +345,11 @@ export const styles = String.raw`
 .dshFish__button,
 .dshFish__buttonQuiet {
   border: 1px solid var(--dsh-border-l2);
-  border-radius: 8px;
-  padding: 6px 13px;
-  background: var(--dsh-bg-secondary);
+  border-radius: 12px;
+  padding: 7px 13px;
+  min-height: 36px;
+  background: var(--dsh-face);
+  box-shadow: var(--dsh-shadow);
   color: var(--dsh-text-primary);
   font: inherit;
   font-size: 13px;
@@ -415,10 +359,9 @@ export const styles = String.raw`
   align-items: center;
   justify-content: center;
   gap: 6px;
-  transition: all 0.15s ease;
+  transition: color 150ms, background-color 150ms, border-color 150ms, box-shadow 150ms;
 }
 .dshFish__button:hover:not(:disabled) {
-  background: var(--dsh-bg-primary);
   border-color: var(--dsh-border-l1);
 }
 .dshFish__button:disabled,
@@ -432,6 +375,7 @@ export const styles = String.raw`
   border-radius: 6px;
 }
 .dshFish__buttonQuiet {
+  box-shadow: none;
   background: transparent;
   color: var(--dsh-text-secondary);
 }
@@ -440,15 +384,16 @@ export const styles = String.raw`
   color: var(--dsh-text-primary);
 }
 .dshFish__button--primary {
-  background: var(--dsh-brand-primary);
-  border-color: var(--dsh-brand-primary);
-  color: #ffffff;
+  color: white;
+  background: linear-gradient(#106ede, #064eb9);
+  border-color: #04378055;
+  box-shadow: inset 0 1px 0 #ffffff47, 0 2px 4px #04378028;
 }
 .dshFish__button--primary:hover:not(:disabled) {
-  background: var(--dsh-brand-primary);
-  filter: brightness(1.1);
-  border-color: transparent;
-  color: #ffffff;
+  border-color: #013a8d;
+}
+.dshFish__button:active:not(:disabled) {
+  box-shadow: inset 0 2px 4px #112d5866;
 }
 .dshFish__button--destructive {
   color: #dc2626;
@@ -460,60 +405,91 @@ export const styles = String.raw`
   color: #dc2626;
 }
 
-@keyframes dshFishSpin {
-  from { transform: rotate(0deg); }
-  to { transform: rotate(360deg); }
-}
-.dshFish__spin {
-  animation: dshFishSpin 0.75s linear infinite;
-  display: inline-block;
-  flex-shrink: 0;
-}
-
 .dshFish__list {
   margin: 0;
   padding: 0;
   list-style: none;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 18.5rem), 1fr));
+  gap: 14px;
 }
 .dshFish__card {
-  border: 1px solid var(--dsh-border-l2);
-  border-radius: 12px;
-  padding: 14px 16px;
-  background-color: var(--dsh-bg-card);
+  position: relative;
+  min-width: 0;
+  border: 1px solid var(--dsh-border-l1);
+  border-radius: 18px;
+  padding: 16px;
+  background: var(--dsh-face);
   color: var(--dsh-text-primary);
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  transition: border-color 0.15s ease, box-shadow 0.15s ease, transform 0.15s ease;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+  gap: 10px;
+  box-shadow: var(--dsh-shadow);
 }
-.dshFish__card--clickable {
-  cursor: pointer;
-}
-.dshFish__card--clickable:hover {
-  border-color: var(--dsh-brand-primary);
-  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.08);
-  transform: translateY(-1px);
-}
-.dshFish__card--clickable:focus-visible {
-  outline: 2px solid var(--dsh-brand-primary);
-  outline-offset: 2px;
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .dshFish__card { transition: translate 160ms ease; }
+  .dshFish__card:hover { translate: 0 -2px; }
+  .dshFish__avatarImg, .dshFish__badgeImg, .dshFish__proseImg {
+    transition: scale 180ms ease, translate 180ms ease;
+  }
+  .dshFish__avatarImg:hover, .dshFish__avatarTrigger:is(:hover, :focus-visible) .dshFish__avatarImg {
+    scale: 1.04;
+  }
+  .dshFish__proseImg:hover { scale: 1.008; translate: 0 -1px; }
+  .dshFish__badgeImg:hover, .dshFish__badgeLink:focus-visible .dshFish__badgeImg { translate: 0 -2px; }
 }
 .dshFish__cardHead {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
   flex-wrap: wrap;
 }
 .dshFish__cardName {
-  font-size: 14.5px;
+  font: inherit;
+  font-size: 15px;
+  text-align: left;
   font-weight: 600;
-  letter-spacing: -0.01em;
+  letter-spacing: -.015em;
   color: var(--dsh-text-primary);
+  background: none;
+  padding: 0;
+  border: 0;
+  cursor: pointer;
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
+.dshFish__cardName::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 18px;
+}
+.dshFish__cardName:focus-visible::after {
+  outline: 2px solid var(--dsh-brand-primary);
+  outline-offset: 2px;
+}
+.dshFish__cardFoot :is(a,button) { position: relative; }
+.dshFish__seal {
+  display: inline-flex;
+  color: var(--dsh-brand-primary);
+}
+.dshFish__count {
+  margin: 0;
+  font-size: 12px;
+  color: var(--dsh-text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+.dshFish__approval, .dshFish__empty {
+  border-radius: 14px;
+  background: var(--dsh-well);
+  padding: 16px;
+  box-shadow: var(--dsh-inset);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.dshFish__approval p { margin: 0; flex-basis: 100%; }
 .dshFish__cardSummary {
   margin: 0;
   color: var(--dsh-text-secondary);
@@ -530,7 +506,10 @@ export const styles = String.raw`
   justify-content: space-between;
   gap: 12px;
   flex-wrap: wrap;
-  margin-top: 4px;
+  margin-top: auto;
+  padding-top: 10px;
+  border-top: 1px solid var(--dsh-border-l1);
+  box-shadow: inset 0 1px #ffffff33;
 }
 .dshFish__cardActions {
   display: flex;
@@ -549,7 +528,8 @@ export const styles = String.raw`
   gap: 4px;
 }
 .dshFish__tag--kind {
-  background: var(--dsh-bg-secondary);
+  background: var(--dsh-well);
+  box-shadow: var(--dsh-inset);
   border: 1px solid var(--dsh-border-l2);
   color: var(--dsh-text-secondary);
 }
@@ -672,10 +652,6 @@ export const styles = String.raw`
   cursor: pointer;
   display: inline-flex;
   border-radius: 50%;
-  transition: transform 0.15s ease;
-}
-.dshFish__avatarTrigger:hover {
-  transform: scale(1.04);
 }
 .dshFish__tooltip {
   position: absolute;
@@ -713,7 +689,9 @@ export const styles = String.raw`
   border: 1px solid var(--dsh-border-l2);
   border-radius: 12px;
   padding: 16px 18px;
-  background: var(--dsh-bg-card);
+  background: var(--dsh-face);
+  box-shadow: var(--dsh-shadow);
+  flex-wrap: wrap;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -756,7 +734,9 @@ export const styles = String.raw`
   border: 1px solid var(--dsh-border-l2);
   border-radius: 12px;
   padding: 14px 16px;
-  background: var(--dsh-bg-card);
+  background: var(--dsh-face);
+  box-shadow: var(--dsh-shadow);
+  flex-wrap: wrap;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -779,18 +759,22 @@ export const styles = String.raw`
   gap: 8px;
 }
 
-/* Modal Dialog - Rock solid non-transparent background */
 .dshFish__modalOverlay {
   position: fixed;
   inset: 0;
-  z-index: 99999;
-  background: rgba(0, 0, 0, 0.65);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 24px;
+  margin: auto;
+  width: min(820px, 100% - 24px);
+  max-width: none;
+  max-height: calc(100dvh - 24px);
+  background: none;
+  padding: 0;
+  border: none;
+  border-radius: 18px;
+  overscroll-behavior: contain;
+}
+.dshFish__modalOverlay::backdrop {
+  background: #09182f88;
+  backdrop-filter: blur(4px);
 }
 .dshFish__modal {
   background-color: var(--dsh-bg-modal);
@@ -798,9 +782,7 @@ export const styles = String.raw`
   border: 1px solid var(--dsh-border-l1);
   border-radius: 14px;
   box-shadow: 0 25px 60px -15px rgba(0, 0, 0, 0.4), 0 0 0 1px var(--dsh-border-l1);
-  width: 100%;
-  max-width: 820px;
-  max-height: 85vh;
+  max-height: calc(100dvh - 24px);
   display: flex;
   flex-direction: column;
   overflow: hidden;
@@ -816,7 +798,8 @@ export const styles = String.raw`
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 16px;
+  flex-wrap: wrap;
+  gap: 10px;
   background-color: var(--dsh-bg-modal);
   color: var(--dsh-text-primary);
 }
@@ -856,7 +839,7 @@ export const styles = String.raw`
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  transition: all 0.15s ease;
+  transition: color 150ms, background-color 150ms, border-color 150ms, box-shadow 150ms;
 }
 .dshFish__modalClose:hover {
   color: var(--dsh-text-primary);
@@ -887,7 +870,7 @@ export const styles = String.raw`
   padding: 24px;
   overflow-y: auto;
   flex: 1;
-  min-height: 200px;
+  min-height: min(12rem, 32dvh);
   background-color: var(--dsh-bg-modal);
   color: var(--dsh-text-primary);
 }
@@ -952,7 +935,7 @@ export const styles = String.raw`
   cursor: pointer;
   padding: 2px 6px;
   border-radius: 4px;
-  transition: all 0.15s ease;
+  transition: color 150ms, background-color 150ms, border-color 150ms, box-shadow 150ms;
 }
 .dshFish__codeCopyBtn:hover {
   color: var(--dsh-text-primary);
@@ -1050,6 +1033,22 @@ export const styles = String.raw`
   overflow: hidden;
   clip-path: inset(50%);
   white-space: nowrap;
+}
+.dshFish__modalMeta { overflow-y: auto; }
+@media (max-width: 520px), (max-height: 480px) {
+  .dshFish__modalHead, .dshFish__modalMeta, .dshFish__modalBody { padding: 12px; }
+  .dshFish__modal { max-height: none; }
+  .dshFish__modalBody { flex: auto; overflow: visible; }
+  .dshFish__modalHead { position: sticky; top: 0; z-index: 1; }
+  .dshFish__modalHeadTitle { max-width: 100%; }
+  .dshFish__modalTitle { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .dshFish__tooltip { opacity: 1; }
+  :is(.dshFish, .dshFishMarket, .dshFish__modalOverlay) * {
+    animation: none;
+    transition: none;
+  }
 }
 ${marketStyles}
 `

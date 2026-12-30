@@ -23,7 +23,7 @@ import { BrowseTab } from './BrowseTab.js'
 import { InstalledTab } from './InstalledTab.js'
 import { StorefrontIcon } from './Icons.js'
 import type { HubTranslate } from './locale.js'
-import { request, type HubState } from './api.js'
+import { useInventory } from './Inventory.js'
 
 type TabId = 'browse' | 'installed' | 'account'
 
@@ -47,21 +47,13 @@ export interface MarketPageProps {
  * @param props - the translate function and an optional close affordance.
  * @returns the market page.
  */
-export function MarketPage({ t, onClose }: MarketPageProps): JSX.Element {
+export function MarketPage({ t, onClose }: MarketPageProps): React.JSX.Element {
   const tabsId = useId()
   const tabRefs = useRef<Array<HTMLButtonElement | null>>([])
   const [activeId, setActiveId] = useState<TabId>('browse')
   const [visitedIds, setVisitedIds] = useState<ReadonlySet<TabId>>(() => new Set(['browse']))
-  const [profile, setProfile] = useState<string | undefined>(undefined)
-
-  useEffect(() => {
-    request<HubState>('/state').then(
-      (state) => {
-        setProfile(state.profile)
-      },
-      () => undefined,
-    )
-  }, [])
+  const inventory = useInventory(activeId, t)
+  const profile = inventory.state?.profile
 
   // A panel mounts on first visit and stays mounted afterwards: the catalog
   // keeps its search and the Installed list keeps its scroll position when the
@@ -92,12 +84,6 @@ export function MarketPage({ t, onClose }: MarketPageProps): JSX.Element {
     tabRefs.current[nextIndex]?.focus()
   }, [activeId])
 
-  const subtitle = (id: TabId): string => {
-    if (id === 'browse') return t('market.browse.subtitle')
-    if (id === 'installed') return t('market.installed.subtitle')
-    return t('market.account.subtitle')
-  }
-
   const heading = (id: TabId): string => {
     if (id === 'browse') return t('market.browse.title')
     if (id === 'installed') return t('market.installed.title')
@@ -113,9 +99,7 @@ export function MarketPage({ t, onClose }: MarketPageProps): JSX.Element {
           </span>
           <div className="dshFishMarket__identityText">
             <h1 className="dshFishMarket__title">{t('market.title')}</h1>
-            <p className="dshFishMarket__subtitle">
-              {t('market.subtitle', { profile: profile ?? '…' })}
-            </p>
+            {profile && <p className="dshFishMarket__subtitle">{t('intro', { profile })}</p>}
           </div>
         </div>
         {onClose !== undefined && (
@@ -163,10 +147,7 @@ export function MarketPage({ t, onClose }: MarketPageProps): JSX.Element {
       </div>
 
       <div className="dshFishMarket__body">
-        <div className="dshFishMarket__pageHead">
-          <h2 className="dshFishMarket__pageTitle">{heading(activeId)}</h2>
-          <p className="dshFishMarket__pageSubtitle">{subtitle(activeId)}</p>
-        </div>
+        <h2 className="dshFish__srOnly">{heading(activeId)}</h2>
 
         {TAB_IDS.map((id) =>
           visitedIds.has(id) ? (
@@ -178,8 +159,8 @@ export function MarketPage({ t, onClose }: MarketPageProps): JSX.Element {
               hidden={id !== activeId}
               className="dshFishMarket__panel"
             >
-              {id === 'browse' && <BrowseTab t={t} />}
-              {id === 'installed' && <InstalledTab t={t} />}
+              {id === 'browse' && <BrowseTab t={t} inventory={inventory} />}
+              {id === 'installed' && <InstalledTab t={t} inventory={inventory} />}
               {id === 'account' && <AccountTab t={t} />}
             </div>
           ) : null,

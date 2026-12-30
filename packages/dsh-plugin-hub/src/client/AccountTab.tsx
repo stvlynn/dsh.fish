@@ -19,7 +19,7 @@ const POLL_INTERVAL_MS = 3000
 /**
  * Sign-in, by device flow, and plugin maintenance.
  */
-export function AccountTab({ t }: { t: HubTranslate }): JSX.Element {
+export function AccountTab({ t }: { t: HubTranslate }): React.JSX.Element {
   const [account, setAccount] = useState<AccountState | undefined>(undefined)
   const [version, setVersion] = useState<string | undefined>(undefined)
   const [login, setLogin] = useState<DeviceLogin | undefined>(undefined)
