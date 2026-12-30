@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest'
-import { TITLE_MAX } from '@/shared/config/site'
+import { OG_IMAGE, TITLE_MAX } from '@/shared/config/site'
 import { LOCALE_CODES, translate } from '@/shared/config/i18n'
 import { pageMeta } from './meta'
-import { blogPostingLd, organizationLd, websiteLd } from './structured-data'
+import { blogPostingLd, organizationLd, techArticleLd, websiteLd } from './structured-data'
 import { artifactSearchTitle } from './title'
 import {
   alternates,
@@ -113,6 +113,22 @@ describe('pageMeta', () => {
     expect(canonical[0]!.href).toBe(`${ORIGIN}/ja/a/dsh-hello`)
   })
 
+  it('retains the profile on the Markdown alias alone', () => {
+    const meta = pageMeta({
+      origin: ORIGIN,
+      locale: 'ja',
+      path: '/a/dsh-hello',
+      title: 'dsh-hello',
+      description: 'A bundle.',
+      markdownParams: new URLSearchParams('profile=local-dsh&utm_source=other'),
+    }) as Descriptor[]
+    expect(find(meta, (entry) => entry.type === 'text/markdown' && entry.rel === 'alternate')[0]?.href)
+      .toBe(`${ORIGIN}/ja/a/dsh-hello.md?profile=local-dsh`)
+    for (const link of find(meta, (entry) => entry.rel === 'canonical' || 'hrefLang' in entry)) {
+      expect(link.href).not.toContain('?')
+    }
+  })
+
   it('emits one hreflang alternate per language plus x-default', () => {
     const links = find(indexed, (entry) => entry.rel === 'alternate' && 'hrefLang' in entry)
     expect(links).toHaveLength(LOCALE_CODES.length + 1)
@@ -197,11 +213,26 @@ describe('pageMeta', () => {
       path: '/a/dsh-hello',
       title: 'dsh-hello',
       description: 'A bundle.',
-      imagePath: '/a/dsh-hello/og.png',
+      image: { ...OG_IMAGE, path: '/a/dsh-hello/og.png', alt: 'dsh-hello' },
     }) as Descriptor[]
 
     expect(content(own, 'property', 'og:image')).toBe(`${ORIGIN}/a/dsh-hello/og.png`)
     expect(content(own, 'name', 'twitter:image')).toBe(`${ORIGIN}/a/dsh-hello/og.png`)
+  })
+
+  it('announces the actual editorial cover shape and title', () => {
+    const meta = pageMeta({
+      origin: ORIGIN,
+      locale: 'ja',
+      path: '/blog/notes/post',
+      title: 'Post',
+      description: 'Description',
+      image: { path: '/blog/covers/post.webp', type: 'image/webp', width: 1600, height: 900, alt: 'Post' },
+    }) as Descriptor[]
+    expect(content(meta, 'property', 'og:image:width')).toBe('1600')
+    expect(content(meta, 'property', 'og:image:height')).toBe('900')
+    expect(content(meta, 'property', 'og:image:type')).toBe('image/webp')
+    expect(content(meta, 'name', 'twitter:image:alt')).toBe('Post')
   })
 
   describe('when the page is not for the index', () => {
@@ -295,6 +326,20 @@ describe('websiteLd', () => {
   })
 })
 
+describe('techArticleLd', () => {
+  it('identifies the localized guide without inventing publication facts', () => {
+    const node = techArticleLd(ORIGIN, 'zh-CN', { path: '/docs/cli', title: 'CLI', description: 'Guide' })
+    expect(node).toMatchObject({
+      '@type': 'TechArticle',
+      inLanguage: 'zh-Hans',
+      url: `${ORIGIN}/zh-CN/docs/cli`,
+      publisher: { '@id': `${ORIGIN}/#organization` },
+    })
+    expect(node).not.toHaveProperty('datePublished')
+    expect(node).not.toHaveProperty('author')
+  })
+})
+
 describe('blogPostingLd', () => {
   it('names the article, the author, and the publication date, and nothing invented', () => {
     const node = blogPostingLd(ORIGIN, 'en', {
@@ -303,13 +348,14 @@ describe('blogPostingLd', () => {
       description: 'The harness keeps a small core.',
       datePublished: '2026-08-29T00:00:00.000Z',
       author: 'Steven Lynn',
+      cover: '/blog/covers/everything-is-a-plugin.webp',
     })
     expect(node['@type']).toBe('BlogPosting')
     expect(node.headline).toBe('Everything is a plugin')
     expect(node.datePublished).toBe('2026-08-29T00:00:00.000Z')
     expect(node.author).toEqual({ '@type': 'Person', name: 'Steven Lynn' })
     expect(node).not.toHaveProperty('wordCount')
-    expect(node).not.toHaveProperty('image')
+    expect(node.image).toBe(`${ORIGIN}/blog/covers/everything-is-a-plugin.webp`)
   })
 })
 
@@ -348,6 +394,7 @@ describe('hasMarkdownAlternate', () => {
   it('covers content pages and withholds UI-only paths', () => {
     expect(hasMarkdownAlternate('/')).toBe(true)
     expect(hasMarkdownAlternate('/browse')).toBe(true)
+    expect(hasMarkdownAlternate('/for/code-review')).toBe(true)
     expect(hasMarkdownAlternate('/docs/cli')).toBe(true)
     expect(hasMarkdownAlternate('/blog')).toBe(true)
     expect(hasMarkdownAlternate('/blog/harness')).toBe(true)

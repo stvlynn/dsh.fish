@@ -1,9 +1,8 @@
 import type { ArtifactRepository } from '../../domain/artifact/artifact-repository.js'
-import { buildInstallPlan, installTarget } from '../../domain/artifact/install-plan.js'
 import { DomainError } from '../../domain/shared/error.js'
 import { slug } from '../../domain/shared/slug.js'
 import type { InstallPlanDto } from '../dto/artifact-dto.js'
-import { toInstallPlanDto } from '../dto/artifact-dto.js'
+import { previewInstallPlan } from '../lib/preview-install-plan.js'
 
 export interface ResolveInstallPlanInput {
   readonly artifactId: string
@@ -17,14 +16,11 @@ export interface ResolveInstallPlanInput {
   readonly recordInstall?: boolean
 }
 
-const DEFAULT_PROFILE = 'web'
-
 /**
  * Turn a catalog row into the steps that put it on a machine.
  *
- * Three surfaces call this: the site renders `manualCommands` for copy-paste,
- * and the `@dsh-fish/hub` plugin plus `@dsh-fish/cli` execute `steps`. One resolver
- * means the documented command and the automated install can never disagree.
+ * The hub and CLI execute `steps`. The site uses the same read-only preview
+ * builder for `manualCommands`, without a second repository lookup.
  */
 export class ResolveInstallPlan {
   constructor(private readonly artifacts: ArtifactRepository) {}
@@ -35,19 +31,12 @@ export class ResolveInstallPlan {
     if (!artifact) {
       throw DomainError.notFound('No such artifact.', { artifactId: input.artifactId })
     }
-    if (artifact.deprecated) {
-      // Deprecated rows stay resolvable — a pinned dependency may still need
-      // them — but the caller is told so it can warn before running the plan.
-      // Nothing here blocks the install.
-    }
-
-    const target = installTarget(input.profile ?? DEFAULT_PROFILE)
-    const plan = buildInstallPlan(artifact, target)
+    const plan = previewInstallPlan(artifact, input.profile)
 
     if (input.recordInstall === true) {
       await this.artifacts.incrementInstalls(id, 1)
     }
 
-    return toInstallPlanDto(plan)
+    return plan
   }
 }

@@ -15,7 +15,7 @@ export function GradeBadge({ grade, className }: { grade: QualityGrade; classNam
     <span
       title={t('artifact.gradeTitle', { grade })}
       className={cn(
-        'inline-flex size-5 shrink-0 items-center justify-center rounded-md border text-[11px] font-bold',
+        'material-text inline-flex size-6 shrink-0 items-center justify-center rounded-lg border text-xs font-bold shadow-[inset_0_1px_2px_var(--groove-dark),0_1px_0_var(--groove-light)]',
         GRADE_BADGE[grade],
         className,
       )}

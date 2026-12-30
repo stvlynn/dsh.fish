@@ -30,8 +30,9 @@ export function requireActor(actor: Actor | undefined): Actor {
   return actor
 }
 
+/** Operator actions require an administrator acting in a browser session. */
 export function requireAdmin(actor: Actor | undefined): Actor {
-  const resolved = requireActor(actor)
+  const resolved = requireInteractiveSession(actor)
   if (!resolved.account.isAdmin) {
     throw DomainError.forbidden('This action requires an administrator.')
   }
@@ -39,10 +40,8 @@ export function requireAdmin(actor: Actor | undefined): Actor {
 }
 
 /**
- * A device token authenticates a CLI, not a browser session. It may read the
- * catalog and resolve install plans on the user's behalf, but it may not
- * perform account-shaped writes such as submitting or claiming an artifact —
- * those need a real session, where the user can see what they are approving.
+ * Device grants allow ratings and reviews as the signed-in account.
+ * Publishing, claiming and administration require an interactive session.
  */
 export function requireInteractiveSession(actor: Actor | undefined): Actor {
   const resolved = requireActor(actor)

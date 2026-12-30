@@ -12,7 +12,7 @@ export function MarkdownView({
   docBase,
   assetBase,
   className = '',
-}: MarkdownViewProps): JSX.Element {
+}: MarkdownViewProps): React.JSX.Element {
   if (!source || source.trim() === '') {
     return <div className={`dshFish__prose ${className}`} />
   }
@@ -323,14 +323,14 @@ export function parseMarkdown(
   source: string,
   docBase?: string,
   assetBase?: string,
-): JSX.Element[] {
+): React.JSX.Element[] {
   // Normalize newlines and strip HTML comments
   const cleanSource = source
     .replace(/\r\n/g, '\n')
     .replace(/<!--[\s\S]*?-->/g, '')
 
   const lines = cleanSource.split('\n')
-  const blocks: JSX.Element[] = []
+  const blocks: React.JSX.Element[] = []
   let index = 0
   let blockKey = 0
 
@@ -365,7 +365,7 @@ export function parseMarkdown(
     if (headingMatch && headingMatch[1]) {
       const level = headingMatch[1].length
       const headingContent = headingMatch[2]?.trim() ?? ''
-      const Tag = (`h${Math.min(6, level + 1)}` as keyof JSX.IntrinsicElements)
+      const Tag = (`h${Math.min(6, level + 1)}` as keyof React.JSX.IntrinsicElements)
       blocks.push(
         <Tag key={blockKey++} className={`dshFish__h${level}`}>
           {renderInline(headingContent, docBase, assetBase)}
@@ -406,7 +406,7 @@ export function parseMarkdown(
 
     // 6. Unordered Lists: - item, * item, + item, including task lists [ ] / [x]
     if (/^(\s*)[-*+]\s+(.*)$/.test(rawLine)) {
-      const listItems: JSX.Element[] = []
+      const listItems: React.JSX.Element[] = []
       let itemKey = 0
       while (index < lines.length && /^(\s*)[-*+]\s+(.*)$/.test(lines[index] ?? '')) {
         const itemLine = lines[index] ?? ''
@@ -446,7 +446,7 @@ export function parseMarkdown(
 
     // 7. Ordered Lists: 1. item, 2. item
     if (/^\s*\d+\.\s+(.*)$/.test(rawLine)) {
-      const listItems: JSX.Element[] = []
+      const listItems: React.JSX.Element[] = []
       let itemKey = 0
       while (index < lines.length && /^\s*\d+\.\s+(.*)$/.test(lines[index] ?? '')) {
         const itemLine = lines[index] ?? ''
@@ -551,7 +551,7 @@ function parseTableRow(line: string): string[] {
   return cleaned.split('|').map((c) => c.trim())
 }
 
-function CodeBlock({ code, lang }: { code: string; lang?: string }): JSX.Element {
+function CodeBlock({ code, lang }: { code: string; lang?: string }): React.JSX.Element {
   const [copied, setCopied] = useState(false)
 
   const handleCopy = () => {

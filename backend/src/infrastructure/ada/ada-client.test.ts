@@ -187,3 +187,81 @@ describe('AdaClient', () => {
     expect(events.some((event) => event.type === 'error')).toBe(true)
   })
 })
+
+describe('Ada transport lifetime', () => {
+  const input = { repoName: 'acme/hello', question: 'Hi', source: 'ada.dsh_fish' } as const
+
+  it('holds at most one idle timer and releases it and the socket on abort', async () => {
+    vi.useFakeTimers()
+    try {
+      const socket = new FakeSocket()
+      const close = vi.spyOn(socket, 'close')
+      const request = new AbortController()
+      const client = new AdaClient({
+        fetch: async () => new Response('{}'),
+        openSocket: async () => socket,
+      })
+      const session = await client.start({ ...input, signal: request.signal })
+      const reader = session.events[Symbol.asyncIterator]()
+      for (let i = 0; i < 20; i++) {
+        const next = reader.next()
+        expect(vi.getTimerCount()).toBe(1)
+        socket.emit('message', '{"type":"chunk","data":"abc"}')
+        await expect(next).resolves.toMatchObject({ value: { type: 'delta', text: 'abc' } })
+        expect(vi.getTimerCount()).toBe(0)
+      }
+      const pending = reader.next()
+      request.abort()
+      await expect(pending).resolves.toMatchObject({ done: true })
+      expect(vi.getTimerCount()).toBe(0)
+      expect(close).toHaveBeenCalledOnce()
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('closes a late upgrade after the connect deadline', async () => {
+    vi.useFakeTimers()
+    try {
+      const socket = new FakeSocket()
+      const close = vi.spyOn(socket, 'close')
+      let connect!: (socket: AdaSocket) => void
+      const client = new AdaClient({
+        fetch: async () => new Response('{}'),
+        openSocket: () => new Promise((resolve) => { connect = resolve }),
+        connectTimeoutMs: 30,
+      })
+      const failed = expect(client.start(input)).rejects.toMatchObject({
+        code: 'UNAVAILABLE', details: { phase: 'connect' },
+      })
+      await vi.advanceTimersByTimeAsync(31)
+      await failed
+      connect(socket)
+      await Promise.resolve()
+      expect(close).toHaveBeenCalledOnce()
+      expect(vi.getTimerCount()).toBe(0)
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('bounds the initial POST even before receiving an upgrade URL', async () => {
+    vi.useFakeTimers()
+    try {
+      const client = new AdaClient({
+        totalTimeoutMs: 100,
+        fetch: async (_, init) => new Promise((_, reject) => {
+          init!.signal!.addEventListener('abort', () => reject(init!.signal!.reason))
+        }),
+      })
+      const failed = expect(client.start(input)).rejects.toMatchObject({
+        code: 'UNAVAILABLE', details: { phase: 'query' },
+      })
+      await vi.advanceTimersByTimeAsync(101)
+      await failed
+      expect(vi.getTimerCount()).toBe(0)
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+})

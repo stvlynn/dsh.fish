@@ -16,9 +16,7 @@ describe('BlogPostList', () => {
               {
                 url: '/blog/notes/everything-is-a-plugin',
                 title: 'Everything is a plugin',
-                description: 'How the composition boundary works.',
                 date: '2026-08-29T00:00:00.000Z',
-                seriesId: 'notes',
                 seriesTitle: 'Technical notes',
                 cover: '/blog/covers/everything-is-a-plugin.webp',
               },

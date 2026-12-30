@@ -103,7 +103,7 @@ export function apply(ctx: Context): void {
 }
 
 /** The rail glyph: the harness owns the button, label and selected state. */
-function MarketPanelIcon({ size }: { size: number }): JSX.Element {
+function MarketPanelIcon({ size }: { size: number }): React.JSX.Element {
   return <StorefrontIcon size={size} />
 }
 
@@ -114,7 +114,7 @@ function MarketPanelIcon({ size }: { size: number }): JSX.Element {
  * entry's declared `locale` namespace, and the close affordance from the
  * entry's inject face — never from the shell.
  */
-function MarketPageBound({ t, closeMarket }: { t: HubTranslate; closeMarket: () => void }): JSX.Element {
+function MarketPageBound({ t, closeMarket }: { t: HubTranslate; closeMarket: () => void }): React.JSX.Element {
   return <MarketPage t={t} onClose={closeMarket} />
 }
 

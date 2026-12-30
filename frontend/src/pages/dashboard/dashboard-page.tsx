@@ -1,3 +1,4 @@
+import { EmptyState } from '@/shared/ui/empty-state'
 import { useEffect, useState } from 'react'
 import type { Route } from './+types/dashboard-page'
 import { hubContext } from '@/shared/api/hub-context'
@@ -80,23 +81,6 @@ export function loader({ context, params }: Route.LoaderArgs) {
 export default function DashboardPage() {
   const t = useT()
   const { data: session, isPending } = useSession()
-  const [submissions, setSubmissions] = useState<SubmissionRow[] | null>(null)
-
-  useEffect(() => {
-    if (!session?.user) return
-    let cancelled = false
-    void fetch('/api/v1/submissions/mine')
-      .then((response) => (response.ok ? response.json() : { items: [] }))
-      .then((body) => {
-        if (!cancelled) setSubmissions((body as { items: SubmissionRow[] }).items)
-      })
-      .catch(() => {
-        if (!cancelled) setSubmissions([])
-      })
-    return () => {
-      cancelled = true
-    }
-  }, [session?.user])
 
   if (isPending) return <Frame>{t('common.loading')}</Frame>
 
@@ -105,7 +89,7 @@ export default function DashboardPage() {
       <Frame>
         <LocaleLink
           to="/sign-in?redirect=%2Fdashboard"
-          className="press mt-5 inline-flex items-center gap-2 rounded-lg bg-primary px-5 py-2.5 text-sm font-medium text-primary-foreground"
+          className="press material-face-primary mt-4 inline-flex min-h-11 items-center justify-center gap-2 rounded-full px-5 py-2 text-sm font-medium text-brand-foreground"
         >
           <SignInIcon className="size-4" weight="bold" />
           {t('nav.signIn')}
@@ -116,37 +100,78 @@ export default function DashboardPage() {
 
   return (
     <Frame identity={{ name: session.user.name || session.user.email, image: session.user.image }}>
-      <section className="mt-8">
-        <h2 className="text-base font-semibold tracking-tight">
-          {t('dashboard.mySubmissions')}
-        </h2>
-        {submissions === null ? (
-          <p className="mt-4 text-sm text-muted-foreground">{t('common.loading')}</p>
-        ) : submissions.length === 0 ? (
-          <p className="mt-4 flex items-center gap-2 text-sm text-muted-foreground">
-            <SubmitIcon className="size-4 shrink-0" />
-            {t('dashboard.noSubmissions')}
-          </p>
-        ) : (
-          <ul className="mt-4 divide-y divide-border overflow-hidden rounded-xl border border-border bg-card">
-            {submissions.map((submission) => (
-              <li key={submission.id} className="flex items-center gap-3 px-5 py-3.5 text-sm">
-                <span className="flex-1 truncate font-medium">
-                  {submission.artifactId ? (
-                    <LocaleLink to={`/a/${submission.artifactId}`} className="hover:underline">
-                      {submission.artifactId}
-                    </LocaleLink>
-                  ) : (
-                    submission.id.slice(0, 8)
-                  )}
-                </span>
-                <SubmissionStatus status={submission.status} />
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
+      <Submissions key={session.user.id} />
     </Frame>
+  )
+}
+
+function Submissions() {
+  const t = useT()
+  const [submissions, setSubmissions] = useState<SubmissionRow[] | 'loading' | 'failed'>('loading')
+
+  useEffect(() => {
+    if (submissions !== 'loading') return
+    const controller = new AbortController()
+    const { signal } = controller
+    // Strict Mode can dispose a mount immediately. Let cleanup cancel that
+    // read before dispatch so only the current session consumes a response.
+    queueMicrotask(() => {
+      if (signal.aborted) return
+      void fetch('/api/v1/submissions/mine', { signal })
+        .then(async (response) => {
+          if (!response.ok) throw new Error(`Submission request returned ${response.status}`)
+          const { items } = (await response.json()) as { items: SubmissionRow[] }
+          if (!Array.isArray(items)) throw new Error('Missing submission list')
+          if (!signal.aborted) setSubmissions(items)
+        })
+        .catch(() => {
+          if (!signal.aborted) setSubmissions('failed')
+        })
+    })
+    return () => controller.abort()
+  }, [submissions])
+
+  return (
+    <section className="mt-6">
+      <h2 className="text-sm font-semibold">
+        {t('dashboard.mySubmissions')}
+      </h2>
+      {submissions === 'failed' ? (
+        <EmptyState scene="beacon"><p role="alert">
+          {t('common.error')}{' '}
+          <button type="button" className="press material-face ms-1 min-h-11 rounded-full px-4 text-sm font-medium" onClick={() => setSubmissions('loading')}>
+            {t('common.retry')}
+          </button>
+        </p></EmptyState>
+      ) : submissions === 'loading' ? (
+        <p className="mt-4 text-sm text-muted-foreground">{t('common.loading')}</p>
+      ) : submissions.length === 0 ? (
+        <EmptyState scene="boat">
+          <p>{t('dashboard.noSubmissions')}</p>
+          <LocaleLink to="/submit" className="press material-face-primary inline-flex min-h-11 items-center gap-2 rounded-full px-4 font-medium text-brand-foreground">
+            <SubmitIcon className="size-4" weight="bold" />
+            {t('nav.submit')}
+          </LocaleLink>
+        </EmptyState>
+      ) : (
+        <ul className="material-panel rounded-continuous-xl mt-2 px-4">
+          {submissions.map((submission) => (
+            <li key={submission.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-3 text-sm not-last:material-groove-b">
+              <span className="min-w-0 basis-full font-medium sm:flex-1">
+                {submission.artifactId ? (
+                  <LocaleLink to={`/a/${submission.artifactId}`} className="hover:underline">
+                    {submission.artifactId}
+                  </LocaleLink>
+                ) : (
+                  submission.id.slice(0, 8)
+                )}
+              </span>
+              <SubmissionStatus status={submission.status} />
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
   )
 }
 
@@ -154,7 +179,7 @@ function SubmissionStatus({ status }: { status: SubmissionRow['status'] }) {
   const t = useT()
   const { key, icon: Icon, weight, className } = STATUS[status]
   return (
-    <span className={cn('inline-flex shrink-0 items-center gap-1.5 text-xs', className)}>
+    <span className={cn('inline-flex max-w-full items-center gap-1.5 text-xs', className)}>
       <Icon className="size-4" weight={weight} />
       {t(key)}
     </span>
@@ -170,13 +195,13 @@ interface Identity {
 function Frame({ identity, children }: { identity?: Identity; children: React.ReactNode }) {
   const t = useT()
   return (
-    <div className="mx-auto max-w-3xl px-6 py-14">
-      <div className="flex items-center gap-4">
+    <div className="mx-auto max-w-3xl px-4 py-6 [overflow-wrap:anywhere] sm:px-6 sm:py-10">
+      <div className="flex items-center gap-3">
         {identity ? <Avatar src={identity.image} name={identity.name} size="lg" /> : null}
         <div className="min-w-0">
-          <h1 className="text-2xl font-semibold tracking-tight">{t('dashboard.title')}</h1>
+          <h1 className="font-display text-3xl tracking-tight sm:text-4xl">{t('dashboard.title')}</h1>
           {identity ? (
-            <p className="truncate text-sm text-muted-foreground">{identity.name}</p>
+            <p className="mt-1 text-sm text-muted-foreground">{identity.name}</p>
           ) : null}
         </div>
       </div>

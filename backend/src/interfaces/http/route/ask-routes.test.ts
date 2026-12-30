@@ -129,3 +129,42 @@ describe('POST /api/v1/artifacts/:id/ask', () => {
     await expect(limited.json()).resolves.toMatchObject({ error: { code: 'RATE_LIMITED' } })
   })
 })
+
+describe('stream lifetime', () => {
+  const path = '/api/v1/artifacts/dsh-postgres-mcp/ask'
+  const request = { method: 'POST', body: JSON.stringify({ question: 'Hi' }) }
+
+  it('marks an interrupted stream as an error, preserving its partial text', async () => {
+    const response = await app({
+      artifact: github, events: [{ type: 'delta', text: 'partial' }],
+    }).request(path, request)
+    const text = await response.text()
+    expect(text).toContain('partial')
+    expect(text).toContain('event: error')
+    expect(text).not.toContain('event: done')
+  })
+
+  it('cancels a pending upstream read when the downstream body is cancelled', async () => {
+    let released!: () => void
+    const stopped = new Promise<void>((resolve) => { released = resolve })
+    const port: ArtifactAskPort = {
+      start: async ({ signal }) => ({
+        queryId: 'test',
+        events: (async function* () {
+          try {
+            await new Promise<void>((resolve) => signal!.addEventListener('abort', () => resolve()))
+            yield { type: 'delta', text: 'late' }
+          } finally {
+            released()
+          }
+        })(),
+      }),
+    }
+    const response = await app({ artifact: github, port }).request(path, request)
+    const reader = response.body!.getReader()
+    await reader.read()
+    await reader.cancel()
+    await stopped
+    await expect(reader.read()).resolves.toMatchObject({ done: true })
+  })
+})

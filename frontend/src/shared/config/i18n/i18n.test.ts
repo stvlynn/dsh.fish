@@ -7,7 +7,7 @@ import { CATEGORIES } from '@dsh-fish/backend/domain/artifact/category.js'
 import { Artifact } from '@dsh-fish/backend/domain/artifact/artifact.js'
 import { buildInstallPlan, installTarget } from '@dsh-fish/backend/domain/artifact/install-plan.js'
 import { githubSource, npmSource } from '@dsh-fish/backend/domain/artifact/source-ref.js'
-import { CATALOGS, DEFAULT_LOCALE, LOCALES, LOCALE_CODES, translate } from './index'
+import { CATALOGS, catalogUrl, DEFAULT_LOCALE, LOCALES, LOCALE_CODES, translate } from './index'
 import { readLocaleCookie } from './locales'
 import {
   canonicalLocaleRedirect,
@@ -40,6 +40,14 @@ function placeholders(value: string): string[] {
 }
 
 describe('catalog parity', () => {
+  it('ships one distinct preload URL per translated document', () => {
+    expect(catalogUrl(DEFAULT_LOCALE)).toBeUndefined()
+    const translated = LOCALE_CODES.filter((locale) => locale !== DEFAULT_LOCALE)
+    const urls = translated.map(catalogUrl)
+    expect(urls.every(Boolean)).toBe(true)
+    expect(new Set(urls).size).toBe(translated.length)
+  })
+
   it('registers a catalog for every declared locale, and no others', () => {
     expect(Object.keys(CATALOGS).sort()).toEqual([...LOCALE_CODES].sort())
   })
@@ -261,6 +269,9 @@ describe('preference redirects', () => {
     expect(preferredLocaleRedirect('/feed.xml', '', 'dsh_locale=ja', HTML)).toBeUndefined()
     expect(preferredLocaleRedirect('/api/v1/catalog/snapshot', '', 'dsh_locale=ja', HTML)).toBeUndefined()
     expect(preferredLocaleRedirect('/browse', '', 'dsh_locale=ja', 'text/markdown')).toBeUndefined()
+    expect(
+      preferredLocaleRedirect('/browse', '', 'dsh_locale=ja', 'text/markdown, text/html;q=0.2'),
+    ).toBeUndefined()
     expect(preferredLocaleRedirect('/a/x/og.png', '', 'dsh_locale=ja', HTML)).toBeUndefined()
   })
 })

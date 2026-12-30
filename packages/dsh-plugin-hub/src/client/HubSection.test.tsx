@@ -2,7 +2,7 @@
  * @vitest-environment jsdom
  */
 
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { HubSection } from './HubSection.js'
 import { type HubState } from './api.js'
@@ -57,6 +57,9 @@ const CARD = {
 describe('HubSection', () => {
   beforeEach(() => {
     vi.unstubAllGlobals()
+    // jsdom has a dialog element but no native top layer.
+    HTMLDialogElement.prototype.showModal = function () { this.open = true }
+    HTMLDialogElement.prototype.close = function () { this.open = false }
   })
 
   afterEach(() => {
@@ -135,7 +138,7 @@ describe('HubSection', () => {
     const card = await screen.findByRole('button', { name: 'Release notes' })
     fireEvent.click(card)
 
-    expect(await screen.findByRole('dialog')).toBeDefined()
+    expect((await screen.findByRole('dialog')).getAttribute('aria-labelledby')).toBeTruthy()
     expect(await screen.findByText('Release Notes Plugin')).toBeDefined()
     expect(await screen.findByText(/This is the documentation/)).toBeDefined()
 
@@ -145,6 +148,84 @@ describe('HubSection', () => {
     await waitFor(() => {
       expect(screen.queryByRole('dialog')).toBeNull()
     })
+  })
+
+  it('keeps newer search results when a superseded request finishes last', async () => {
+    let resolveFirst!: (response: Response) => void
+    const first = new Promise<Response>((resolve) => { resolveFirst = resolve })
+    let oldSignal: AbortSignal | undefined
+    vi.stubGlobal('fetch', (path: string, init?: RequestInit) => {
+      if (path.endsWith('/state')) return Promise.resolve(Response.json(STATE))
+      if (path.includes('q=recent')) return Promise.resolve(Response.json({ total: 1, items: [CARD] }))
+      oldSignal = init?.signal ?? undefined
+      return first
+    })
+    render(<HubSection t={translate} />)
+    expect(screen.getByRole('status').textContent?.trim()).toBe('Searching…')
+    fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'recent' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Search' }))
+    await screen.findByRole('button', { name: 'Release notes' })
+    expect(oldSignal?.aborted).toBe(true)
+    await act(async () => resolveFirst(Response.json({ total: 0, items: [] })))
+    expect(screen.queryByText('No artifact matches.')).toBeNull()
+    expect(screen.getByRole('button', { name: 'Install' }).closest('[role=button], button:not(.dshFish__button)')).toBeNull()
+  })
+
+  it('retries a failed catalog read and clears an empty search', async () => {
+    let failed = false
+    stubFetch({
+      'GET /state': { body: STATE },
+      'GET /catalog': () => {
+        if (failed) return { body: { total: 1, items: [CARD] } }
+        failed = true
+        return { status: 502, body: { error: 'Catalog unavailable' } }
+      },
+      'GET /catalog?q=missing&locale=en-US': { body: { total: 0, items: [] } },
+    })
+    render(<HubSection t={translate} />)
+    fireEvent.click(await screen.findByRole('button', { name: 'Retry' }))
+    await screen.findByRole('button', { name: 'Release notes' })
+    fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'missing' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Search' }))
+    await screen.findByText('No artifact matches.')
+    fireEvent.click(screen.getByRole('button', { name: 'Reset' }))
+    await screen.findByRole('button', { name: 'Release notes' })
+    expect(document.activeElement).toBe(screen.getByRole('searchbox'))
+  })
+
+  it('asks before enabling a source build and synchronizes removals across tabs', async () => {
+    const allowances: boolean[] = []
+    let installed = false
+    vi.stubGlobal('fetch', async (path: string, init?: RequestInit) => {
+      if (path.endsWith('/state')) {
+        const item = { artifactId: CARD.id, kind: CARD.kind, installedAt: '2026-01-01' }
+        return Response.json({ ...STATE, installed: installed ? [item] : [] })
+      }
+      if (path.includes('/catalog')) return Response.json({ total: 1, items: [CARD] })
+      if (path.endsWith('/install')) {
+        const body = JSON.parse(String(init?.body))
+        allowances.push(body.allowBuildScripts)
+        if (!body.allowBuildScripts) {
+          return Response.json({ code: 'BUILD_ALLOWANCE_REQUIRED', error: 'needs approval' }, { status: 409 })
+        }
+        installed = true
+      } else if (path.endsWith('/remove')) installed = false
+      else throw new Error('Unexpected route ' + path)
+      return Response.json({ artifactId: CARD.id, restartRequired: false, steps: [] })
+    })
+    render(<HubSection t={translate} />)
+    fireEvent.click(await screen.findByRole('button', { name: 'Install' }))
+    const allow = await screen.findByRole('button', { name: 'Allow build scripts and install' })
+    expect(allowances).toEqual([false])
+    expect(screen.getByRole('alert').textContent).toContain('release-notes')
+    fireEvent.click(allow)
+    await screen.findByRole('button', { name: 'Uninstall' })
+    expect(allowances).toEqual([false, true])
+    fireEvent.click(screen.getByRole('tab', { name: 'Installed' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Uninstall' }))
+    await screen.findByText('No installs in this profile yet.')
+    fireEvent.click(screen.getByRole('tab', { name: 'Browse' }))
+    await screen.findByRole('button', { name: 'Install' })
   })
 
   it('renders user avatar and tooltip when signed in', async () => {

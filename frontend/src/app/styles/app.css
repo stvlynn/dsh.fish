@@ -1,87 +1,97 @@
 @import 'tailwindcss';
+/* Use AstraFoundry materials and type with the registry's ocean colors. */
+@import '@astrafoundry/design/tokens/material.css';
+@import '@astrafoundry/design/fonts/cjk.css';
+@import './fallbacks.css';
+@import './art.css';
+@import '@fontsource-variable/ibm-plex-sans/wght.css';
+@import '@fontsource/fraunces/latin-400.css';
+@import '@fontsource/jetbrains-mono/latin-400.css';
 
-/**
- * Design tokens.
- *
- * beui components are written against this semantic vocabulary
- * (`bg-card`, `text-muted-foreground`, `border-border-strong`, `bg-primary`),
- * so defining it here is what lets a component be pulled from the registry and
- * dropped in without editing its classes.
- *
- * The palette is deliberately not the stock shadcn one, and it is deliberately
- * small: a near-neutral ground and exactly one accent. Colour is scarce so that
- * where it does appear — the primary action, a verified badge — it means
- * something. Artifact kinds are told apart by their name and their mark, not by
- * a hue.
- *
- * THE ACCENT IS THE BRAND MARK'S OWN BLUE, sampled from `icons/whale-brand.png`
- * rather than chosen: the whale's body is `oklch(0.529 0.257 263)` over 44% of the
- * mark, its shadow is the same hue at `0.320 0.164`, and the plugin tiles on the
- * social card are drawn in that hue too. So the accent is hue 263 at the lightness
- * each theme can carry, and no other hue is introduced — the whale's cyan belly is
- * part of the artwork, not a second accent this UI may spend.
- *
- * THE NEUTRALS ARE COOL, at the same hue as the foreground, because the ground the
- * brand is drawn on is cool: the social card is `oklch(0.148 0.035 242)`. An earlier
- * version mixed a warm paper ground (hue 106) with a cool foreground (hue 250),
- * which left the greys disagreeing with each other and made a blue accent look
- * slightly dirty on top of them. One hue for every neutral, and dark mode's ground
- * sits close to the card's own value so arriving from a shared link is continuous.
- *
- * EVERY VALUE IS INSIDE sRGB. `oklch()` will happily accept a chroma no display can
- * show, and the browser then gamut-maps it, so the colour that ships is not the
- * colour that was authored. Three tokens here used to do that. `palette.test.ts`
- * now fails the build on both that and on a contrast regression.
- *
- * NOTE ON NAMING: the raw properties below (`--bg`, `--fg`, …) deliberately do
- * NOT share names with the `@theme inline` keys that consume them. `inline`
- * substitutes the resolved value straight into each utility, so a theme key
- * defined as `var(--color-background)` bakes the light value into
- * `bg-background` and no `.dark` override can ever reach it — the dark theme
- * silently renders light. Keeping the two layers separately named is what makes
- * it work.
- */
+@custom-variant dark {
+  &:where(.dark, .dark *) {
+    @slot;
+  }
+  @media (prefers-color-scheme: dark) {
+    &:where(:root:not(.light), :root:not(.light) *) {
+      @slot;
+    }
+  }
+}
 
-/* Dark mode is either an explicit choice (`.dark` / `.light` on <html>, written
-   by the server from a cookie) or, absent a choice, the system preference. */
-@custom-variant dark (&:where(.dark, .dark *));
+@theme inline {
+  --font-display: var(--font-stack-display);
+  --font-sans: var(--font-stack-sans);
+  --font-mono: var(--font-stack-mono);
+  --radius-lg: 10px;
+  --radius-xl: 14px;
+  --radius-2xl: 18px;
+  --radius-3xl: 24px;
 
-@theme {
-  --font-sans:
-    'IBM Plex Sans', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
-  --font-mono:
-    'IBM Plex Mono', ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace;
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  /* Keep text and badges in ink. Brand colors are for the primary action. */
+  --color-primary: var(--foreground);
+  --color-primary-foreground: var(--background);
+  --color-brand: var(--primary);
+  --color-brand-foreground: var(--primary-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-border-strong: var(--line-strong);
+  --color-ring: var(--foreground);
 }
 
 @layer base {
   :root {
-    --bg: oklch(0.985 0.004 250);
-    --fg: oklch(0.21 0.014 250);
-    --card: oklch(1 0 0);
-    --card-fg: oklch(0.21 0.014 250);
-    --muted: oklch(0.965 0.006 250);
-    --muted-fg: oklch(0.505 0.017 250);
-    --primary: oklch(0.52 0.19 263);
-    --primary-fg: oklch(0.99 0.003 263);
-    --accent: oklch(0.95 0.023 263);
-    --accent-fg: oklch(0.38 0.14 263);
-    --destructive: oklch(0.565 0.19 25);
-    --line: oklch(0.916 0.008 250);
-    --line-strong: oklch(0.83 0.014 250);
-    --ring-color: oklch(0.52 0.19 263);
-    /* Edge of the plugin page when the ask column is open — a drop to the
-       right, where that column sits. */
-    --shadow-column: 8px 0 24px color-mix(in oklch, var(--fg) 16%, transparent);
+    --font-latin-display: 'Fraunces', 'Fraunces Fallback';
+    --font-latin-sans: 'IBM Plex Sans Variable', 'IBM Plex Sans Fallback';
+    --font-latin-mono: 'JetBrains Mono', 'JetBrains Mono Fallback';
+    color-scheme: light;
+    --background: hsl(212 42% 95%);
+    --foreground: hsl(218 60% 14%);
+    --card: hsl(0 0% 100%);
+    --card-foreground: var(--foreground);
+    --muted: hsl(212 39% 91%);
+    --muted-foreground: hsl(215 24% 37%);
+    --primary: hsl(216 93% 43%);
+    --primary-foreground: hsl(0 0% 100%);
+    --accent: hsl(210 95% 91%);
+    --accent-foreground: hsl(217 85% 32%);
+    --border: hsl(213 34% 86%);
+    --line-strong: hsl(214 26% 69%);
+    /* AstraFoundry material roles. The entire registry is one raised layer. */
+    --raised-face-from: hsl(0 0% 100%);
+    --raised-face-to: hsl(213 41% 93%);
+    --raised-face-pressed: hsl(213 33% 90%);
+    --raised-edge: rgb(23 52 89 / 0.15);
+    --raised-highlight: rgb(255 255 255 / 0.96);
+    --raised-shadow: 0 1px 1px rgb(18 49 88 / 0.09), 0 3px 6px -2px rgb(18 49 88 / 0.13);
+    --raised-shadow-pressed: inset 0 1px 3px rgb(10 36 72 / 0.18), 0 1px 0 var(--groove-light);
+    --raised-text-shadow: 0 1px 0 rgb(255 255 255 / 0.88);
+    --raised-primary-from: hsl(214 93% 48%);
+    --raised-primary-to: hsl(218 95% 40%);
+    --raised-primary-edge: rgb(0 43 134 / 0.4);
+    --raised-primary-highlight: rgb(255 255 255 / 0.4);
+    --panel-face-from: hsl(210 60% 99%);
+    --panel-face-to: hsl(215 46% 96%);
+    --panel-highlight: hsl(0 0% 100%);
+    --panel-sheen: rgb(255 255 255 / 0.82);
+    --panel-edge: rgb(19 50 91 / 0.13);
+    --panel-shadow: 0 1px 1px rgb(18 43 82 / 0.08), 0 5px 12px -4px rgb(23 55 96 / 0.14);
+    --well-face: hsl(213 34% 91%);
+    --well-shadow: inset 0 1px 2px rgb(32 60 97 / 0.15), inset 0 2px 5px rgb(22 60 110 / 0.05);
+    --groove-dark: rgb(22 55 97 / 0.12);
+    --groove-light: rgb(255 255 255 / 0.94);
+    --shadow-3: 0 2px 3px rgb(20 47 86 / 0.08), 0 12px 28px -6px rgb(16 43 84 / 0.2);
+    --destructive: hsl(10 76% 42%);
 
-    /*
-     * Catalog-card Social preview. The image is a texture behind type, not a
-     * hero: low opacity, desaturated, and blurred so GitHub's generated cards
-     * (which contain text) cannot compete with the title. Theme values live
-     * here so components never scatter `dark:` overlays.
-     *
-     * Light mode blurs harder and dims further than dark: on a white card the
-     * preview's bright areas otherwise read as stains instead of a wash.
-     */
+    /* A GitHub preview is a decorative texture. The scrim keeps small text legible over bright and dark previews. */
     --artifact-og-opacity: 0.32;
     --artifact-og-opacity-hover: 0.4;
     --artifact-og-saturate: 0.88;
@@ -89,125 +99,96 @@
     --artifact-og-scale: 1.15;
     --artifact-og-scrim: linear-gradient(
       180deg,
-      color-mix(in oklch, var(--card) 28%, transparent) 0%,
-      color-mix(in oklch, var(--card) 52%, transparent) 38%,
-      color-mix(in oklch, var(--card) 82%, transparent) 72%,
-      var(--card) 100%
+      color-mix(in oklab, var(--card) 60%, transparent) 0%,
+      color-mix(in oklab, var(--card) 66%, transparent) 38%,
+      color-mix(in oklab, var(--card) 82%, transparent) 72%,
+      var(--panel-face-to) 100%
     );
   }
 
-  /* Explicit dark choice. */
-  :root.dark {
-    --bg: oklch(0.155 0.028 250);
-    --fg: oklch(0.96 0.005 250);
-    --card: oklch(0.196 0.03 250);
-    --card-fg: oklch(0.96 0.005 250);
-    --muted: oklch(0.238 0.032 250);
-    --muted-fg: oklch(0.685 0.02 250);
-    --primary: oklch(0.72 0.145 263);
-    --primary-fg: oklch(0.16 0.05 263);
-    --accent: oklch(0.3 0.07 263);
-    --accent-fg: oklch(0.84 0.079 263);
-    --destructive: oklch(0.655 0.17 25);
-    --line: oklch(0.275 0.03 250);
-    --line-strong: oklch(0.375 0.035 250);
-    --ring-color: oklch(0.72 0.145 263);
-    color-scheme: dark;
-    --shadow-column: inset -1px 0 0 color-mix(in oklch, var(--fg) 12%, transparent);
-
-    --artifact-og-opacity: 0.38;
-    --artifact-og-opacity-hover: 0.48;
-    --artifact-og-saturate: 0.8;
-    --artifact-og-blur: 7px;
-    --artifact-og-scrim: linear-gradient(
-      180deg,
-      color-mix(in oklch, var(--card) 22%, transparent) 0%,
-      color-mix(in oklch, var(--card) 48%, transparent) 36%,
-      color-mix(in oklch, var(--card) 78%, transparent) 70%,
-      var(--card) 100%
-    );
-  }
-
-  /* No explicit choice yet: follow the system. `:not(.light)` is what lets an
-     explicit light choice win over a dark OS setting. */
-  @media (prefers-color-scheme: dark) {
-    :root:not(.light) {
-      --bg: oklch(0.155 0.028 250);
-      --fg: oklch(0.96 0.005 250);
-      --card: oklch(0.196 0.03 250);
-      --card-fg: oklch(0.96 0.005 250);
-      --muted: oklch(0.238 0.032 250);
-      --muted-fg: oklch(0.685 0.02 250);
-      --primary: oklch(0.72 0.145 263);
-      --primary-fg: oklch(0.16 0.05 263);
-      --accent: oklch(0.3 0.07 263);
-      --accent-fg: oklch(0.84 0.079 263);
-      --destructive: oklch(0.655 0.17 25);
-      --line: oklch(0.275 0.03 250);
-      --line-strong: oklch(0.375 0.035 250);
-      --ring-color: oklch(0.72 0.145 263);
+  /* One definition covers the explicit and OS-selected dark surfaces. */
+  :root {
+    @variant dark {
       color-scheme: dark;
-      --shadow-column: inset -1px 0 0 color-mix(in oklch, var(--fg) 12%, transparent);
-
+      --background: hsl(219 53% 7%);
+      --foreground: hsl(211 55% 96%);
+      --card: hsl(217 45% 12%);
+      --muted: hsl(216 35% 18%);
+      --muted-foreground: hsl(211 30% 75%);
+      --primary: hsl(206 98% 69%);
+      --primary-foreground: hsl(218 66% 10%);
+      --accent: hsl(214 64% 24%);
+      --accent-foreground: hsl(205 100% 83%);
+      --border: hsl(216 34% 23%);
+      --line-strong: hsl(214 23% 43%);
+      --raised-face-from: hsl(215 34% 26%);
+      --raised-face-to: hsl(217 40% 19%);
+      --raised-face-pressed: hsl(217 42% 14%);
+      --raised-edge: rgb(0 6 18 / 0.56);
+      --raised-highlight: rgb(206 231 255 / 0.19);
+      --raised-shadow: 0 1px 1px rgb(0 0 0 / 0.35), 0 3px 6px -2px rgb(0 0 0 / 0.5);
+      --raised-shadow-pressed: inset 0 2px 4px rgb(0 0 0 / 0.36), 0 1px 0 var(--groove-light);
+      --raised-text-shadow: 0 -1px 0 rgb(0 0 0 / 0.55);
+      --raised-primary-from: hsl(204 100% 76%);
+      --raised-primary-to: hsl(210 94% 62%);
+      --raised-primary-edge: rgb(2 9 24 / 0.65);
+      --raised-primary-highlight: rgb(255 255 255 / 0.6);
+      --panel-face-from: hsl(216 41% 16%);
+      --panel-face-to: hsl(218 46% 11%);
+      --panel-highlight: rgb(202 229 255 / 0.15);
+      --panel-sheen: rgb(185 218 255 / 0.065);
+      --panel-edge: rgb(0 5 16 / 0.55);
+      --panel-shadow: 0 1px 2px rgb(0 0 0 / 0.38), 0 6px 15px -5px rgb(0 0 0 / 0.45);
+      --well-face: hsl(216 46% 10%);
+      --well-shadow: inset 0 2px 4px rgb(0 0 0 / 0.45);
+      --groove-dark: rgb(0 4 15 / 0.5);
+      --groove-light: rgb(200 229 255 / 0.11);
+      --shadow-3: 0 2px 3px rgb(0 0 0 / 0.35), 0 12px 28px -6px rgb(0 0 0 / 0.56);
+      --destructive: hsl(10 80% 70%);
       --artifact-og-opacity: 0.38;
       --artifact-og-opacity-hover: 0.48;
       --artifact-og-saturate: 0.8;
       --artifact-og-blur: 7px;
       --artifact-og-scrim: linear-gradient(
         180deg,
-        color-mix(in oklch, var(--card) 22%, transparent) 0%,
-        color-mix(in oklch, var(--card) 48%, transparent) 36%,
-        color-mix(in oklch, var(--card) 78%, transparent) 70%,
-        var(--card) 100%
+        color-mix(in oklab, var(--card) 64%, transparent) 0%,
+        color-mix(in oklab, var(--card) 68%, transparent) 36%,
+        color-mix(in oklab, var(--card) 78%, transparent) 70%,
+        var(--panel-face-to) 100%
       );
     }
   }
 
   * {
-    border-color: var(--line);
+    border-color: var(--border);
   }
 
   html {
-    color-scheme: light dark;
     -webkit-text-size-adjust: 100%;
+    scroll-padding-top: 5rem;
   }
 
   body {
-    background-color: var(--bg);
-    color: var(--fg);
-    font-family: var(--font-sans);
-    /* Optical weight: without this, our text renders heavier than the design. */
+    background-color: var(--background);
+    color: var(--foreground);
+    font-family: var(--font-stack-sans);
+    overflow-wrap: anywhere;
     -webkit-font-smoothing: antialiased;
-    text-rendering: optimizeLegibility;
   }
 
-  /* One focus treatment everywhere, so a keyboard user never loses the caret. */
   :focus-visible {
-    outline: 2px solid var(--ring-color);
+    outline: 2px solid var(--foreground);
     outline-offset: 2px;
-    border-radius: 4px;
+  }
+
+  :is(button, select):not(:disabled) {
+    cursor: pointer;
   }
 
   ::selection {
-    background-color: color-mix(in oklch, var(--primary) 22%, transparent);
+    color: var(--accent-foreground);
+    background-color: var(--accent);
   }
-}
-
-@theme inline {
-  --color-background: var(--bg);
-  --color-foreground: var(--fg);
-  --color-card: var(--card);
-  --color-card-foreground: var(--card-fg);
-  --color-muted: var(--muted);
-  --color-muted-foreground: var(--muted-fg);
-  --color-primary: var(--primary);
-  --color-primary-foreground: var(--primary-fg);
-  --color-accent: var(--accent);
-  --color-accent-foreground: var(--accent-fg);
-  --color-destructive: var(--destructive);
-  --color-border: var(--line);
-  --color-border-strong: var(--line-strong);
-  --color-ring: var(--ring-color);
 }
 
 @layer components {
@@ -225,6 +206,16 @@
     transform: scale(0.96);
   }
 
+  /* Move the card as a unit. Keep its shadows and preview filters static. */
+  .catalog-card {
+    transition: translate 160ms cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+    .catalog-card:hover { translate: 0 -2px; }
+    .catalog-card:active { translate: 0 0; }
+  }
+
   /*
    * Social-preview backdrop on a catalog card.
    *
@@ -236,7 +227,6 @@
     position: absolute;
     inset: 0;
     overflow: hidden;
-    border-radius: inherit;
     pointer-events: none;
   }
   .artifact-og img {
@@ -305,4 +295,78 @@
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
   }
+}
+
+/* The mobile sheet and palette need scripting. Keep the actual destinations
+   reachable from a compact second row with scripting turned off. */
+@media (scripting: none) {
+  .site-bar button:not([popovertarget]) {
+    display: none;
+  }
+
+  .site-bar nav {
+    margin-inline-end: auto;
+  }
+
+  @media (width < 48rem) {
+    .site-bar {
+      height: auto;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      padding-block: 0.75rem 0.25rem;
+    }
+
+    .site-bar nav {
+      display: flex;
+      flex-wrap: wrap;
+      order: 1;
+      margin: 0;
+      width: 100%;
+      justify-content: space-between;
+    }
+  }
+}
+
+@keyframes settle {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+.community-card {
+  animation: settle 180ms ease-out backwards;
+}
+
+html:has(.search-dialog[open]) {
+  overflow: hidden;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .search-dialog[open], [popover]:popover-open, #mobile-nav {
+    animation: settle 125ms ease-out;
+  }
+}
+
+/* Keep invitations away from an open sheet, a compact keyboard, or a short landscape viewport. */
+body:has(#mobile-nav, dialog[open], [role="dialog"][aria-modal="true"], #ask-panel[aria-hidden="false"]) .community-deck {
+  display: none;
+}
+
+@media (height < 26rem), (width < 17rem) {
+  .community-deck { display: none; }
+}
+
+@media (width < 15rem) {
+  .site-bar {
+    flex-wrap: wrap;
+    height: auto;
+    padding-block: 0.5rem;
+  }
+}
+
+@media (height < 25rem) {
+  header:has(> .site-bar) { position: relative; }
+}
+
+@media (scripting: none) {
+  .site-bar > [popovertarget] { margin-left: auto; }
 }

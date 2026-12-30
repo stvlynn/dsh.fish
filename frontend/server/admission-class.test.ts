@@ -43,10 +43,9 @@ describe('admissionDecision', () => {
     },
   )
 
-  it('does not bypass on topics that the markdown browse handler ignores', () => {
+  it('bypasses topic unions that markdown browse rejects before reading', () => {
     expect(admissionDecision(request('/browse.md?q=git&topic=a&topic=b&topic=c', NAVIGATE))).toEqual({
-      kind: 'admit',
-      class: 'document',
+      kind: 'bypass',
     })
   })
 

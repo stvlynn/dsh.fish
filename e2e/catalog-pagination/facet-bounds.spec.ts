@@ -19,12 +19,12 @@ test.describe('catalog facet bounds', () => {
 
     const rail = page.locator('aside')
     // The three selected chips stay links, so each can be cleared.
-    await expect(rail.locator('a[aria-pressed="true"]')).toHaveCount(CATEGORY_LIMIT)
+    await expect(rail.locator('a[data-selected="true"]')).toHaveCount(CATEGORY_LIMIT)
     // Every other category is still shown, but nothing links to a fourth.
     const unavailable = rail.locator('span[aria-disabled="true"]')
     await expect(unavailable.first()).toBeVisible()
     expect(await unavailable.count()).toBeGreaterThan(0)
-    await expect(unavailable.first()).toHaveAttribute('title', `Up to ${CATEGORY_LIMIT} at once. Clear one to pick another.`)
+    await expect(unavailable.first()).toHaveAttribute('title', `Limit ${CATEGORY_LIMIT}. Deselect one first.`)
     for (const href of await rail.locator('a[href*="category="]').evaluateAll((links) =>
       links.map((link) => link.getAttribute('href') ?? ''),
     )) {

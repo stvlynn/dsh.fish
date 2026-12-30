@@ -167,7 +167,7 @@ const COMPONENTS: Components = {
         alt={alt ?? ''}
         loading="lazy"
         decoding="async"
-        className="inline-block h-auto max-w-full align-middle"
+        className="art-figure inline-block h-auto max-w-full align-middle"
       />
     ) : null,
 
@@ -220,7 +220,7 @@ const COMPONENTS: Components = {
     </code>
   ),
 
-  hr: () => <hr className="my-8 border-t border-border" />,
+  hr: () => <hr className="my-8 h-px border-0 material-groove" />,
 
   // A readme table is arbitrarily wide and the page is not. Scrolling the table
   // alone keeps the page itself from scrolling sideways. `min-w-full` fills a
@@ -229,8 +229,8 @@ const COMPONENTS: Components = {
   table: ({ children }) => (
     // The wrapper draws the frame, so the last row must not draw a rule under
     // itself onto it. Only a selector can tell which row is last.
-    <div className="my-5 max-w-full min-w-0 overflow-x-auto rounded-xl border border-border [&_tbody_tr:last-child>td]:border-0 [scrollbar-width:thin]">
-      <table className="min-w-full border-collapse text-sm">{children}</table>
+    <div className="my-5 max-w-full min-w-0 overflow-x-auto material-panel rounded-continuous-xl [&_tbody_tr:last-child>td]:border-0 [scrollbar-width:thin]">
+      <table className="min-w-full border-collapse text-sm [overflow-wrap:normal]">{children}</table>
     </div>
   ),
   // `style` carries the column alignment the author wrote into the delimiter row.
@@ -250,16 +250,14 @@ const COMPONENTS: Components = {
 function CodeFence({ code, children }: { code: string; children?: React.ReactNode }) {
   return (
     <div className="group relative my-5 min-w-0 max-w-full">
-      <pre className="max-w-full min-w-0 overflow-x-auto rounded-xl border border-border bg-card p-4 pr-12 font-mono text-[13px] leading-relaxed [scrollbar-width:thin]">
+      <pre className="max-w-full min-w-0 overflow-x-auto material-well rounded-continuous-xl p-4 pr-12 font-mono text-[13px] leading-relaxed [scrollbar-width:thin]">
         {children}
       </pre>
       {code === '' ? null : (
         <CopyButton
           text={code}
-          // Hidden until wanted, but never hidden from the keyboard: focus
-          // brings it back, so tabbing through a readme cannot land on a
-          // control the user has no way of seeing.
-          className="absolute right-2.5 top-2.5 opacity-0 transition-opacity focus-visible:opacity-100 group-hover:opacity-100"
+          // Keep the action visible on touchscreens and on keyboard focus.
+          className="absolute right-2.5 top-2.5 opacity-0 transition-opacity group-hover:opacity-100 focus-visible:opacity-100 [@media(hover:none)]:opacity-100"
         />
       )}
     </div>

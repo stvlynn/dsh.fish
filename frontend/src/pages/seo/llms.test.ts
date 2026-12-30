@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { ARTIFACT_KINDS, CATEGORIES } from '@/entities/artifact/model/types'
+import { ARTIFACT_KINDS, CATEGORIES, TOPICS } from '@/entities/artifact/model/types'
 import { blogLlmsTxt, docsLlmsFull, docsLlmsTxt, rootLlmsTxt } from './llms'
 
 const ORIGIN = 'https://dsh.fish'
@@ -40,6 +40,14 @@ describe('rootLlmsTxt', () => {
     for (const category of CATEGORIES) {
       expect(body).toContain(`${ORIGIN}/category/${category.id}.md`)
     }
+  })
+
+  it('offers each curated topic in Markdown and separates preview from installation', () => {
+    for (const topic of TOPICS) expect(body).toContain(`${ORIGIN}/for/${topic.id}.md`)
+    expect(body).toContain(`${ORIGIN}/api/v1/artifacts/{id}/install-plan`)
+    expect(body).toContain('omit record')
+    expect(body).toContain(`${ORIGIN}/api/v1/catalog/version`)
+    expect(body).toContain(`${ORIGIN}/api/v1/market/index.json`)
   })
 
   it('points at the docs index and the JSON catalog rather than enumerating plugins', () => {

@@ -7,16 +7,22 @@ import {
   useDragControls,
   useReducedMotion,
 } from "motion/react";
-import { type ReactNode, useEffect, useId, useRef, useState } from "react";
-import { createPortal } from "react-dom";
+import { type ReactNode, useEffect, useId, useState } from "react";
+import { useT } from "@/shared/config/i18n";
+import { CloseIcon } from "@/shared/ui/icon";
 import { EASE_DRAWER } from "@/shared/lib/ease";
 import { TOUCH_GESTURE_CONTENT_CLASS } from "@/shared/lib/touch";
 import { cn } from "@/shared/lib/utils";
 
-// Vaul-style glide: a long, fully-damped tween reads smoother than a spring on
-// open — no settle/overshoot, just one clean decel. Same curve drives the
-// backdrop fade so the surface and scrim move as one.
-const DRAWER = { duration: 0.5, ease: EASE_DRAWER } as const;
+const DRAWER = { duration: 0.28, ease: EASE_DRAWER } as const;
+
+// A native modal keeps focus in the sheet, outside positioned ancestors.
+// Close after the exit transition so focus returns to the original trigger.
+function mountModal(node: HTMLDialogElement | null) {
+  if (!node) return;
+  node.showModal();
+  return () => node.close();
+}
 
 export interface BottomSheetProps {
   open: boolean;
@@ -24,7 +30,7 @@ export interface BottomSheetProps {
   /** Heights (0-1 = fraction of viewport, or "auto"). First entry is default. */
   snapPoints?: (number | "auto")[];
   defaultSnap?: number;
-  title?: string;
+  title: string;
   description?: string;
   children?: ReactNode;
   className?: string;
@@ -47,18 +53,13 @@ export function BottomSheet({
   dismissThreshold = 120,
 }: BottomSheetProps) {
   const [snap, setSnap] = useState(defaultSnap);
-  const [mounted, setMounted] = useState(false);
+  const t = useT();
   const dragControls = useDragControls();
-  const sheetRef = useRef<HTMLDivElement>(null);
   const reduce = useReducedMotion();
-  const heightRef = useRef(0);
+  const transition = reduce ? { duration: 0 } : DRAWER;
   const uid = useId();
   const titleId = `${uid}-title`;
   const descriptionId = `${uid}-description`;
-
-  useEffect(() => {
-    setMounted(true);
-  }, []);
 
   useEffect(() => {
     if (open) setSnap(defaultSnap);
@@ -85,16 +86,7 @@ export function BottomSheet({
     body.style.right = "0";
     body.style.overflow = "hidden";
 
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") {
-        event.preventDefault();
-        onOpenChange(false);
-      }
-    };
-    window.addEventListener("keydown", onKey);
-
     return () => {
-      window.removeEventListener("keydown", onKey);
       body.style.position = prev.position;
       body.style.top = prev.top;
       body.style.left = prev.left;
@@ -102,7 +94,7 @@ export function BottomSheet({
       body.style.overflow = prev.overflow;
       window.scrollTo(0, scrollY);
     };
-  }, [open, onOpenChange]);
+  }, [open]);
 
   const onDragEnd = (_: unknown, info: PanInfo) => {
     const velocity = info.velocity.y;
@@ -110,10 +102,8 @@ export function BottomSheet({
 
     // Strong downward fling or large drag → dismiss.
     if (velocity > 600 || offset > dismissThreshold) {
-      const smaller = snapPoints.map((_, i) => i).filter((i) => i < snap);
-      const nextSnap = smaller[smaller.length - 1];
-      if (nextSnap !== undefined && velocity < 800 && offset < dismissThreshold * 1.6) {
-        setSnap(nextSnap);
+      if (snap > 0 && velocity < 800 && offset < dismissThreshold * 1.6) {
+        setSnap(snap - 1);
       } else {
         onOpenChange(false);
       }
@@ -137,35 +127,39 @@ export function BottomSheet({
   const snapValue = snapPoints[snap] ?? snapPoints[0] ?? 0.72;
   const heightStyle =
     snapValue === "auto"
-      ? { maxHeight: "92vh" }
-      : { height: `${snapValue * 100}vh` };
+      ? { maxHeight: "92dvh" }
+      : { height: `${snapValue * 100}dvh` };
 
-  // Portal to <body>: an ancestor with backdrop-filter or transform becomes
-  // the containing block for fixed descendants, which would position the
-  // sheet against that ancestor instead of the viewport.
-  if (!mounted) return null;
-
-  return createPortal(
+  return (
     <AnimatePresence>
       {open ? (
-        <div className="pointer-events-none fixed inset-0 z-50">
-          <motion.button
-            type="button"
-            aria-label="Close bottom sheet"
+        <dialog
+          ref={mountModal}
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby={titleId}
+          aria-describedby={description ? descriptionId : undefined}
+          onCancel={(event) => {
+            event.preventDefault();
+            onOpenChange(false);
+          }}
+          onClick={(event) => {
+            if (event.target === event.currentTarget) onOpenChange(false);
+          }}
+          className="fixed inset-0 m-0 h-dvh max-h-none w-full max-w-none overflow-hidden bg-transparent p-0 backdrop:bg-transparent"
+        >
+          <motion.div
+            aria-hidden
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            transition={DRAWER}
-            onClick={() => onOpenChange(false)}
-            // Dim the page without blurring it — a backdrop-filter would
-            // freeze and re-rasterize the whole document under the sheet.
+            transition={transition}
             className={cn(
-              "pointer-events-auto absolute inset-0 bg-background/40",
+              "pointer-events-none absolute inset-0 bg-foreground/25",
               backdropClassName,
             )}
           />
           <motion.div
-            ref={sheetRef}
             drag="y"
             dragControls={dragControls}
             dragListener={false}
@@ -176,63 +170,49 @@ export function BottomSheet({
             initial={reduce ? { y: 0, opacity: 0 } : { y: "100%" }}
             animate={reduce ? { y: 0, opacity: 1 } : { y: 0 }}
             exit={reduce ? { y: 0, opacity: 0 } : { y: "100%" }}
-            transition={reduce ? { duration: 0.18, ease: EASE_DRAWER } : DRAWER}
-            onAnimationComplete={() => {
-              if (sheetRef.current)
-                heightRef.current = sheetRef.current.offsetHeight;
-            }}
+            transition={transition}
             style={heightStyle}
             className={cn(
-              "pointer-events-auto absolute bottom-0 left-0 right-0 mx-auto flex max-w-2xl flex-col overflow-hidden rounded-t-3xl will-change-transform",
-              "border border-border bg-background shadow-xl",
+              "material-panel rounded-continuous-xl absolute inset-x-2 bottom-2 mx-auto flex min-h-[min(16rem,94dvh)] max-w-2xl flex-col overflow-hidden",
               className,
             )}
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby={title ? titleId : undefined}
-            aria-describedby={description ? descriptionId : undefined}
-            aria-label={title ? undefined : "Bottom sheet"}
           >
-            <div className="flex flex-col items-center px-4 pb-2 pt-3">
-              {/* Drag only the pill so the title and description stay selectable. */}
+            <div className="material-groove-b relative flex shrink-0 items-center gap-2 px-3 pt-3">
+              {/* Only the handle starts a drag. The text stays selectable. */}
               <div
                 onPointerDown={(event) => dragControls.start(event)}
-                // A slow pull must not hand the gesture to iOS's callout,
-                // which would leave the sheet frozen mid-drag.
                 className={cn(
-                  "flex cursor-grab touch-none items-center justify-center py-1 active:cursor-grabbing",
+                  "absolute left-1/2 top-0 flex h-5 w-20 -translate-x-1/2 cursor-grab touch-none items-center justify-center active:cursor-grabbing",
                   TOUCH_GESTURE_CONTENT_CLASS,
                 )}
               >
-                <div className="h-1.5 w-10 rounded-full bg-muted-foreground/40" />
+                <div className="material-bar h-1.5 w-10 rounded-full bg-muted-foreground/40" />
               </div>
-              {title || description ? (
-                <div className="mt-2 w-full">
-                  {title ? (
-                    <h2
-                      id={titleId}
-                      className="text-base font-semibold text-foreground"
-                    >
-                      {title}
-                    </h2>
-                  ) : null}
-                  {description ? (
-                    <p
-                      id={descriptionId}
-                      className="mt-0.5 text-sm text-muted-foreground"
-                    >
-                      {description}
-                    </p>
-                  ) : null}
-                </div>
-              ) : null}
+              <div className="min-w-0 flex-1 py-2">
+                <h2 id={titleId} className="material-text line-clamp-2 text-sm font-semibold">
+                  {title}
+                </h2>
+                {description ? (
+                  <p id={descriptionId} className="mt-0.5 text-sm text-muted-foreground">
+                    {description}
+                  </p>
+                ) : null}
+              </div>
+              <button
+                type="button"
+                aria-label={t("common.close")}
+                onClick={() => onOpenChange(false)}
+                className="press hit-area grid size-9 shrink-0 place-items-center rounded-full text-muted-foreground hover:bg-muted hover:text-foreground"
+              >
+                <CloseIcon className="size-4" weight="bold" />
+              </button>
             </div>
-            {/* overscroll-contain stops boundary scrolls from chaining to the page. */}
-            <div className="flex-1 overflow-y-auto overscroll-contain px-4 pb-6">{children}</div>
+            <div className="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain px-3 pb-[max(.75rem,env(safe-area-inset-bottom))] pt-2">
+              {children}
+            </div>
           </motion.div>
-        </div>
+        </dialog>
       ) : null}
-    </AnimatePresence>,
-    document.body,
+    </AnimatePresence>
   );
 }

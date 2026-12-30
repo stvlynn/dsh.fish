@@ -43,13 +43,13 @@ export function CatalogPagination({
   const hasNext = offset + limit < total
 
   return (
-    <nav aria-label={t('browse.pagination')} className="mt-8 flex items-center justify-between text-sm">
+    <nav aria-label={t('browse.pagination')} className="mt-8 grid grid-cols-[1fr_auto_1fr] items-center gap-2 text-sm">
       {hasPrevious ? (
         <LocaleLink
           to={build(Math.max(0, offset - limit))}
           rel="prev"
           aria-label={t('browse.previous')}
-          className="press inline-flex h-11 items-center gap-1.5 rounded-lg border border-border px-4 font-medium hover:border-border-strong"
+          className="press inline-flex min-h-11 justify-self-start items-center gap-1.5 material-face rounded-full px-3.5 font-medium sm:px-4"
         >
           <PreviousPageIcon className="size-4" weight="bold" />
           <span className="hidden sm:inline">{t('browse.previous')}</span>
@@ -57,7 +57,7 @@ export function CatalogPagination({
       ) : (
         <span />
       )}
-      <span className="tabular-nums text-muted-foreground">
+      <span className="text-center tabular-nums text-muted-foreground [overflow-wrap:anywhere]">
         {Math.floor(offset / limit) + 1} / {Math.ceil(total / limit)}
       </span>
       {hasNext ? (
@@ -65,7 +65,7 @@ export function CatalogPagination({
           to={build(offset + limit)}
           rel="next"
           aria-label={t('browse.next')}
-          className="press inline-flex h-11 items-center gap-1.5 rounded-lg border border-border px-4 font-medium hover:border-border-strong"
+          className="press inline-flex min-h-11 justify-self-end items-center gap-1.5 material-face rounded-full px-3.5 font-medium sm:px-4"
         >
           <span className="hidden sm:inline">{t('browse.next')}</span>
           <NextPageIcon className="size-4" weight="bold" />

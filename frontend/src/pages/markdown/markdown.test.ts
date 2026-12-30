@@ -1,4 +1,5 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
+import { DomainError } from '@dsh-fish/backend/domain/shared/error.js'
 import type { Container } from '@dsh-fish/backend/infrastructure/container.js'
 import type { ArtifactDetail, InstallPlanDto } from '@/entities/artifact/model/types'
 import { mockArtifact } from '@/entities/artifact/model/artifact.fixture'
@@ -23,7 +24,10 @@ const PLAN: InstallPlanDto = {
   kind: 'bundle',
   profile: 'web',
   steps: [],
-  manualCommands: ['dsh plugin --profile web add github:acme/dsh-hello'],
+  manualCommands: [
+    'npx @dsh-fish/cli add dsh-hello --profile web',
+    'dsh plugin --profile web add github:acme/dsh-hello',
+  ],
   warningKeys: [],
 }
 
@@ -52,10 +56,28 @@ describe('estimateTokens', () => {
 })
 
 describe('artifactMarkdown', () => {
+  it('uses the plan profile once, surfaces warnings, and quotes upstream YAML scalars', () => {
+    const command = 'npx @dsh-fish/cli add dsh-hello --profile local-dsh'
+    const body = artifactMarkdown(ORIGIN, 'en', {
+      ...DETAIL,
+      displayName: '@acme/name: # one\n---',
+      deprecated: true,
+    }, {
+      ...PLAN,
+      profile: 'local-dsh',
+      manualCommands: [command],
+      warningKeys: ['install.warning.buildAllowance'],
+    })
+    expect(body).toContain('title: "@acme/name: # one ---"')
+    expect(body).toContain('Deprecated')
+    expect(body).toContain('Only allow sources you trust.')
+    expect(body.split('\n').filter((line) => line.startsWith('npx '))).toEqual([command])
+  })
+
   it('emits frontmatter, metadata, the install command, the readme and JSON-LD', () => {
     const markdown = artifactMarkdown(ORIGIN, 'en', DETAIL, PLAN)
 
-    expect(markdown).toContain('title: @acme/dsh-hello')
+    expect(markdown).toContain('title: "@acme/dsh-hello"')
     expect(markdown).toContain(`image: ${ORIGIN}/a/dsh-hello/og.png`)
     expect(markdown).toContain('# @acme/dsh-hello')
     expect(markdown).toContain('https://github.com/acme/dsh-hello')
@@ -63,14 +85,23 @@ describe('artifactMarkdown', () => {
     expect(markdown).toContain('dsh plugin --profile web add github:acme/dsh-hello')
     expect(markdown).toContain('# Hello')
     expect(markdown).toContain('```json')
-    expect(markdown).toContain('"@context": "https://schema.org"')
+    const software = JSON.parse(markdown.split('```json\n')[1]!.split('\n```')[0]!)
+    expect(software).toMatchObject({
+      '@context': 'https://schema.org',
+      '@type': 'SoftwareApplication',
+      identifier: DETAIL.id,
+      isBasedOn: { '@type': 'SoftwareSourceCode', codeRepository: DETAIL.sourceUrl },
+      softwareHelp: { '@type': 'CreativeWork', text: PLAN.manualCommands[0] },
+    })
+    expect(software).not.toHaveProperty('offers')
+    expect(software).not.toHaveProperty('aggregateRating')
   })
 })
 
 describe('listingItemMarkdown', () => {
-  it('links the name to the localized plugin page', () => {
+  it('links the name to the localized Markdown alias', () => {
     expect(listingItemMarkdown(ORIGIN, 'en', mockArtifact())).toBe(
-      '- [@acme/dsh-hello](https://dsh.fish/a/dsh-hello) — A bundle.',
+      '- [@acme/dsh-hello](https://dsh.fish/a/dsh-hello.md) — A bundle.',
     )
     expect(listingItemMarkdown(ORIGIN, 'ja', mockArtifact())).toContain(
       'https://dsh.fish/ja/a/dsh-hello',
@@ -83,13 +114,12 @@ describe('maybeMarkdownResponse', () => {
     return {
       config: { baseUrl: ORIGIN },
       useCases: {
-        getArtifactDetail: { execute: async () => DETAIL },
-        resolveInstallPlan: { execute: async () => PLAN },
+        getArtifactDetail: { preview: async () => ({ artifact: DETAIL, plan: PLAN }) },
         searchArtifacts: {
           execute: async () => ({
             items: [mockArtifact()],
             total: 1,
-            limit: 50,
+            limit: 24,
             offset: 0,
           }),
         },
@@ -187,12 +217,20 @@ describe('maybeMarkdownResponse', () => {
     expect(localized).not.toBeNull()
   })
 
+  it('uses a single localized detail preview for a custom profile', async () => {
+    const container = stubContainer()
+    const preview = vi.spyOn(container.useCases.getArtifactDetail, 'preview')
+    const response = await maybeMarkdownResponse(request('/ja/a/dsh-hello.md?profile=local-dsh'), container)
+    expect(response?.status).toBe(200)
+    expect(preview).toHaveBeenCalledExactlyOnceWith('dsh-hello', 'ja', 'local-dsh')
+  })
+
   it('still requires Accept on the HTML URL', async () => {
     expect(await maybeMarkdownResponse(request('/docs/cli'), stubContainer())).toBeNull()
     expect(await maybeMarkdownResponse(request('/a/dsh-hello'), stubContainer())).toBeNull()
   })
 
-  it('falls through for unknown paths and unknown artifacts', async () => {
+  it('falls through for UI routes and returns a recovery map for missing artifacts', async () => {
     const container = stubContainer()
     expect(await maybeMarkdownResponse(request('/submit', 'text/markdown'), container)).toBeNull()
     expect(
@@ -204,11 +242,66 @@ describe('maybeMarkdownResponse', () => {
       useCases: {
         ...container.useCases,
         getArtifactDetail: {
-          execute: async () => Promise.reject(new Error('not found')),
+          preview: async () => Promise.reject(DomainError.notFound('not found')),
         },
       },
     } as unknown as Container
-    expect(await maybeMarkdownResponse(request('/a/missing', 'text/markdown'), missing)).toBeNull()
+    const response = await maybeMarkdownResponse(request('/a/missing', 'text/markdown'), missing)
+    expect(response?.status).toBe(404)
+    expect(await response?.text()).toContain('/llms.txt')
+  })
+
+  it('propagates database faults instead of turning them into missing artifacts', async () => {
+    const container = stubContainer()
+    vi.spyOn(container.useCases.getArtifactDetail, 'preview').mockRejectedValue(new Error('database'))
+    await expect(maybeMarkdownResponse(request('/a/dsh-hello.md'), container)).rejects.toThrow('database')
+  })
+
+  it('keeps a paginated filtered search in the same language in body and Link headers', async () => {
+    const container = stubContainer()
+    const search = vi.spyOn(container.useCases.searchArtifacts, 'execute').mockResolvedValue({
+      items: [mockArtifact()], total: 49, limit: 24, offset: 24,
+    })
+    const filters = 'q=code&kind=bundle&topic=code-review&topic=memory&verified=true&sort=recent'
+    const url = `/zh-CN/browse.md?${filters}`
+    const response = await maybeMarkdownResponse(request(`${url}&offset=24&tracking=x`), container)
+    expect(search).toHaveBeenCalledWith({
+      text: 'code', kinds: ['bundle'], topics: ['code-review', 'memory'], categories: [],
+      verifiedOnly: true, sort: 'recent', offset: 24, limit: 24, locale: 'zh-CN',
+    })
+    const body = await response!.text()
+    expect(body).toContain(`(${ORIGIN}/zh-CN/a/dsh-hello.md)`)
+    expect(body).toContain(`(${ORIGIN}${url}&offset=48)`)
+    expect(body).not.toContain('tracking')
+    expect(response!.headers.get('link')).toContain(`<${ORIGIN}${url}>; rel="prev"`)
+    expect(response!.headers.get('link')).toContain(`<${ORIGIN}${url}&offset=48>; rel="next"`)
+  })
+
+  it.each(['/ja/for/memory.md', '/ja/for/memory'])('offers the curated collection at %s', async (path) => {
+    const container = stubContainer()
+    const search = vi.spyOn(container.useCases.searchArtifacts, 'execute')
+    const response = await maybeMarkdownResponse(
+      request(`${path}?topic=web-search&q=noise`, path.endsWith('.md') ? undefined : 'text/markdown'),
+      container,
+    )
+    expect(search).toHaveBeenCalledWith({
+      topics: ['memory'], sort: 'popular', locale: 'ja', limit: 24, offset: 0,
+    })
+    expect(response?.headers.get('link')).toBeNull()
+    expect(await response!.text()).toContain('/ja/a/dsh-hello.md')
+  })
+
+  it.each([
+    '/browse.md?topic=memory&topic=multi-agent&topic=code-review',
+    '/browse.md?topic=unknown',
+    '/browse.md?offset=-1',
+    '/for/memory.md?offset=NaN',
+  ])('refuses invalid listings before reading the catalog at %s', async (path) => {
+    const container = stubContainer()
+    const search = vi.spyOn(container.useCases.searchArtifacts, 'execute')
+    const response = await maybeMarkdownResponse(request(path), container)
+    expect(response?.status).toBe(404)
+    expect(search).not.toHaveBeenCalled()
   })
 
   it('gives the homepage a title, catalog doors and a trending rail, without glossary copy', async () => {
@@ -234,6 +327,8 @@ describe('supportsMarkdownNegotiation', () => {
     expect(supportsMarkdownNegotiation('/zh-CN/browse')).toBe(true)
     expect(supportsMarkdownNegotiation('/kind/bundle')).toBe(true)
     expect(supportsMarkdownNegotiation('/category/git')).toBe(true)
+    expect(supportsMarkdownNegotiation('/ko/for/memory')).toBe(true)
+    expect(supportsMarkdownNegotiation('/for/nope')).toBe(false)
     expect(supportsMarkdownNegotiation('/a/dsh-hello')).toBe(true)
   })
 

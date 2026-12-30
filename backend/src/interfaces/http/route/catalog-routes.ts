@@ -1,8 +1,13 @@
 import { Hono } from 'hono'
 import { z } from 'zod'
 import { ARTIFACT_KINDS } from '../../../domain/artifact/artifact-kind.js'
+import { ARTIFACT_SORTS } from '../../../domain/artifact/artifact-repository.js'
 import { TOPIC_IDS } from '../../../domain/artifact/topic.js'
 import type { HubBindings } from '../app.js'
+
+// Query strings carry "false" as a nonempty string. Ordinary Boolean
+// coercion would turn a plan preview into a counted install.
+const queryBoolean = z.stringbool({ truthy: ['true', '1'], falsy: ['false', '0'] })
 
 const searchQuery = z.object({
   q: z.string().max(200).optional(),
@@ -14,8 +19,8 @@ const searchQuery = z.object({
   kind: z.array(z.enum(ARTIFACT_KINDS)).optional(),
   category: z.array(z.string()).optional(),
   topic: z.array(z.enum(TOPIC_IDS)).optional(),
-  sort: z.enum(['relevance', 'popular', 'recent', 'name', 'rising']).optional(),
-  verified: z.coerce.boolean().optional(),
+  sort: z.enum(ARTIFACT_SORTS).optional(),
+  verified: queryBoolean.optional(),
   limit: z.coerce.number().int().min(1).max(100).optional(),
   offset: z.coerce.number().int().min(0).optional(),
 })
@@ -23,7 +28,7 @@ const searchQuery = z.object({
 const installQuery = z.object({
   profile: z.string().max(64).optional(),
   /** Only the plugin's real install sets this; the site previews without it. */
-  record: z.coerce.boolean().optional(),
+  record: queryBoolean.optional(),
 })
 
 const detailQuery = z.object({

@@ -21,7 +21,8 @@ const tsdown = spawnSync('tsdown', [], {
   stdio: 'inherit',
   shell: process.platform === 'win32',
 })
-if (tsdown.status) process.exit(tsdown.status ?? 1)
+if (tsdown.error) throw tsdown.error
+if (tsdown.status !== 0) process.exit(tsdown.status ?? 1)
 
 const lib = join(packageRoot, 'lib')
 const cjsPath = join(lib, 'client.cjs')

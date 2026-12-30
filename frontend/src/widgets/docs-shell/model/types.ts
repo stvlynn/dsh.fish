@@ -20,8 +20,4 @@ export type DocsNavNode =
       readonly kind?: ArtifactKind
     }
 
-export interface DocsTocItem {
-  readonly title: string
-  readonly url: string
-  readonly depth: number
-}
+export type { ArticleHeading as DocsTocItem } from '@/shared/ui/article-body'

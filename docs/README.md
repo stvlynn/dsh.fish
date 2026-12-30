@@ -13,7 +13,7 @@ This directory is the single source of truth for how this project is built, orga
 - [`backend/`](backend/README.md) — Domain-Driven Design (DDD) layered conventions.
 - [`seo/`](seo/README.md) — multilingual URLs, indexation, structured data, crawling.
 - [`operations/`](operations/README.md) — local development, CI/CD, and deployment.
-- [`quality/`](quality/README.md) — testing strategy and code-review expectations.
+- [`quality/`](quality/README.md) — [discovery and performance](quality/discovery.md), [localized copy](quality/copy.md), tests and code review.
 - [`decisions/`](decisions/README.md) — architecture decision records (ADRs).
 
 ## How to use this documentation

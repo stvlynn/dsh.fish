@@ -21,6 +21,12 @@ The application layer orchestrates use cases. It depends on the domain layer and
   page has been accepted by the scheduler. Each run also reschedules a bounded
   batch of stale terminal failures, which the forward-only cursor would never
   revisit on its own.
+- **Document previews** — `GetArtifactDetail.preview` builds a localized
+  detail and a read-only install plan from one artifact row. Locale
+  availability, README and summary are looked up in parallel. The HTML page
+  passes the same detail to `GetArtifactReviews.forArtifact`. Standalone
+  review requests still verify the artifact exists, and only explicit
+  `ResolveInstallPlan` requests with `recordInstall` increment the counter.
 - **Artifact ask** — `AskArtifact` loads a GitHub-sourced artifact, enforces
   the feature flag and KV budgets, then delegates to `ArtifactAskPort`. It
   returns a `queryId` plus an `AsyncIterable` of mapped events (`file`,

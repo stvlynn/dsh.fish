@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test'
 import { mkdirSync } from 'node:fs'
 import { resolve } from 'node:path'
+import { awaitHydration } from '../lib/hydration'
 import { E2E_ORIGIN } from '../lib/origin'
 
 /**
@@ -34,9 +35,8 @@ async function openBlog(
   await quietChrome(page, theme)
   await page.goto(path, { waitUntil: 'domcontentloaded' })
   await expect(page.locator('article h1')).toBeVisible()
-  await expect(page.locator('header a[href*="sign-in"]')).toBeVisible({
-    timeout: 20_000,
-  })
+  await awaitHydration(page)
+  await expect(page.locator('header a[href*="sign-in"]')).toBeVisible()
 }
 
 async function shot(page: Page, name: string): Promise<void> {
@@ -82,7 +82,9 @@ test.describe('blog on a desktop', () => {
     await openBlog(page, '/blog/notes/everything-is-a-plugin')
 
     await expect(page.getByRole('heading', { level: 1, name: 'Everything is a plugin' })).toBeVisible()
-    await expect(page.getByText('Written by Steven Lynn')).toBeVisible()
+    const byline = page.locator('article > header')
+    await expect(byline.getByText('Steven Lynn', { exact: true })).toBeVisible()
+    await expect(byline.locator('time')).toHaveAttribute('datetime', /^2026-08-29T/)
     await expect(page.getByRole('navigation', { name: 'On this page' })).toBeVisible()
     await expect(
       page

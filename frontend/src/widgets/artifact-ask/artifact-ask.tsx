@@ -3,49 +3,28 @@ import {
   useCallback,
   useContext,
   useEffect,
-  useRef,
+  Suspense,
   useState,
-  type CSSProperties,
+  useRef,
   type ReactNode,
 } from 'react'
-import { useReducedMotion } from 'motion/react'
 import type { ArtifactDetail } from '@/entities/artifact/model/types'
-import { AskArtifactPanel, AskSuggestions, type AskRequest } from '@/features/ask-artifact'
+import { AskArtifactPanel, AskArtifactSheet, AskSuggestions, createAskThread } from '@/features/ask-artifact'
 import { useT } from '@/shared/config/i18n'
-import { EASE_OUT_CSS } from '@/shared/lib/ease'
-import { cn } from '@/shared/lib/utils'
-import { AskPanelClosedIcon, AskPanelOpenIcon } from '@/shared/ui/icon'
+import { AskIcon, AskPanelOpenIcon } from '@/shared/ui/icon'
 import { IconSwap } from '@/shared/ui/icon-swap'
-import { Button } from '@/shared/ui/motion/button'
-import { BottomSheet } from '@/shared/ui/motion/bottom-sheet'
 
-const LG_QUERY = '(min-width: 1024px)'
+const LG_QUERY = '(min-width: 64rem)'
 
-/** Same width OpenTrade's agent column uses — the inner pane stays this wide
- *  while the outer clip animates from zero, so the transcript does not reflow. */
-const ASK_PANEL_WIDTH = 380
+interface AskControls {
+  desktop: boolean
+  open: boolean
+  toggle: () => void
+  suggest: (question: string) => void
+}
 
-/**
- * How anything inside the page reaches the thread.
- *
- * The page content is this widget's `children`, so a card sitting in the rail
- * has no other way to open the column and put a question in it. Absent — on a
- * plugin with no ask — every consumer renders nothing, which is why the value
- * is optional rather than a no-op.
- */
-const AskChannel = createContext<((question: string) => void) | undefined>(undefined)
+const AskChannel = createContext<AskControls | undefined>(undefined)
 
-/**
- * Ask layout on a plugin page.
- *
- * Desktop matches OpenTrade's agent column: the page is the centre surface,
- * the thread is a sibling that grows from zero width, and there is no overlay.
- * Opening it rounds the page's right edge (the two corners that meet the
- * column) and drops a shadow there. The page stays sharp — no backdrop blur.
- *
- * The toggle sits in the page's own top edge because a collapsed column has
- * no surface to put a control on. Mobile still uses the beUI bottom sheet.
- */
 export function ArtifactAsk({
   artifactId,
   ask,
@@ -55,90 +34,122 @@ export function ArtifactAsk({
   ask: ArtifactDetail['ask']
   children: ReactNode
 }) {
-  const t = useT()
-  const [open, setOpen] = useState(false)
-  const desktop = useMinWidthLg()
-  const reduce = useReducedMotion()
-  const [request, setRequest] = useState<AskRequest | undefined>()
-  const nextRequestId = useRef(0)
+  if (!ask.available) return children
+  return <AskLayout key={artifactId} artifactId={artifactId}>{children}</AskLayout>
+}
 
-  const askQuestion = useCallback((question: string) => {
-    setOpen(true)
-    nextRequestId.current += 1
-    setRequest({ id: nextRequestId.current, question })
+function AskLayout({ artifactId, children }: { artifactId: string; children: ReactNode }) {
+  const t = useT()
+  // Defer the sheet and gesture code until first use. Keep it for the exit animation.
+  const [expanded, setOpen] = useState<boolean>()
+  const open = expanded === true
+  const desktop = useMinWidthLg()
+  const opener = useRef<HTMLElement | null>(null)
+  const [thread] = useState(() => createAskThread(artifactId))
+
+  // The thread survives viewport switches and closing the panel. Changing
+  // plugins tears down the keyed layout and aborts its in-flight request.
+  useEffect(() => thread.stop, [thread])
+
+  const changeOpen = useCallback((next: boolean) => {
+    if (next) {
+      opener.current = document.activeElement instanceof HTMLElement ? document.activeElement : null
+    } else {
+      opener.current?.focus({ preventScroll: true })
+      opener.current = null
+    }
+    setOpen(next)
   }, [])
 
   useEffect(() => {
     if (!open || !desktop) return
     const onKey = (event: KeyboardEvent) => {
-      if (event.key !== 'Escape') return
+      if (event.key !== 'Escape' || event.isComposing || event.defaultPrevented) return
+      if (document.querySelector('dialog[open], :popover-open')) return
       event.preventDefault()
-      setOpen(false)
+      changeOpen(false)
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [open, desktop])
+  }, [open, desktop, changeOpen])
 
-  if (!ask.available) return children
+  const controls = {
+    desktop,
+    open,
+    toggle: () => changeOpen(!open),
+    suggest: (question: string) => {
+      if (!open) changeOpen(true)
+      thread.suggest(question)
+    },
+  }
 
-  const thread = (
-    <AskArtifactPanel
-      artifactId={artifactId}
-      request={request}
-      className="flex min-h-0 flex-1 flex-col"
-    />
-  )
-
+  const loading = <p role="status" className="text-sm text-muted-foreground">{t('ask.thinking')}</p>
   return (
-    <AskChannel.Provider value={askQuestion}>
-      <div className="lg:flex lg:min-h-0" data-ask-layout={desktop ? 'column' : 'sheet'}>
-        <div
-          className={cn(
-            'relative min-w-0 flex-1 bg-background',
-            'transition-[border-radius,box-shadow] duration-200',
-            desktop && open
-              ? 'rounded-r-2xl shadow-[var(--shadow-column)] lg:sticky lg:top-16 lg:h-[calc(100dvh-4rem)] lg:overflow-y-auto'
-              : null,
+    <AskChannel.Provider value={controls}>
+      <div className="lg:flex lg:items-start" data-ask-layout={desktop ? 'column' : 'sheet'}>
+        <div className="min-w-0 flex-1">{children}</div>
+        <aside
+          id="ask-panel"
+          aria-hidden={!desktop || !open}
+          aria-label={t('ask.title')}
+          className="material-panel rounded-continuous-xl sticky top-20 me-4 mt-4 hidden h-[calc(100dvh-6rem)] min-w-0 w-[clamp(20rem,28vw,24rem)] shrink-0 flex-col lg:aria-[hidden=false]:flex"
+        >
+          {desktop && open && (
+            <>
+              <header className="material-groove-b flex shrink-0 items-center justify-between gap-2 px-4 py-2">
+                <h2 className="material-text text-sm font-semibold">{t('ask.title')}</h2>
+                <button
+                  type="button"
+                  autoFocus
+                  className="press hit-area material-face grid size-8 shrink-0 place-items-center rounded-lg"
+                  aria-label={t('ask.collapse')}
+                  onClick={controls.toggle}
+                >
+                  <AskPanelOpenIcon className="size-4" weight="bold" />
+                </button>
+              </header>
+              <Suspense fallback={loading}>
+                <AskArtifactPanel thread={thread} className="flex min-h-0 flex-1 flex-col p-3" />
+              </Suspense>
+            </>
           )}
-          style={{ transitionTimingFunction: EASE_OUT_CSS }}
-        >
-          {desktop && open ? null : (
-            <AskTopBar open={open} onToggle={() => setOpen((current) => !current)} />
-          )}
-          {children}
-        </div>
+        </aside>
 
-        <AskColumn
-          open={desktop && open}
-          onClose={() => setOpen(false)}
-          title={t('ask.title')}
-          reduceMotion={Boolean(reduce)}
-        >
-          {desktop ? thread : null}
-        </AskColumn>
-
-        <BottomSheet
-          open={!desktop && open}
-          onOpenChange={setOpen}
-          title={t('ask.title')}
-          snapPoints={[0.72, 0.94]}
-          className="bg-card"
-          backdropClassName="bg-background/50"
-        >
-          {desktop ? null : thread}
-        </BottomSheet>
+        {!desktop && expanded !== undefined && (
+          <Suspense fallback={open ? loading : null}>
+            <AskArtifactSheet open={open} onOpenChange={changeOpen} thread={thread} />
+          </Suspense>
+        )}
       </div>
     </AskChannel.Provider>
   )
 }
 
-/**
- * The "you might ask" card, placed by the page but wired to this widget.
- *
- * It lives here rather than in the page because the questions are only useful
- * next to a thread that can answer them: with no ask on this plugin there is
- * no channel, and the card does not render at all.
- */
+/** Keep the launcher in the breadcrumb row so it never covers article text. */
+export function ArtifactAskToggle() {
+  const controls = useContext(AskChannel)
+  const t = useT()
+  if (!controls) return null
+  const { desktop, open, toggle } = controls
+  const label = t(open ? 'ask.collapse' : 'ask.open')
+  return (
+    <button
+      type="button"
+      className="press material-face inline-flex min-h-10 shrink-0 items-center justify-center gap-2 rounded-full px-3 text-sm font-medium [@media(scripting:none)]:hidden"
+      aria-expanded={open}
+      aria-controls={desktop ? 'ask-panel' : undefined}
+      aria-haspopup={desktop ? undefined : 'dialog'}
+      aria-label={label}
+      onClick={toggle}
+    >
+      <IconSwap swapKey={open ? 'open' : 'closed'}>
+        {open ? <AskPanelOpenIcon className="size-4" weight="bold" /> : <AskIcon className="size-4" weight="bold" />}
+      </IconSwap>
+      <span className="hidden @[32rem]/detail:inline">{label}</span>
+    </button>
+  )
+}
+
 export function ArtifactAskSuggestions({
   artifactId,
   className,
@@ -146,99 +157,9 @@ export function ArtifactAskSuggestions({
   artifactId: string
   className?: string
 }) {
-  const askQuestion = useContext(AskChannel)
-  if (askQuestion === undefined) return null
-  return <AskSuggestions seed={artifactId} onAsk={askQuestion} className={className} />
-}
-
-function AskTopBar({ open, onToggle }: { open: boolean; onToggle: () => void }) {
-  const t = useT()
-  const label = open ? t('ask.collapse') : t('ask.open')
-
-  return (
-    // A real row, pulled back with negative margin, so the control has a
-    // hit box Playwright can see. `h-0` plus overflow left the button
-    // clipped after the page scrolled to the reviews rail.
-    <div className="sticky top-16 z-10 -mb-11 flex justify-end px-3 pt-3 sm:px-6">
-      <Button
-        type="button"
-        variant={open ? 'secondary' : 'ghost'}
-        size="icon"
-        aria-expanded={open}
-        aria-controls="ask-panel"
-        aria-label={label}
-        onClick={onToggle}
-      >
-        <IconSwap swapKey={open ? 'open' : 'closed'}>
-          {open ? (
-            <AskPanelOpenIcon className="size-4" weight="bold" />
-          ) : (
-            <AskPanelClosedIcon className="size-4" weight="bold" />
-          )}
-        </IconSwap>
-      </Button>
-    </div>
-  )
-}
-
-function AskColumn({
-  open,
-  onClose,
-  title,
-  reduceMotion,
-  children,
-}: {
-  open: boolean
-  onClose: () => void
-  title: string
-  reduceMotion: boolean
-  children: ReactNode
-}) {
-  const t = useT()
-
-  return (
-    <aside
-      id="ask-panel"
-      aria-hidden={!open}
-      aria-label={title}
-      className={cn(
-        'hidden shrink-0 overflow-hidden lg:block',
-        'lg:sticky lg:top-16 lg:h-[calc(100dvh-4rem)]',
-      )}
-      style={
-        {
-          width: open ? ASK_PANEL_WIDTH : 0,
-          transition: reduceMotion ? 'none' : `width 200ms ${EASE_OUT_CSS}`,
-        } as CSSProperties
-      }
-    >
-      <div
-        className={cn(
-          'flex h-full flex-col',
-          open ? 'opacity-100' : 'pointer-events-none opacity-0',
-        )}
-        style={{
-          width: ASK_PANEL_WIDTH,
-          transition: reduceMotion ? 'none' : `opacity 150ms ${EASE_OUT_CSS}`,
-        }}
-        inert={!open}
-      >
-        <header className="flex h-12 shrink-0 items-center gap-1 px-3 ps-4">
-          <h2 className="me-auto text-sm font-semibold tracking-tight">{title}</h2>
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon"
-            aria-label={t('ask.collapse')}
-            onClick={onClose}
-          >
-            <AskPanelOpenIcon className="size-4" weight="bold" />
-          </Button>
-        </header>
-        <div className="flex min-h-0 flex-1 flex-col px-4 pb-4">{children}</div>
-      </div>
-    </aside>
-  )
+  const controls = useContext(AskChannel)
+  if (!controls) return null
+  return <AskSuggestions seed={artifactId} onAsk={controls.suggest} className={className} />
 }
 
 function useMinWidthLg(): boolean {

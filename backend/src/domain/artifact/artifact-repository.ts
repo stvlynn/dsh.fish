@@ -4,7 +4,8 @@ import type { Artifact } from './artifact.js'
 import type { ArtifactKind } from './artifact-kind.js'
 import type { TopicId } from './topic.js'
 
-export type ArtifactSort = 'relevance' | 'popular' | 'recent' | 'name' | 'rising'
+export const ARTIFACT_SORTS = ['relevance', 'popular', 'recent', 'name', 'rising'] as const
+export type ArtifactSort = (typeof ARTIFACT_SORTS)[number]
 
 export interface ArtifactQuery {
   readonly text?: string
@@ -104,6 +105,8 @@ export interface ArtifactRepository {
   recordMetricsSnapshot(artifact: Artifact): Promise<void>
   /** Ids already indexed from a given origin, so a crawl can diff rather than re-insert. */
   listIdsByOrigin(origin: string): Promise<readonly Slug[]>
+  /** Exact count of non-deprecated artifacts for the sitemap index. */
+  countPublicArtifacts(): Promise<number>
   /**
    * Every listable artifact, oldest-updated last, for the sitemap.
    *
@@ -111,7 +114,7 @@ export interface ArtifactRepository {
    * what changed most recently — which is what a crawler that only fetches one
    * file should see.
    */
-  listForSitemap(page: PageRequest): Promise<Page<SitemapEntry>>
+  listForSitemap(page: PageRequest, includeLocales?: boolean): Promise<Page<SitemapEntry>>
   /**
    * Every public artifact, ordered by id, for the full-catalog snapshot.
    *

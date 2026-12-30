@@ -74,28 +74,22 @@ Installs already recorded in `$DSH_HOME/.dsh-fish-lock.json` survive the rename.
 
 ## In the browser client
 
-A harness that serves a browser client gets two ways in, both over the same
-installer:
+Open **dsh.fish** from the left rail or from Settings. Search by name, choose a
+kind to narrow the results, and use **Reset** to clear both filters. The
+market keeps your search when you switch to **Installed** or **Account**.
+Open a card by its title to read the localized README. Escape closes the
+dialog and returns focus to the title.
 
-- **A dsh.fish icon in the left rail.** Clicking it swaps the main column to a
-  full-width market page with Discover, Installed and Account tabs. This is the
-  harness's own navigation pattern — the Plugins and Schedule panels work the
-  same way — so the market sits beside them rather than behind a settings
-  dialog. The page keeps a visited tab mounted, so a search survives checking
-  what is already installed, and offers a way back to the conversation.
-- **A dsh.fish section in Settings**, for readers who are already configuring
-  the harness.
+Use **Install** on the card or in the README. A source build requires a
+second, explicit decision. **Cancel** leaves build scripts disabled. The
+buttons wait for the current write and inventory refresh before allowing
+another change. A failed refresh offers **Retry** without repeating an
+install. If a restart or credentials are needed, the result identifies the
+next step.
 
-Neither is a second installer. The browser half calls
-same-origin routes under `/api/dsh-fish`, and those call the very
-`PlanInstaller` the tools use, writing the same
-`$DSH_HOME/.dsh-fish-lock.json`. So Installed lists exactly what `hub_list`
-reports, and an artifact removed there disappears from the tools.
-
-Browse cards install in place: the button runs `/install` immediately and
-shows a spinner until the lockfile updates. An already-installed artifact
-shows Uninstall instead. Catalog search and the README modal send the host
-locale so hub i18n matches the harness. Clicking a card opens that README.
+The client calls same-origin routes under `/api/dsh-fish`. Those routes use
+the same `PlanInstaller` and `$DSH_HOME/.dsh-fish-lock.json` as the tools
+and CLI. **Installed** shows what `hub_list` reports for the active profile.
 
 Account signs in with the same device flow: the section shows the user code and
 the verification URL as an ordinary external link. Once signed in, it shows
@@ -103,7 +97,7 @@ the account avatar and a tooltip from `/me`. The device code and the
 resulting token never reach the browser, and a desktop shell can hand that
 `https` link to the system browser rather than navigating its own WebView.
 
-The heading and the Account tab both offer **Check for updates**. That hits
+The Settings heading and the Account tab both offer **Check for updates**. That hits
 npm for the latest `@dsh-fish/hub` and, when a newer version exists, runs
 `dsh plugin add @dsh-fish/hub` on this profile so the next restart loads it.
 

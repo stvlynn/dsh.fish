@@ -2,7 +2,7 @@ import type { Route } from './+types/docs-page'
 import browserCollections from 'collections/browser'
 import { hubContext } from '@/shared/api/hub-context'
 import { requireLocale, translate } from '@/shared/config/i18n'
-import { breadcrumbLd, errorMeta, pageMeta } from '@/shared/lib/seo'
+import { breadcrumbLd, errorMeta, pageMeta, techArticleLd } from '@/shared/lib/seo'
 import { DocsShell } from '@/widgets/docs-shell'
 import { ScoringModel } from '@/widgets/docs-scoring'
 import { docsMdxComponents } from './mdx'
@@ -34,6 +34,9 @@ export function meta({ loaderData, params }: Route.MetaArgs): Route.MetaDescript
     availableLocales,
     type: 'article',
     jsonLd: [
+      ...(path !== '/docs' && availableLocales.includes(locale)
+        ? [techArticleLd(origin, locale, { path, title, description })]
+        : []),
       breadcrumbLd(origin, locale, [
         { name: translate(locale, 'app.name'), path: '/' },
         { name: translate(locale, 'nav.docs'), path: '/docs' },
@@ -73,8 +76,8 @@ export default function DocsPage({ loaderData }: Route.ComponentProps) {
 
   return (
     <DocsShell nav={nav} toc={toc} currentUrl={path}>
-      <h1 className="text-3xl font-semibold tracking-tight text-balance">{title}</h1>
-      <div className="mt-8">{docsContent.useContent(contentPath, { scoring })}</div>
+      <h1 className="font-display text-3xl leading-tight tracking-tight text-balance sm:text-4xl">{title}</h1>
+      <div className="mt-5">{docsContent.useContent(contentPath, { scoring })}</div>
     </DocsShell>
   )
 }

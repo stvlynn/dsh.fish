@@ -8,7 +8,10 @@ One document, one URL, in six languages.
 |---|---|---|
 | English (default) | `/` | `/a/acme-release-notes` |
 | Simplified Chinese | `/zh-CN` | `/zh-CN/a/acme-release-notes` |
+| Traditional Chinese | `/zh-TW` | `/zh-TW/a/acme-release-notes` |
 | Japanese | `/ja` | `/ja/a/acme-release-notes` |
+| Korean | `/ko` | `/ko/a/acme-release-notes` |
+| Russian | `/ru` | `/ru/a/acme-release-notes` |
 
 Sub-directories, not sub-domains and not a `?lang=` parameter:
 
@@ -38,9 +41,10 @@ carrying that cookie gets a 302 to the same page under the reader's prefix —
 `/browse` becomes `/ja/browse`. A 302, not a 301: a preference is not a
 permanent move, and the temporary redirect never enters the edge cache.
 
-The redirect never overrides an explicit prefix, never fires for
-non-`text/html` requests (feeds, markdown negotiation, API), and never fires
-for crawlers, which hold no cookie. See
+This preference applies only to bare reader URLs when the request accepts
+HTML and does not prefer Markdown. A prefixed URL, a file such as a feed or
+`.md` alias, an API request or a request without a locale cookie stays put.
+See
 [`../decisions/adr-0003-locale-prefix-with-preference-cookie.md`](../decisions/adr-0003-locale-prefix-with-preference-cookie.md).
 
 ## Routing
@@ -63,11 +67,12 @@ content generator.
 
 ## Canonical redirects
 
-`canonicalLocaleRedirect` runs in `frontend/workers/app.ts` before routing and
-issues a 301 for two cases:
+The shared Node and Worker handler in `frontend/server/handle-request.ts`
+runs `canonicalLocaleRedirect` before routing. These requests receive a 301.
 
 | Requested | Redirects to | Why |
 |---|---|---|
+| `/de/browse` | `/browse` | Retired languages fold into English. |
 | `/en/browse` | `/browse` | The default language is served bare. |
 | `/ZH-cn/browse` | `/zh-CN/browse` | React Router matches paths case-insensitively; a crawler does not. |
 
@@ -99,14 +104,15 @@ guides fold onto `/docs/plugins`:
 
 ## Canonical tags and alternates
 
-`pageMeta` emits, for every indexable page:
+For an indexable page, `pageMeta` emits a self-referencing canonical URL
+in the current language. A page with multiple indexable languages also
+lists each of them, including itself, in reciprocal `hreflang` links.
+When English is in that set, `x-default` points to its unprefixed URL.
+Single-language pages omit the cluster.
 
-- `<link rel="canonical">` pointing at this page in **this** language.
-- `<link rel="alternate" hreflang="…">` for all six languages **plus**
-  `x-default` pointing at the unprefixed default.
-
-The set is reciprocal — every language lists every other, including itself — so
-a crawler landing on any one of them discovers the rest.
+The sitemap uses the same eligibility rules. A guide or blog post needs a
+physical translation. Artifact eligibility depends on the
+[locale quality gate](indexation.md#locale-quality-gate).
 
 `hreflang` uses **script** subtags for Chinese (`zh-Hans`, `zh-Hant`) rather
 than region ones. A reader in Singapore reads simplified Chinese and would be
@@ -117,18 +123,16 @@ The canonical is built from the page's path **without its query string**. That
 is what folds `/a/x?profile=web` into `/a/x`: previewing an install plan for a
 different profile is the same document.
 
-A page that is `noindex` emits **no** canonical and no alternates. A `noindex`
-page that also points a canonical at a different URL hands an engine two
-contradictory instructions about one document, and which one wins is undefined.
+A `noindex` HTML page omits the canonical and language alternates from its
+head. When an equivalent Markdown document exists, the HTTP `Link` header
+can still point to it. A profile-specific preview keeps `profile` in the
+Markdown link while the HTML canonical remains independent of the profile.
 
 ## No automatic language redirects
 
-The site never redirects on `Accept-Language`, and never varies the response
-body by it. A crawler sends no language preference, so a site that guesses
-serves it whatever language happens to be first in the header — and indexes one
-language while the other nine stay invisible. Readers get a language switcher
-in the header. Crawlers get the `hreflang` set in the page head and the sitemap
-`xhtml:link` alternates.
+The site never redirects or varies the response based on `Accept-Language`.
+Readers can switch languages from the header. Crawlers discover the
+available languages through the page head and sitemap alternates.
 
 ## Trailing slashes
 

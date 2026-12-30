@@ -1,4 +1,5 @@
 import type { Route } from './+types/kind-page'
+import { cardPage, DEFAULT_PAGE_SIZE, listingOffset } from '@/entities/artifact'
 import { hubContext } from '@/shared/api/hub-context'
 import { CatalogGrid } from '@/widgets/catalog-grid/catalog-grid'
 import { CatalogPagination } from '@/widgets/catalog-pagination/catalog-pagination'
@@ -11,8 +12,6 @@ import {
 import { KindIcon } from '@/entities/artifact/ui/kind-icon'
 import { requireLocale, translate, useT } from '@/shared/config/i18n'
 import { breadcrumbLd, collectionLd, errorMeta, pageMeta } from '@/shared/lib/seo'
-
-const PAGE_SIZE = 24
 
 /**
  * One artifact type, at a path a search engine will rank.
@@ -76,17 +75,18 @@ export async function loader({ context, params, request }: Route.LoaderArgs) {
   const kind = raw as ArtifactKind
 
   const { container } = context.get(hubContext)
-  const offset = Math.max(0, Number(new URL(request.url).searchParams.get('offset') ?? 0) || 0)
+  const offset = listingOffset(new URL(request.url).searchParams)
+  if (offset === undefined) throw new Response(null, { status: 404, statusText: 'Not Found' })
 
   const results = await container.useCases.searchArtifacts.execute({
     locale,
     kinds: [kind],
     sort: 'popular',
-    limit: PAGE_SIZE,
+    limit: DEFAULT_PAGE_SIZE,
     offset,
   })
 
-  return { results, kind, locale, offset, origin: container.config.baseUrl }
+  return { results: cardPage(results), kind, locale, offset, origin: container.config.baseUrl }
 }
 
 export default function KindPage({ loaderData }: Route.ComponentProps) {
@@ -95,21 +95,18 @@ export default function KindPage({ loaderData }: Route.ComponentProps) {
   const kindName = t(kindPluralKey(kind))
 
   return (
-    <div className="mx-auto max-w-6xl px-6 py-10">
-      <header className="mb-8">
+    <div className="mx-auto max-w-6xl px-4 py-6 sm:px-6 sm:py-10">
+      <header className="mb-5 [overflow-wrap:anywhere] sm:mb-8">
         {/* The kind's mark at heading scale. It is the same glyph the chip on
             every row below carries, which is what makes the listing read as one
             collection rather than a filtered pile. */}
-        <h1 className="flex items-center gap-2.5 text-2xl font-semibold tracking-tight">
+        <h1 className="flex items-center gap-2.5 font-display text-3xl tracking-tight sm:text-4xl">
           <KindIcon kind={kind} className="size-7 shrink-0 text-muted-foreground" />
           {t('collection.kind.title', { kind: kindName })}
+          <span className="font-sans text-base font-medium tabular-nums text-muted-foreground">
+            {results.total}<span className="sr-only"> {t('browse.resultCount')}</span>
+          </span>
         </h1>
-        <p className="mt-2 max-w-2xl text-pretty leading-relaxed text-muted-foreground">
-          {t(kindDescriptionKey(kind))}
-        </p>
-        <p className="mt-4 text-sm text-muted-foreground">
-          <span className="tabular-nums">{results.total}</span> {t('browse.resultCount')}
-        </p>
       </header>
 
       <CatalogGrid artifacts={results.items} />

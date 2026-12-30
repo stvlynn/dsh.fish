@@ -47,13 +47,12 @@ export function admissionDecision(request: Request): AdmissionDecision {
   // Only bypass a handler that actually rejects this selection. Canonical
   // /kind, /category and /for loaders use their path filter and ignore query
   // facets, so query noise must never remove their database admission.
-  // Markdown browse validates kinds/categories, but does not consume topics.
   const rejectedWithoutQuery =
     (catalogApi || browse) &&
     exceededFacet({
       kinds: searchParams.getAll('kind'),
       categories: searchParams.getAll('category'),
-      ...(catalogApi ? { topics: searchParams.getAll('topic') } : {}),
+      topics: searchParams.getAll('topic'),
     }) !== undefined
   if (rejectedWithoutQuery) return { kind: 'bypass' }
   return { kind: 'admit', class: admissionClass(request) }

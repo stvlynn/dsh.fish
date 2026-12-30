@@ -1,18 +1,11 @@
-import NumberFlow from '@number-flow/react'
-import { compactNumberParts } from '@/shared/lib/format'
+import { useEffect, useRef } from 'react'
+import { compactNumber } from '@/shared/lib/format'
 import { cn } from '@/shared/lib/utils'
 
 /**
- * A compact count that can tick when the value changes.
- *
- * NumberFlow is the shared primitive; catalog cards, the home total and the
- * detail metrics all read through here so compact formatting and motion stay
- * one decision. `locales` is pinned to `en` and fraction digits are explicit
- * so Cloudflare's ICU and the browser cannot disagree at hydration.
- *
- * First paint is static. The component only animates if this instance's
- * `value` later changes — browsing from one card to another remounts, so
- * scanning the grid does not spin digits.
+ * Render counts as text on the server and on first paint. The exact value
+ * survives compact formatting for readers that consume the HTML directly.
+ * Only animate an actual change to the visible number, never a new card.
  */
 export function AnimatedNumber({
   value,
@@ -21,21 +14,24 @@ export function AnimatedNumber({
   value: number
   className?: string
 }) {
-  const parts = compactNumberParts(value)
-  const display = Number(parts.value.toFixed(parts.fractionDigits))
+  const label = compactNumber(value)
+  const previous = useRef(label)
+  const counter = useRef<HTMLDataElement>(null)
+
+  useEffect(() => {
+    if (previous.current === label) return
+    previous.current = label
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    const animation = counter.current?.animate(
+      [{ opacity: 0.5, transform: 'translateY(0.15em)' }, { opacity: 1, transform: 'none' }],
+      { duration: 180, easing: 'ease-out' },
+    )
+    return () => animation?.cancel()
+  }, [label])
 
   return (
-    <NumberFlow
-      value={display}
-      locales="en"
-      isolate
-      format={{
-        useGrouping: false,
-        minimumFractionDigits: parts.fractionDigits,
-        maximumFractionDigits: parts.fractionDigits,
-      }}
-      {...(parts.suffix === '' ? {} : { suffix: parts.suffix })}
-      className={cn('tabular-nums', className)}
-    />
+    <data ref={counter} value={value} className={cn('inline-block tabular-nums', className)}>
+      {label}
+    </data>
   )
 }

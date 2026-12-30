@@ -366,7 +366,15 @@ export class D1ArtifactRepository implements ArtifactRepository {
     await this.db.batch([snapshot, velocities])
   }
 
-  async listForSitemap(request: PageRequest): Promise<Page<SitemapEntry>> {
+  async countPublicArtifacts(): Promise<number> {
+    const [row] = await this.db
+      .select({ total: sql<number>`count(*)` })
+      .from(artifacts)
+      .where(eq(artifacts.deprecated, false))
+    return Number(row?.total ?? 0)
+  }
+
+  async listForSitemap(request: PageRequest, includeLocales = true): Promise<Page<SitemapEntry>> {
     // A deprecated artifact still resolves and is still linked from the pages
     // that reference it, but it is not something to invite a crawler to.
     const where = eq(artifacts.deprecated, false)
@@ -386,7 +394,7 @@ export class D1ArtifactRepository implements ArtifactRepository {
 
     const ids = pageRows.map((row) => row.id)
     const localeRows =
-      ids.length === 0
+      !includeLocales || ids.length === 0
         ? []
         : await this.db
             .select({

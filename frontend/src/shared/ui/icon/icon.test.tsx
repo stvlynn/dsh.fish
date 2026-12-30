@@ -18,19 +18,26 @@ describe('the icon set', () => {
       expect(typeof Glyph, `${name} must be a component`).not.toBe('undefined')
       const html = render(<Glyph />)
       expect(html, name).toContain('<svg')
-      // Phosphor's own grid. Brand marks are scaled onto it; a glyph that
-      // skipped `shared/ui/icon` would not have this viewBox.
-      expect(html, name).toContain('viewBox="0 0 256 256"')
+      expect(html, name).toContain('data-sunbeam=')
+      expect(html, name).toContain('viewBox="0 0 16 16"')
       expect(html, name).toMatch(/<path|<circle|<rect|<line|<polyline/)
     }
+  })
+
+  it('keeps the SSR document free of inline timelines', () => {
+    const html = render(<SearchIcon />)
+    expect(html).toContain('data-still')
+    expect(html).not.toContain('<style')
+    expect(render(<SearchIcon animated />)).toContain('sunbeam-icons')
   })
 
   it('draws every glyph in currentColor, so CSS owns hover, active and disabled', () => {
     for (const [name, Glyph] of SET) {
       const html = render(<Glyph />)
-      expect(html, name).toContain('fill="currentColor"')
-      // A baked colour would make one state need a second asset.
-      expect(html, name).not.toMatch(/fill="#|stroke="#/)
+      expect(html, name).toContain('stroke="currentColor"')
+      // Black and white in an SVG mask set coverage, never the visible color.
+      const visible = html.replace(/<mask\b[\s\S]*?<\/mask>/g, '')
+      expect(visible, name).not.toMatch(/fill="#|stroke="#/)
     }
   })
 
@@ -90,8 +97,8 @@ describe('an icon as markup', () => {
   })
 
   it('lets a caller announce a glyph that ever needs it', () => {
-    const html = render(<SearchIcon aria-hidden={false} alt="Search" />)
-    expect(html).toContain('<title>Search</title>')
+    const html = render(<SearchIcon aria-hidden={false} title="Search" />)
+    expect(html).toContain('aria-label="Search"')
     expect(html).toContain('aria-hidden="false"')
   })
 })

@@ -2,19 +2,22 @@ import type { Container } from '@dsh-fish/backend/infrastructure/container.js'
 import { localizedPath, splitLocalePath, translate, type Locale } from '@/shared/config/i18n'
 import {
   CATEGORIES,
+  DEFAULT_PAGE_SIZE,
+  TOPICS,
   isArtifactKind,
-  isCategory,
+  listingOffset,
+  browseQuery,
+  isDomainError,
+  type CatalogQuery,
   kindPluralKey,
-} from '@/entities/artifact/model/types'
-import { htmlPathFromMarkdownAlias } from '@/shared/lib/seo'
+} from '@/entities/artifact'
+import { htmlPathFromMarkdownAlias, markdownUrl } from '@/shared/lib/seo'
 import { prefersMarkdown } from './negotiate'
 import { markdownResponse } from './response'
+import { notFoundMarkdownResponse } from './not-found'
 import { artifactMarkdown, listingItemMarkdown } from './artifact'
 import { productDocsMarkdown, supportsProductDocsMarkdown } from '@/pages/docs'
 import { blogMarkdown, supportsBlogMarkdown } from '@/pages/blog'
-
-/** How many rows a markdown listing carries. Agents page through the API. */
-const LISTING_LIMIT = 50
 
 /**
  * Whether the path serves a markdown representation under
@@ -27,11 +30,27 @@ export function supportsMarkdownNegotiation(pathname: string): boolean {
   const { path } = splitLocalePath(pathname)
   if (path === '/' || path === '/browse') return true
   if (/^\/a\/[^/]+$/.test(path)) return true
-  const kindMatch = /^\/kind\/([\w-]+)$/.exec(path)
-  if (kindMatch !== null) return isArtifactKind(kindMatch[1]!)
-  const categoryMatch = /^\/category\/([\w-]+)$/.exec(path)
-  if (categoryMatch !== null) return isCategory(categoryMatch[1]!)
+  if (collection(path)) return true
   return supportsProductDocsMarkdown(path) || supportsBlogMarkdown(path)
+}
+
+/** Path filters take precedence over query noise on curated landings. */
+function collection(path: string): { label: string; query: CatalogQuery } | undefined {
+  const match = /^\/(kind|category|for)\/([\w-]+)$/.exec(path)
+  if (!match) return undefined
+  const id = match[2]!
+  if (match[1] === 'kind' && isArtifactKind(id)) {
+    return { label: kindPluralKey(id), query: { kinds: [id] } }
+  }
+  if (match[1] === 'category') {
+    const category = CATEGORIES.find((entry) => entry.id === id)
+    if (category) return { label: category.labelKey, query: { categories: [id] } }
+  }
+  if (match[1] === 'for') {
+    const topic = TOPICS.find((entry) => entry.id === id)
+    if (topic) return { label: topic.labelKey, query: { topics: [id] } }
+  }
+  return undefined
 }
 
 /**
@@ -62,35 +81,15 @@ export async function maybeMarkdownResponse(
 
   if (path === '/') return homeResponse(container, origin, locale)
 
-  const kindMatch = /^\/kind\/([\w-]+)$/.exec(path)
-  if (kindMatch !== null) {
-    const raw = kindMatch[1]!
-    if (!isArtifactKind(raw)) return null
-    return listingResponse(container, origin, locale, url, {
-      kinds: [raw],
-      categories: [],
-      title: translate(locale, kindPluralKey(raw)),
-    })
-  }
-
-  const categoryMatch = /^\/category\/([\w-]+)$/.exec(path)
-  if (categoryMatch !== null) {
-    const raw = categoryMatch[1]!
-    if (!isCategory(raw)) return null
-    const labelKey = CATEGORIES.find((entry) => entry.id === raw)?.labelKey ?? `category.${raw}`
-    return listingResponse(container, origin, locale, url, {
-      kinds: [],
-      categories: [raw],
-      title: translate(locale, labelKey),
-    })
-  }
-
-  if (path === '/browse') {
-    return listingResponse(container, origin, locale, url, {
-      kinds: url.searchParams.getAll('kind'),
-      categories: url.searchParams.getAll('category'),
-      title: translate(locale, 'browse.title'),
-    })
+  const landing = collection(path)
+  if (path === '/browse' || landing) {
+    const filters = landing
+      ? { ...landing.query, sort: 'popular', offset: listingOffset(url.searchParams) }
+      : browseQuery(url.searchParams)
+    if (filters?.offset === undefined) {
+      return notFoundMarkdownResponse(origin, locale)
+    }
+    return listingResponse(container, locale, path, url.searchParams, filters, landing?.label ?? 'browse.title')
   }
 
   const docsMarkdown = productDocsMarkdown(path, locale)
@@ -109,18 +108,20 @@ async function artifactResponse(
   artifactId: string,
   url: URL,
 ): Promise<Response | null> {
-  const artifact = await container.useCases.getArtifactDetail
-    .execute(artifactId, locale)
-    .catch(() => undefined)
-  if (!artifact) return null
-
-  const profile = url.searchParams.get('profile') ?? undefined
-  const plan = await container.useCases.resolveInstallPlan.execute({
-    artifactId: artifact.id,
-    ...(profile === undefined ? {} : { profile }),
-  })
-
-  return markdownResponse(artifactMarkdown(origin, locale, artifact, plan))
+  try {
+    const profile = url.searchParams.get('profile') ?? undefined
+    const { artifact, plan } = await container.useCases.getArtifactDetail.preview(
+      artifactId,
+      locale,
+      profile,
+    )
+    return markdownResponse(artifactMarkdown(origin, locale, artifact, plan))
+  } catch (error) {
+    if (isDomainError(error) && (error.code === 'NOT_FOUND' || error.code === 'INVALID_ARGUMENT')) {
+      return notFoundMarkdownResponse(origin, locale)
+    }
+    throw error
+  }
 }
 
 async function homeResponse(
@@ -145,7 +146,7 @@ async function homeResponse(
     '',
     translate(locale, 'app.description'),
     '',
-    `- ${translate(locale, 'markdown.browseAll')}: ${origin}${localizedPath(locale, '/browse')}`,
+    `- ${translate(locale, 'markdown.browseAll')}: ${origin}${localizedPath(locale, '/browse.md')}`,
     `- ${translate(locale, 'markdown.catalogSnapshot')}: ${origin}/api/v1/catalog/snapshot`,
     '',
     `## ${translate(locale, 'home.trending')}`,
@@ -159,41 +160,50 @@ async function homeResponse(
 
 async function listingResponse(
   container: Container,
-  origin: string,
   locale: Locale,
-  url: URL,
-  filter: {
-    kinds: readonly string[]
-    categories: readonly string[]
-    title: string
-  },
+  path: string,
+  params: URLSearchParams,
+  filters: CatalogQuery,
+  label: string,
 ): Promise<Response> {
-  const query = url.searchParams.get('q') ?? ''
-
-  const results = await container.useCases.searchArtifacts.execute({
+  const origin = container.config.baseUrl
+  const title = translate(locale, label)
+  const { total, items, limit, offset } = await container.useCases.searchArtifacts.execute({
+    ...filters,
     locale,
-    ...(query === '' ? {} : { text: query }),
-    kinds: [...filter.kinds],
-    categories: [...filter.categories],
-    ...(url.searchParams.get('sort') ? { sort: url.searchParams.get('sort')! } : {}),
-    ...(url.searchParams.get('verified') === 'true' ? { verifiedOnly: true } : {}),
-    limit: LISTING_LIMIT,
-    offset: Number(url.searchParams.get('offset') ?? 0),
+    limit: DEFAULT_PAGE_SIZE,
   })
 
-  const lines: string[] = [
+  const links = []
+  if (offset > 0) {
+    links.push({ rel: 'prev', key: 'browse.previous', start: Math.max(0, offset - limit) })
+  }
+  if (offset + limit < total) {
+    links.push({ rel: 'next', key: 'browse.next', start: offset + limit })
+  }
+  const navigation = links.map(({ rel, key, start }) => ({
+    rel,
+    text: translate(locale, key),
+    url: markdownUrl(origin, locale, path, params, start),
+  }))
+  const lines = [
     '---',
-    `title: ${filter.title} — ${translate(locale, 'app.name')}`,
-    `description: ${translate(locale, 'seo.browse.description')}`,
+    `title: ${JSON.stringify(`${title} — ${translate(locale, 'app.name')}`)}`,
+    `description: ${JSON.stringify(translate(locale, 'seo.browse.description'))}`,
     '---',
     '',
-    `# ${filter.title}`,
+    `# ${title}`,
     '',
-    translate(locale, 'markdown.resultCount', { count: results.total }),
+    translate(locale, 'markdown.resultCount', { count: total }),
     '',
-    ...results.items.map((item) => listingItemMarkdown(origin, locale, item)),
+    ...items.map((item) => listingItemMarkdown(origin, locale, item)),
+    '',
+    ...navigation.map(({ text, url }) => `- [${text}](${url})`),
     '',
   ]
-
-  return markdownResponse(lines.join('\n'))
+  const response = markdownResponse(lines.join('\n'))
+  for (const { rel, url } of navigation) {
+    response.headers.append('Link', `<${url}>; rel="${rel}"; type="text/markdown"`)
+  }
+  return response
 }

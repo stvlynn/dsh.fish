@@ -9,6 +9,7 @@ export type AskStreamEvent =
 
 export interface AskRequest {
   readonly artifactId: string
+  readonly signal?: AbortSignal
   readonly question: string
   readonly queryId?: string
 }
@@ -34,6 +35,7 @@ export async function startAskStream(
 ): Promise<{ queryId: string | undefined; events: AsyncIterable<AskStreamEvent> }> {
   const response = await fetchImpl(`/api/v1/artifacts/${encodeURIComponent(input.artifactId)}/ask`, {
     method: 'POST',
+    signal: input.signal,
     headers: { 'content-type': 'application/json', accept: 'text/event-stream' },
     body: JSON.stringify({
       question: input.question,
@@ -58,37 +60,36 @@ export async function* readSse(body: ReadableStream<Uint8Array>): AsyncIterable<
   const reader = body.getReader()
   const decoder = new TextDecoder()
   let buffer = ''
+  let exhausted = false
   try {
     while (true) {
       const { done, value } = await reader.read()
-      if (done) break
-      buffer += decoder.decode(value, { stream: true })
-      const split = splitFrames(buffer)
-      buffer = split.rest
-      for (const frame of split.frames) {
+      exhausted = done
+      buffer += decoder.decode(value, { stream: !done })
+      const frames = buffer.split(/\r?\n\r?\n/)
+      if (!done) buffer = frames.pop()!
+      for (const frame of frames) {
+        if (frame === '') continue
         const event = parseSseFrame(frame)
-        if (event !== undefined) yield event
+        if (event === undefined) continue
+        yield event
+        if (event.type === 'done' || event.type === 'error') return
       }
-    }
-    buffer += decoder.decode()
-    const split = splitFrames(buffer)
-    for (const frame of split.frames) {
-      const event = parseSseFrame(frame)
-      if (event !== undefined) yield event
-    }
-    if (split.rest.trim() !== '') {
-      const event = parseSseFrame(split.rest)
-      if (event !== undefined) yield event
+      if (done) return
     }
   } finally {
-    reader.releaseLock()
+    try {
+      if (!exhausted) await reader.cancel()
+    } finally {
+      reader.releaseLock()
+    }
   }
 }
 
 export function parseSseFrame(frame: string): AskStreamEvent | undefined {
   let eventName = 'message'
   const dataLines: string[] = []
-  for (const line of frame.split('\n')) {
+  for (const line of frame.split(/\r?\n/)) {
     if (line.startsWith('event:')) eventName = line.slice('event:'.length).trim()
     else if (line.startsWith('data:')) dataLines.push(line.slice('data:'.length).trim())
   }
@@ -97,7 +98,9 @@ export function parseSseFrame(frame: string): AskStreamEvent | undefined {
   let data: Record<string, unknown> = {}
   if (raw !== '') {
     try {
-      data = JSON.parse(raw) as Record<string, unknown>
+      const payload: unknown = JSON.parse(raw)
+      if (typeof payload !== 'object' || payload === null || Array.isArray(payload)) return undefined
+      data = payload as Record<string, unknown>
     } catch {
       return undefined
     }
@@ -130,18 +133,6 @@ export function toAskEvent(type: string, data: Record<string, unknown>): AskStre
     default:
       return undefined
   }
-}
-
-function splitFrames(buffer: string): { frames: string[]; rest: string } {
-  const frames: string[] = []
-  let rest = buffer
-  for (;;) {
-    const boundary = rest.indexOf('\n\n')
-    if (boundary === -1) break
-    frames.push(rest.slice(0, boundary))
-    rest = rest.slice(boundary + 2)
-  }
-  return { frames, rest }
 }
 
 async function askHttpError(response: Response): Promise<AskHttpError> {

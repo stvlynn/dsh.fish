@@ -1,6 +1,6 @@
 // beui.dev/components/agents/prompt-input
 
-import { ArrowUp, Plus, Square } from "lucide-react";
+import { SendIcon as ArrowUp, AddIcon as Plus, StopIcon as Square } from "@/shared/ui/icon";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import {
   type FormEvent,
@@ -172,7 +172,7 @@ export function PromptInput({
     <form
       onSubmit={submit}
       className={cn(
-        "relative w-full rounded-2xl border border-border/80 bg-background p-2 transition-colors focus-within:border-foreground/25",
+        "material-field relative min-w-0 w-full rounded-continuous-xl p-2 focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-ring",
         disabled && "opacity-60",
         className,
       )}
@@ -180,7 +180,7 @@ export function PromptInput({
       <div
         ref={measurementRef}
         aria-hidden="true"
-        className="pointer-events-none invisible absolute inset-x-2 top-0 whitespace-pre-wrap px-2 text-sm leading-6 [overflow-wrap:break-word]"
+        className="pointer-events-none invisible absolute inset-x-2 top-0 whitespace-pre-wrap px-2 text-base leading-6 [overflow-wrap:anywhere] lg:text-sm"
       >
         {`${currentValue}\u200b`}
       </div>
@@ -194,7 +194,7 @@ export function PromptInput({
         {...textareaProps}
         onChange={(event) => setValue(event.target.value)}
         onKeyDown={handleKeyDown}
-        className="scrollbar-hide block w-full resize-none overflow-y-auto bg-transparent px-2 pt-1.5 text-sm leading-6 text-foreground outline-none placeholder:text-muted-foreground/55"
+        className="block max-h-[max(3rem,25dvh)] w-full resize-none overflow-y-auto bg-transparent px-2 text-base leading-6 text-foreground outline-none placeholder:text-muted-foreground [overflow-wrap:anywhere] lg:text-sm"
       />
 
       <div className="mt-1 flex min-h-8 items-center gap-1">
@@ -301,15 +301,13 @@ export function PromptInput({
           </Select>
         ) : null}
 
-        <Button
+        <button
           type={loading ? "button" : "submit"}
-          size="icon"
           disabled={loading ? !onStop : !canSubmit}
           aria-label={sendName}
           onClick={loading ? onStop : undefined}
-          className="ml-auto size-8 rounded-full"
+          className="press hit-area material-face-primary ml-auto grid size-9 shrink-0 place-items-center rounded-full text-brand-foreground disabled:opacity-50"
         >
-          <span className="sr-only">{sendName}</span>
           <AnimatePresence initial={false} mode="popLayout">
             <motion.span
               key={loading ? "stop" : "send"}
@@ -327,7 +325,7 @@ export function PromptInput({
               )}
             </motion.span>
           </AnimatePresence>
-        </Button>
+        </button>
       </div>
     </form>
   );

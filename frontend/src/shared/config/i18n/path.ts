@@ -1,3 +1,4 @@
+import { prefersMarkdown } from '@/shared/lib/prefers-markdown'
 import { DEFAULT_LOCALE, matchLocale, isRetiredLocale, readLocaleCookie, type Locale } from './locales'
 
 /**
@@ -89,7 +90,7 @@ export function preferredLocaleRedirect(
   cookieHeader: string | null,
   acceptHeader: string | null,
 ): string | undefined {
-  if (acceptHeader === null || !acceptHeader.includes('text/html')) return undefined
+  if (!acceptHeader || !/text\/html/i.test(acceptHeader) || prefersMarkdown(acceptHeader)) return undefined
   if (/\.[a-z0-9]+$/.test(pathname) || pathname.startsWith('/api/')) return undefined
   const { path, prefixed } = splitLocalePath(pathname)
   if (prefixed) return undefined

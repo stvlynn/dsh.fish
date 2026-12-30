@@ -20,6 +20,10 @@
 - Device-grant tests (`frontend/src/shared/api/device-grant.test.ts`) pin that
   `/device` claims a user code via `GET /api/auth/device` before approve/deny,
   and that an unclaimed approve is a failure (`DEVICE_CODE_NOT_CLAIMED`).
+  Browser tests change the code while a claim is in flight to verify that
+  stale results cannot restore consent. Domain tests cover administrators
+  and members on both channels. Device grants can submit reviews. Admin
+  actions, publication and ownership claims require a browser session.
 - Device-token redemption (`backend/src/infrastructure/auth/d1-safe-consume.test.ts`)
   pins that `consumeOne` is find-then-delete by id: D1 refuses Better Auth's
   drizzle `DELETE … WHERE id IN (SELECT id FROM same table)` subquery, which is
@@ -29,8 +33,9 @@
   (`packages/dsh-plugin-hub/src/http.test.ts`) surfaces a poll failure on
   `GET /state` instead of keeping the waiting copy, and HubSection replaces
   waiting with that error so Sign in is offered again. HubSection also pins
-  silent Install-to-Uninstall, a card click that opens the README dialog, and
-  the signed-in avatar tooltip, and Check for updates when npm has a newer
+  stale-search cancellation, retry and reset, a keyboard-accessible README
+  dialog, explicit build-script consent and shared install state across tabs.
+  It checks the signed-in avatar tooltip and Check for updates for a newer
   `@dsh-fish/hub`. MarkdownView pins headings, badges, fences, lists and
   tables. `/detail` forwards `locale` and returns `readmeMarkdown`.
 
@@ -236,8 +241,8 @@ asserting CSS-pixel layout, not engine differences.
 
 **Catalog-card Social preview** (`e2e/catalog-og/`) is a fixture page that uses
 the same `--artifact-og-*` tokens as `app.css`. Playwright fulfills
-`/og-card-preview.html` and its PNGs from that folder (the spec cannot import
-`node:` modules — the loader is ESM and those compile to `require`). It asserts
+`/og-card-preview.html` and its PNGs from that folder. The preview reads the
+registry’s light and dark Ocean colors. It asserts
 image opacity, blur and title contrast, and writes treatment screenshots. Run
 that project alone with `pnpm exec playwright test --project=catalog-og`.
 
@@ -269,8 +274,10 @@ The suite asserts what only a browser can show:
 
 Interactions wait on hydration before clicking: `domcontentloaded` returns while
 the page is still the server's HTML, and the theme and menu toggles only know their
-state after an effect. `awaitHydration` uses the account slot, which is blank until
-the session resolves in the browser. The clipboard is stubbed, because headless
+state after an effect. `awaitHydration` waits for the `data-hydrated` attribute
+set by the app's first effect. Anonymous sign-in links now ship in the HTML.
+The `public-session` project checks anonymous navigation, tab resume and stale
+credentials. The clipboard is stubbed, because headless
 Chromium's is unreliable and the subject is the mark that swaps after a successful
 write.
 
@@ -317,11 +324,23 @@ DeepWiki citation (the search URL; the favicon is decorative and CI stubs
 `https://deepwiki.com/**` so a 403 there cannot drop the `<img>`); follow-up reuses `queryId`; 429 copy; right column vs bottom sheet;
 `skipHtml` on a script delta; no transform drift under reduced motion; a
 suggested opener redraws on shuffle and posts the question it displays.
+A viewport change after sending a suggestion must preserve its answer,
+the next draft and the follow-up query ID without another submission.
+The thread, display clock and proxy tests use fake streams and sockets
+to exercise cancellation, interrupted answers and delayed responses.
 
 Limiter load tests live in
 `backend/src/infrastructure/ask/kv-ask-rate-limiter.load.test.ts` against a
 fake Ada. The live probe (`scripts/ada-live-probe.ts`) is ops-only, gated on
 `LIVE_ADA_PROBE=1`, capped at 20 Fast requests, and is not a GitHub Actions job.
+
+The search palette tests exercise keyboard selection of service-ranked
+results, focus restoration, empty and failed searches, and switching
+languages with a filter, fragment and a saved theme. With scripting
+disabled, the recovery tests verify the HTTP status, title, `noindex`
+and machine-readable destinations for both a missing plugin and an
+unknown route. Run them against a production Node build too, since its
+domain and page modules can be bundled separately.
 
 Pagination is covered end to end in `e2e/catalog-pagination/`. The shared seed
 stays one row per kind; the e2e D1 then inserts twenty filler bundles so
@@ -365,9 +384,10 @@ into a throwaway `$DSH_HOME`, and asserts:
   do not satisfy the running version is skipped at boot, and this is the only
   assertion that catches it;
 - all nine `hub_*` tools exist on the live `ctx.tools`;
-- `GET /api/dsh-fish/state` answers 200 with `profile` naming the profile that
-  booted, and an unknown route answers 404 — the settings section is a view
-  over these routes, so a broken route is a broken page;
+- the local web session uses DSH's own entry URL and cookies when required,
+  with the launch URL omitted from test output. `GET /api/dsh-fish/state`
+  reports the booted profile and an empty inventory. A missing artifact ID
+  returns 400 before any registry lookup. An unknown route returns 404;
 - the CLI builds, prints its version, lists an empty home as JSON, and refuses
   `--profile desktop` before spawning a package manager.
 
@@ -376,7 +396,9 @@ The suite needs a real `@deepseek-ai/dsh` installation: it resolves one from
 `PATH`, and fails loud when neither exists rather than skipping. It never
 touches `~/.dsh`; each run gets a `mkdtemp` sandbox that is removed afterwards
 behind a path guard. It does need the network, since installing the plugin's
-dependencies goes through pnpm. Build first:
+dependencies goes through pnpm. DSH 0.4 creates a single-package workspace
+for each profile. The test allows pnpm 9 to install into that workspace root
+only in the sandbox launcher's child process. Build first:
 
 ```sh
 pnpm --filter @dsh-fish/hub run build
@@ -387,21 +409,13 @@ pnpm run test:dsh
 
 ## Design tokens
 
-`frontend/src/app/styles/palette.test.ts` parses `app.css` — it never restates a
-colour — and asserts what a stylesheet cannot check for itself: every value is inside
-sRGB, every foreground/background pair the UI renders meets its WCAG threshold, the
-accent and neutral hues have not drifted, the three stacked surfaces stay
-distinguishable, and the dark block says the same thing in both places the cascade
-forces it to be written.
-
-Borders are deliberately absent from the contrast table. `--line` and `--line-strong`
-draw structure and hover feedback on surfaces a reader identifies by their content,
-so holding them to a component threshold would make the interface heavier for no
-accessibility gain.
-
-The `catalog-og` fixture reads its tokens out of `app.css` for the same reason. It
-used to restate them, which is how it ended up asserting contrast against a palette
-the product had already left behind.
+`frontend/src/app/styles/palette.test.ts` resolves the registry’s Ocean
+scale and its semantic aliases. The tests check sRGB gamut,
+WCAG contrast for foregrounds, focus and primary actions, separation
+between page, card and muted surfaces, and parity between explicit and
+system dark mode. The catalog social-preview fixture shares this token
+reader. Check the rendered site at mobile and desktop widths in both
+themes after changes to the token mapping.
 
 ## Test data
 

@@ -12,14 +12,22 @@ export interface AskFile {
   readonly path: string
 }
 
+export type AskFailure = 'ask.rateLimited' | 'ask.unavailable' | 'ask.error'
+
+type TurnEvent =
+  | Exclude<AskStreamEvent, { type: 'error' }>
+  | { type: 'error'; reason: AskFailure }
+  | { type: 'stopped' }
+
 export interface AskTurn {
   readonly id: string
   readonly question: string
   readonly answer: string
   readonly files: readonly AskFile[]
   readonly cites: readonly AskCite[]
-  readonly status: 'streaming' | 'complete' | 'error'
-  readonly error?: string
+  readonly status: 'streaming' | 'complete' | 'error' | 'stopped'
+  readonly error?: AskFailure
+  readonly queryId?: string
 }
 
 export interface AskSession {
@@ -41,11 +49,10 @@ export function startTurn(session: AskSession, question: string, id: string): As
   }
 }
 
-export function applyAskEvent(session: AskSession, event: AskStreamEvent, queryId?: string): AskSession {
-  const next: AskSession = queryId === undefined ? session : { ...session, queryId }
-  const turns = [...next.turns]
-  const last = turns.at(-1)
-  if (last === undefined || last.status !== 'streaming') return next
+export function applyAskEvent(session: AskSession, event: TurnEvent, queryId?: string): AskSession {
+  const last = session.turns.at(-1)
+  if (last?.status !== 'streaming') return session
+  const turns = [...session.turns]
 
   switch (event.type) {
     case 'file':
@@ -67,14 +74,17 @@ export function applyAskEvent(session: AskSession, event: AskStreamEvent, queryI
       }
       break
     case 'done':
-      turns[turns.length - 1] = { ...last, status: 'complete' }
+      turns[turns.length - 1] = { ...last, status: 'complete', queryId: queryId ?? session.queryId }
+      break
+    case 'stopped':
+      turns[turns.length - 1] = { ...last, status: 'stopped' }
       break
     case 'error':
-      turns[turns.length - 1] = { ...last, status: 'error', error: event.message }
+      turns[turns.length - 1] = { ...last, status: 'error', error: event.reason }
       break
   }
 
-  return { ...next, turns }
+  return { queryId: queryId ?? session.queryId, turns }
 }
 
 export function githubBlobUrl(cite: AskCite): string {

@@ -1,7 +1,8 @@
 import { useEffect, useId, useRef, useState } from 'react'
 
 import { AccountTab } from './AccountTab.js'
-import { request, type HubState, type SelfUpdateResult, type UpdateCheckResult } from './api.js'
+import { useInventory } from './Inventory.js'
+import { request, type SelfUpdateResult, type UpdateCheckResult } from './api.js'
 import { BrowseTab } from './BrowseTab.js'
 import { SpinnerIcon } from './Icons.js'
 import { InstalledTab } from './InstalledTab.js'
@@ -15,27 +16,17 @@ const TABS: ReadonlyArray<{ id: TabId; label: HubLocaleKey }> = [
   { id: 'account', label: 'tab.account' },
 ]
 
-export function HubSection({ t }: { t: HubTranslate }): JSX.Element {
+export function HubSection({ t }: { t: HubTranslate }): React.JSX.Element {
   const tabsId = useId()
   const tabRefs = useRef<Array<HTMLButtonElement | null>>([])
   const [activeId, setActiveId] = useState<TabId>('browse')
   const [visitedIds, setVisitedIds] = useState<ReadonlySet<TabId>>(() => new Set(['browse']))
-  const [profile, setProfile] = useState<string | undefined>(undefined)
-  const [version, setVersion] = useState<string | undefined>(undefined)
+  const inventory = useInventory(activeId, t)
+  const { profile, version } = inventory.state ?? {}
   const [checkingUpdate, setCheckingUpdate] = useState(false)
   const [updateResult, setUpdateResult] = useState<UpdateCheckResult | undefined>(undefined)
   const [updating, setUpdating] = useState(false)
   const [updateNotice, setUpdateNotice] = useState<string | undefined>(undefined)
-
-  useEffect(() => {
-    request<HubState>('/state').then(
-      (state) => {
-        setProfile(state.profile)
-        if (state.version) setVersion(state.version)
-      },
-      () => undefined,
-    )
-  }, [])
 
   useEffect(() => {
     setVisitedIds((previous) => {
@@ -81,7 +72,7 @@ export function HubSection({ t }: { t: HubTranslate }): JSX.Element {
     <section className="dshFish">
       <div className="dshFish__header">
         <div className="dshFish__headerTitleRow">
-          <h2 className="dshFish__heading">dsh.fish</h2>
+          <h2 className="dshFish__heading">{t('nav')}</h2>
           {version && <span className="dshFish__versionBadge">v{version}</span>}
           <button
             className="dshFish__checkUpdateBtn"
@@ -188,8 +179,8 @@ export function HubSection({ t }: { t: HubTranslate }): JSX.Element {
             aria-labelledby={`${tabsId}-tab-${tab.id}`}
             hidden={!selected}
           >
-            {tab.id === 'browse' && <BrowseTab t={t} />}
-            {tab.id === 'installed' && <InstalledTab t={t} />}
+            {tab.id === 'browse' && <BrowseTab t={t} inventory={inventory} />}
+            {tab.id === 'installed' && <InstalledTab t={t} inventory={inventory} />}
             {tab.id === 'account' && <AccountTab t={t} />}
           </div>
         )

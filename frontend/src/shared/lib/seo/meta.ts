@@ -14,7 +14,7 @@ import {
   clampDescription,
   coveringLlmsTxt,
   hasMarkdownAlternate,
-  markdownPath,
+  markdownUrl,
 } from './url'
 
 export interface PageMetaInput {
@@ -29,13 +29,16 @@ export interface PageMetaInput {
   readonly path: string
   readonly title: string
   readonly description: string
-  /**
-   * Social image path, relative to the origin. Defaults to the site-wide card;
-   * a page with its own renderer (an artifact's `/a/<id>/og.png`) passes its
-   * own. Size and type stay those of OG_IMAGE: per-page renderers must match
-   * them.
-   */
-  readonly imagePath?: string
+  /** Per-page card. Dimensions and MIME type must match the real asset. */
+  readonly image?: {
+    readonly path: string
+    readonly width: number
+    readonly height: number
+    readonly type: string
+    readonly alt: string
+  }
+  /** Optional display state for the Markdown link only. Canonical URLs stay clean. */
+  readonly markdownParams?: URLSearchParams
   /** Default true. False emits `noindex, follow` and drops the alternates. */
   readonly index?: boolean
   readonly type?: 'website' | 'article'
@@ -60,7 +63,7 @@ export function pageMeta(input: PageMetaInput): MetaDescriptor[] {
     path,
     title,
     description,
-    imagePath = OG_IMAGE.path,
+    image: card = { ...OG_IMAGE, alt: translate(locale, 'app.tagline') },
     index = true,
     type = 'website',
     jsonLd = [],
@@ -69,7 +72,7 @@ export function pageMeta(input: PageMetaInput): MetaDescriptor[] {
 
   const url = absoluteUrl(origin, locale, path)
   const summary = clampDescription(description)
-  const image = `${origin.replace(/\/+$/, '')}${imagePath}`
+  const image = `${origin.replace(/\/+$/, '')}${card.path}`
   const definition = localeDefinition(locale)
 
   const descriptors: MetaDescriptor[] = [
@@ -84,16 +87,16 @@ export function pageMeta(input: PageMetaInput): MetaDescriptor[] {
     { property: 'og:locale', content: definition.ogLocale },
     { property: 'og:image', content: image },
     ...(image.startsWith('https://') ? [{ property: 'og:image:secure_url', content: image }] : []),
-    { property: 'og:image:type', content: OG_IMAGE.type },
-    { property: 'og:image:width', content: String(OG_IMAGE.width) },
-    { property: 'og:image:height', content: String(OG_IMAGE.height) },
-    { property: 'og:image:alt', content: translate(locale, 'app.tagline') },
+    { property: 'og:image:type', content: card.type },
+    { property: 'og:image:width', content: String(card.width) },
+    { property: 'og:image:height', content: String(card.height) },
+    { property: 'og:image:alt', content: card.alt },
 
     { name: 'twitter:card', content: 'summary_large_image' },
     { name: 'twitter:title', content: title },
     { name: 'twitter:description', content: summary },
     { name: 'twitter:image', content: image },
-    { name: 'twitter:image:alt', content: translate(locale, 'app.tagline') },
+    { name: 'twitter:image:alt', content: card.alt },
   ]
 
   // A link preview offers the reader other languages it could have rendered in.
@@ -161,7 +164,7 @@ export function pageMeta(input: PageMetaInput): MetaDescriptor[] {
         tagName: 'link',
         rel: 'alternate',
         type: 'text/markdown',
-        href: absoluteUrl(origin, locale, markdownPath(path)),
+        href: markdownUrl(origin, locale, path, input.markdownParams),
       })
     }
   } else {
@@ -194,7 +197,7 @@ export function errorMeta(rawLocale?: string): MetaDescriptor[] {
   const locale = matchLocale(rawLocale) ?? DEFAULT_LOCALE
   return [
     {
-      title: `${translate(locale, 'notFound.title')} — ${translate(locale, 'app.name')}`,
+      title: `${translate(locale, 'notFound.body')} — ${translate(locale, 'app.name')}`,
     },
     { name: 'robots', content: 'noindex, follow' },
   ]

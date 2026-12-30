@@ -31,6 +31,7 @@ import {
   composeProfile,
   installPlugin,
   listTarball,
+  localWebClient,
   packPlugin,
   readProfileManifest,
   readTarballFile,
@@ -104,6 +105,12 @@ describe('packaged plugin', () => {
       client.includes('"@dsh-fish/hub"'),
       'the module loader registration must use the @dsh-fish/hub id',
     )
+  })
+
+  it('ships the animated icon renderer without requiring host support', () => {
+    const client = readTarballFile(tarball, 'package/lib/client.js')
+    assert.ok(client.includes('data-sunbeam'), 'the client is missing its Sunbeam renderer')
+    assert.doesNotMatch(client, /require\(["']@astrafoundry\/icons/)
   })
 
   it('registers both the rail entry and the market page in the browser client', () => {
@@ -186,62 +193,55 @@ describe('installation into a real harness profile', () => {
 })
 
 describe('booted harness', () => {
-  it('registers every hub tool on the live tool registry', async () => {
-    const { ctx, shutdown } = await bootProfile(profileBoot, appBoot, sandbox.home, PROFILE, [
+  let host: Awaited<ReturnType<typeof bootProfile>>
+  before(async () => {
+    host = await bootProfile(profileBoot, appBoot, sandbox.home, PROFILE, [
       '--no-open',
       '--host',
       '127.0.0.1',
       '--port',
       '0',
     ])
-    try {
-      const tools = ctx.get('tools') as ToolRegistry | undefined
-      assert.ok(tools !== undefined, 'the booted profile exposes no tools service')
+  })
+  after(async () => { await host?.shutdown() })
 
-      const missing = HUB_TOOLS.filter((name) => tools.get(name) === undefined)
-      assert.deepEqual(
-        missing,
-        [],
-        `the hub plugin registered ${HUB_TOOLS.length - missing.length}/${HUB_TOOLS.length} tools`,
-      )
-    } finally {
-      await shutdown()
-    }
+  it('registers every hub tool on the live tool registry', () => {
+    const { ctx } = host
+    const tools = ctx.get('tools') as ToolRegistry | undefined
+    assert.ok(tools !== undefined, 'the booted profile exposes no tools service')
+
+    const missing = HUB_TOOLS.filter((name) => tools.get(name) === undefined)
+    assert.deepEqual(
+      missing,
+      [],
+      `the hub plugin registered ${HUB_TOOLS.length - missing.length}/${HUB_TOOLS.length} tools`,
+    )
   })
 
   it('serves its settings API from the live web server', async () => {
-    const { ctx, shutdown } = await bootProfile(profileBoot, appBoot, sandbox.home, PROFILE, [
-      '--no-open',
-      '--host',
-      '127.0.0.1',
-      '--port',
-      '0',
-    ])
-    try {
-      const webServer = ctx.get('webServer') as { port: number } | undefined
-      assert.ok(webServer !== undefined, 'the booted profile exposes no webServer service')
-      const origin = `http://127.0.0.1:${webServer.port}`
+    const get = await localWebClient(host.ctx)
+    const state = await get('/api/dsh-fish/state')
+    assert.equal(state.status, 200, 'GET /api/dsh-fish/state did not answer 200')
+    const body = (await state.json()) as Record<string, unknown>
 
-      const state = await fetch(`${origin}/api/dsh-fish/state`)
-      assert.equal(state.status, 200, 'GET /api/dsh-fish/state did not answer 200')
-      const body = (await state.json()) as Record<string, unknown>
+    // `profile` is the load-bearing field: it decides which profile an
+    // install writes into, so it must name the profile that actually booted.
+    // The suite leaves the ambient `$DSH_PROFILE` in place precisely so this
+    // assertion covers the regression where a stale value won instead.
+    assert.equal(body['profile'], PROFILE)
+    assert.equal(body['baseUrl'], 'https://dsh.fish')
+    assert.ok(typeof body['version'] === 'string')
+    assert.deepEqual(body['installed'], [])
+    assert.ok(typeof body['account'] === 'object' && body['account'] !== null)
 
-      // `profile` is the load-bearing field: it decides which profile an
-      // install writes into, so it must name the profile that actually booted.
-      // The suite leaves the ambient `$DSH_PROFILE` in place precisely so this
-      // assertion covers the regression where a stale value won instead.
-      assert.equal(body['profile'], PROFILE)
-      assert.equal(body['baseUrl'], 'https://dsh.fish')
-      assert.ok(typeof body['version'] === 'string')
-      assert.ok(Array.isArray(body['installed']))
-      assert.ok(typeof body['account'] === 'object' && body['account'] !== null)
+    // Invalid requests must fail locally before reaching any registry.
+    const missingId = await get('/api/dsh-fish/detail')
+    assert.equal(missingId.status, 400)
+    assert.deepEqual(await missingId.json(), { error: 'artifactId is invalid' })
 
-      const unknown = await fetch(`${origin}/api/dsh-fish/not-a-route`)
-      assert.equal(unknown.status, 404)
-      assert.deepEqual(await unknown.json(), { error: 'not found' })
-    } finally {
-      await shutdown()
-    }
+    const unknown = await get('/api/dsh-fish/not-a-route')
+    assert.equal(unknown.status, 404)
+    assert.deepEqual(await unknown.json(), { error: 'not found' })
   })
 })
 

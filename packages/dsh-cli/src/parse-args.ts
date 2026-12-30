@@ -8,6 +8,8 @@ export interface CliFlags {
   readonly yes: boolean
   readonly allowBuildScripts: boolean
   readonly kind?: string
+  readonly limit?: number
+  readonly dryRun: boolean
   readonly help: boolean
   readonly version: boolean
 }
@@ -18,7 +20,7 @@ export interface CliRequest {
   readonly flags: CliFlags
 }
 
-const KINDS = new Set(['bundle', 'profile', 'skill', 'agent-preset'])
+export const KINDS = ['bundle', 'profile', 'skill', 'agent-preset']
 
 /**
  * Parse `dsh-fish <command> [args…]` the way the skills CLI does: a small
@@ -32,6 +34,8 @@ export function parseArgv(argv: string[]): CliRequest {
   let yes = false
   let allowBuildScripts = false
   let kind: string | undefined
+  let limit: number | undefined
+  let dryRun = false
   let help = false
   let version = false
 
@@ -53,6 +57,19 @@ export function parseArgv(argv: string[]): CliRequest {
       yes = true
       continue
     }
+    if (token === '--dry-run') {
+      dryRun = true
+      continue
+    }
+    if (token === '--limit') {
+      const raw = requireValue(argv, index, token)
+      limit = Number(raw)
+      if (!/^\d+$/.test(raw) || limit < 1 || limit > 100) {
+        throw new UsageError('--limit needs a whole number from 1 to 100.')
+      }
+      index += 1
+      continue
+    }
     if (token === '--allow-build-scripts') {
       allowBuildScripts = true
       continue
@@ -63,14 +80,14 @@ export function parseArgv(argv: string[]): CliRequest {
       continue
     }
     if (token === '--profile' || token === '-p') {
-      profile = requireValue(argv, index, token)
+      profile = requireValue(argv, index, token).trim()
       index += 1
       continue
     }
     if (token === '--kind' || token === '-k') {
       kind = requireValue(argv, index, token)
-      if (!KINDS.has(kind)) {
-        throw new UsageError(`Unknown kind "${kind}".`)
+      if (!KINDS.includes(kind)) {
+        throw new UsageError(`Unknown kind "${kind}". Choose ${KINDS.join(', ')}.`)
       }
       index += 1
       continue
@@ -91,6 +108,8 @@ export function parseArgv(argv: string[]): CliRequest {
       json,
       yes,
       allowBuildScripts,
+      dryRun,
+      limit,
       ...(kind === undefined ? {} : { kind }),
       help,
       version,
@@ -107,7 +126,7 @@ export class UsageError extends Error {
 
 function requireValue(argv: string[], index: number, flag: string): string {
   const value = argv[index + 1]
-  if (value === undefined || value.startsWith('-')) {
+  if (value === undefined || value.trim() === '' || value.startsWith('-')) {
     throw new UsageError(`${flag} needs a value.`)
   }
   return value

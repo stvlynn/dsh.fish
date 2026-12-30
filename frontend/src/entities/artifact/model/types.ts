@@ -51,13 +51,13 @@ export type ArtifactDetail = ArtifactDetailDto
  * that genuinely need to stand out: a verified badge and the primary action.
  */
 export const KIND_CHIP =
-  'inline-flex items-center gap-1.5 rounded-full border border-border bg-muted px-2.5 py-0.5 text-xs font-medium text-muted-foreground'
+  'inline-flex items-center gap-1.5 material-well rounded-full px-2.5 py-1 text-xs font-medium text-foreground'
 
 /**
  * Per-grade presentation.
  *
  * A grade earns a hue where a kind does not: the colour *is* the information
- * (gold is better than grey at a glance), and the letter is always printed too,
+ * (indigo marks the top grade), and the letter is always printed too,
  * so nothing is carried by colour alone. Muted fills and borders keep the set
  * quieter than the one accent and the destructive state.
  *
@@ -67,9 +67,9 @@ export const KIND_CHIP =
  * while staying opaque in both themes.
  */
 export const GRADE_BADGE: Readonly<Record<QualityGrade, string>> = {
-  S: 'border-amber-500/50 bg-[color-mix(in_oklch,var(--card)_85%,#f59e0b)] text-amber-700 dark:text-amber-400',
-  A: 'border-emerald-500/50 bg-[color-mix(in_oklch,var(--card)_85%,#10b981)] text-emerald-700 dark:text-emerald-400',
-  B: 'border-sky-500/50 bg-[color-mix(in_oklch,var(--card)_85%,#0ea5e9)] text-sky-700 dark:text-sky-400',
+  S: 'border-indigo-500/50 bg-[color-mix(in_oklch,var(--card)_85%,#6366f1)] text-indigo-800 dark:text-indigo-300',
+  A: 'border-emerald-500/50 bg-[color-mix(in_oklch,var(--card)_85%,#10b981)] text-emerald-800 dark:text-emerald-300',
+  B: 'border-sky-500/50 bg-[color-mix(in_oklch,var(--card)_85%,#0ea5e9)] text-sky-800 dark:text-sky-300',
   C: 'border-border bg-muted text-muted-foreground',
 }
 
@@ -81,8 +81,8 @@ export const GRADE_BADGE: Readonly<Record<QualityGrade, string>> = {
  * to it (an abandoned artifact is not necessarily deprecated).
  */
 export const MAINTENANCE_CHIP: Readonly<Record<MaintenanceStatus, string>> = {
-  active: 'border-emerald-500/30 text-emerald-700 dark:text-emerald-400',
-  slowing: 'border-amber-500/30 text-amber-700 dark:text-amber-400',
+  active: 'border-emerald-500/30 text-emerald-800 dark:text-emerald-300',
+  slowing: 'border-indigo-500/30 text-indigo-800 dark:text-indigo-300',
   stale: 'border-orange-500/30 text-orange-700 dark:text-orange-400',
   abandoned: 'border-border text-muted-foreground',
 }

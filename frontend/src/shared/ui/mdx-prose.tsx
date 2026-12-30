@@ -91,12 +91,12 @@ export function proseMdxComponents(): IntrinsicMdxComponents {
       <img
         {...props}
         alt={alt ?? ''}
-        className="my-6 h-auto w-full rounded-xl border border-border bg-card"
+        className="art-figure my-6 h-auto w-full material-panel rounded-continuous-xl"
       />
     ),
-    hr: () => <hr className="my-8 border-t border-border" />,
+    hr: () => <hr className="my-8 h-px border-0 material-groove" />,
     table: ({ children }) => (
-      <div className="my-5 max-w-full min-w-0 overflow-x-auto rounded-xl border border-border [&_tbody_tr:last-child>td]:border-0 [scrollbar-width:thin]">
+      <div className="my-5 max-w-full min-w-0 overflow-x-auto material-panel rounded-continuous-xl [&_tbody_tr:last-child>td]:border-0 [scrollbar-width:thin]">
         <table className="min-w-full border-collapse text-sm">{children}</table>
       </div>
     ),
@@ -128,7 +128,7 @@ function CodeFence({ children }: { children?: React.ReactNode }) {
   const code = collectText(children)
   return (
     <div className="relative my-5 min-w-0 max-w-full">
-      <pre className="max-w-full min-w-0 overflow-x-auto rounded-xl border border-border bg-card p-4 pr-12 font-mono text-[13px] leading-relaxed [scrollbar-width:thin]">
+      <pre className="max-w-full min-w-0 overflow-x-auto material-well rounded-continuous-xl p-4 pr-12 font-mono text-[13px] leading-relaxed [scrollbar-width:thin]">
         {children}
       </pre>
       {code === '' ? null : (

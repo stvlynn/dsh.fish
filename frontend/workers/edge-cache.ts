@@ -11,6 +11,8 @@
  * server must always see fresh responses.
  */
 
+import { prefersMarkdown } from '../src/shared/lib/prefers-markdown'
+
 const MARKDOWN_KEY_PARAM = '__dsh_accept'
 const MARKDOWN_KEY_VALUE = 'markdown'
 
@@ -27,7 +29,11 @@ export function isCacheableRequest(request: Request): boolean {
   if (request.method !== 'GET' && request.method !== 'HEAD') {
     return false
   }
-  return !request.headers.has('cookie') && !request.headers.has('authorization')
+  if (request.headers.has('cookie') || request.headers.has('authorization')) return false
+  // Only the cache may supply variant keys. A client-supplied key must not
+  // let HTML populate the entry an agent expects to contain Markdown.
+  const params = new URL(request.url).searchParams
+  return !params.has(MARKDOWN_KEY_PARAM) && !params.has('__storage_generation')
 }
 
 /**
@@ -41,7 +47,7 @@ export function isCacheableRequest(request: Request): boolean {
 export function buildCacheKey(request: Request, generation = ''): Request {
   const url = new URL(request.url)
   if (generation !== '') url.searchParams.set('__storage_generation', generation)
-  if (request.headers.get('accept')?.includes('text/markdown')) {
+  if (prefersMarkdown(request.headers.get('accept'))) {
     url.searchParams.set(MARKDOWN_KEY_PARAM, MARKDOWN_KEY_VALUE)
   }
   return new Request(url.toString())

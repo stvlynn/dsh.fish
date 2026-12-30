@@ -13,7 +13,7 @@ import { auditIcons, awaitHydration, hitArea, markOf, marksIn, stubClipboard } f
  * wears the same mark in the three or four places a reader meets it.
  *
  * Marks are compared as path data read out of the served document, never against
- * a path this test knows. A test that hard-coded Phosphor's geometry would fail on
+ * a path this test knows. A test that hard-coded Sunbeam's geometry would fail on
  * a library upgrade that changed nothing a reader can see.
  */
 
@@ -39,7 +39,7 @@ test.describe('one icon set, one contract', () => {
       expect(audit.total, `${name} should paint icons`).toBeGreaterThan(0)
       // A glyph from a second library, an asset with a baked colour, or a mark a
       // screen reader would read out beside the label it duplicates.
-      expect(audit.offGrid, `${name}: not on Phosphor's grid`).toEqual([])
+      expect(audit.offGrid, `${name}: not on Sunbeam's grid`).toEqual([])
       expect(audit.hardCoded, `${name}: colour is not CSS's to set`).toEqual([])
       expect(audit.announced, `${name}: announced beside its own label`).toEqual([])
     })
@@ -80,7 +80,7 @@ test.describe('destination marks', () => {
     expect(await markOf(github)).not.toEqual(await markOf(discord))
   })
 
-  test('the current destination fills its mark rather than only recolouring it', async ({
+  test('the current destination gains optical weight and retains its silhouette', async ({
     page,
   }) => {
     const browseLink = (name: string) =>
@@ -107,8 +107,9 @@ test.describe('the catalog taxonomy', () => {
   test('the footer marks every kind and every category the taxonomy defines', async ({ page }) => {
     await page.goto('/', { waitUntil: 'domcontentloaded' })
 
-    const kinds = page.getByRole('navigation', { name: 'Type' })
-    const categories = page.getByRole('navigation', { name: 'Category' })
+    const footer = page.getByRole('contentinfo')
+    const kinds = footer.getByRole('navigation', { name: 'Type', exact: true })
+    const categories = footer.getByRole('navigation', { name: 'Category', exact: true })
 
     // The footer is the one page that links the whole taxonomy, including the
     // categories no seeded row happens to use.
@@ -117,10 +118,11 @@ test.describe('the catalog taxonomy', () => {
     await expect(categories.getByRole('link')).toHaveCount(CATEGORIES.length)
     await expect(categories.locator('a svg')).toHaveCount(CATEGORIES.length)
 
-    const kindMarks = await marksIn(kinds)
+    // The mobile disclosure chevron belongs to the group, not its destinations.
+    const kindMarks = await marksIn(kinds.getByRole('link'))
     expect(new Set(kindMarks).size, 'each kind needs its own mark').toBe(ARTIFACT_KINDS.length)
 
-    const categoryMarks = await marksIn(categories)
+    const categoryMarks = await marksIn(categories.getByRole('link'))
     expect(new Set(categoryMarks).size, 'each category needs its own mark').toBe(CATEGORIES.length)
     for (const mark of categoryMarks) {
       expect(kindMarks, 'a mark cannot mean both a kind and a category').not.toContain(mark)
@@ -132,14 +134,13 @@ test.describe('the catalog taxonomy', () => {
   }) => {
     await page.goto('/browse', { waitUntil: 'domcontentloaded' })
 
-    const rail = page.getByRole('link', { name: /^Bundle\b/ }).first()
-    const chip = page
-      .getByRole('article')
-      .filter({ hasText: 'Postgres MCP' })
-      .getByText('Bundle')
-
-    // Learning a mark once in the rail has to be worth something in the grid.
-    expect(await markOf(chip)).toEqual(await markOf(rail))
+    const rail = page.getByRole('complementary', { name: 'Filters' }).getByRole('link', { name: /^Bundle\b/ })
+    const card = page.locator('article[data-artifact-id="dsh-postgres-mcp"]')
+    const tile = card.getByTitle('Bundle', { exact: true })
+    await expect(card.getByRole('link', { name: 'Postgres MCP', exact: true })).toHaveAttribute('href', '/a/dsh-postgres-mcp')
+    await expect(card.getByText('Bundle', { exact: true })).toBeVisible()
+    await expect(tile.locator('svg')).toBeVisible()
+    expect(await markOf(tile)).toEqual(await markOf(rail))
   })
 
   test('a collection heading wears the mark of the kind it collects', async ({ page }) => {
@@ -148,8 +149,9 @@ test.describe('the catalog taxonomy', () => {
     const heading = page.getByRole('heading', { level: 1 })
     await expect(heading.locator('svg')).toHaveCount(1)
 
-    const chip = page.getByRole('article').first().getByText('Skill')
-    expect(await markOf(chip)).toEqual(await markOf(heading))
+    const card = page.getByRole('article').first()
+    await expect(card.getByText('Skill', { exact: true })).toBeVisible()
+    expect(await markOf(card.getByTitle('Skill', { exact: true }))).toEqual(await markOf(heading))
   })
 
   test('a plugin page marks its kind in the trail, the chip and each category', async ({ page }) => {
@@ -176,15 +178,20 @@ test.describe('facts about a row', () => {
     await page.goto('/browse', { waitUntil: 'domcontentloaded' })
 
     const verified = page.getByRole('article').filter({ hasText: '@turtle/dsh-turtle-ui' })
-    await expect(verified.getByText('Verified')).toBeVisible()
+    const seal = verified.getByRole('img', { name: 'Verified', exact: true })
+    await expect(seal).toBeVisible()
+    await expect(seal.locator('svg')).toHaveCount(1)
 
-    const unverified = page.getByRole('article').filter({ hasText: 'claude-code-hooks' })
-    await expect(unverified.getByText('Verified')).toHaveCount(0)
+    const unverified = page.getByRole('article').filter({
+      has: page.getByRole('heading', { name: 'Claude Code hooks', exact: true }),
+    })
+    await expect(unverified).toBeVisible()
+    await expect(unverified.getByRole('img', { name: 'Verified', exact: true })).toHaveCount(0)
 
     // The filter that selects verified rows uses the badge's own mark, filled,
     // so the control and the thing it selects are recognisably the same fact.
-    const filter = page.getByText('Verified only')
-    expect(await markOf(filter)).toEqual(await markOf(verified.getByText('Verified')))
+    const filter = page.getByRole('link', { name: 'Verified only', exact: true })
+    expect(await markOf(filter)).toEqual(await markOf(seal))
   })
 
   test('a deprecated plugin is warned about beside its kind', async ({ page }) => {
@@ -198,7 +205,7 @@ test.describe('facts about a row', () => {
 
     // Warning, not the kind's own mark: the two sit side by side and must not
     // read as one fact.
-    const chip = page.locator('article > header').getByText('Bundle')
+    const chip = page.locator('article > header').getByText('Bundle', { exact: true })
     expect(await markOf(badge)).not.toEqual(await markOf(chip))
   })
 
@@ -207,8 +214,7 @@ test.describe('facts about a row', () => {
     const cardStars = page
       .getByRole('article')
       .filter({ hasText: 'Postgres MCP' })
-      .locator('span.tabular-nums')
-      .first()
+      .getByTitle('stars', { exact: true })
     const onCard = await markOf(cardStars)
 
     await page.goto('/a/dsh-postgres-mcp', { waitUntil: 'domcontentloaded' })
@@ -280,15 +286,21 @@ test.describe('controls', () => {
     expect(search).not.toEqual(sort)
   })
 
-  test('an empty result says so, and marks it with the control that ran it', async ({ page }) => {
+  test('empty search loads one decorative engraving and marks both actions', async ({ page }) => {
     await page.goto('/browse?q=zzzznothinghere', { waitUntil: 'domcontentloaded' })
-    const panel = page.locator('.border-dashed')
-    await expect(panel).toContainText('Nothing matches those filters yet.')
-    // Its own mark, plus one on each of the two ways forward.
-    await expect(panel.locator('svg')).toHaveCount(3)
-    // And that mark is the search control's, so the panel reads as the outcome
-    // of the field above it rather than as a decoration.
-    expect(await markOf(panel)).toEqual(await markOf(page.locator('header form div').first()))
+    const empty = page.locator('main [data-empty="spyglass"]')
+    await expect(empty.getByRole('status')).toHaveText('No matches.')
+    const image = empty.locator('img')
+    await expect(image).toHaveCount(1)
+    await expect(image).toHaveAttribute('alt', '')
+    await expect.poll(() => image.evaluate((node: HTMLImageElement) => node.naturalWidth)).toBeGreaterThan(0)
+    const actions = page.getByRole('main')
+    const clear = actions.getByRole('link', { name: 'Clear filters', exact: true })
+    const submit = actions.getByRole('link', { name: 'Submit', exact: true })
+    await expect(clear).toHaveAttribute('href', '/browse')
+    await expect(submit).toHaveAttribute('href', '/submit')
+    await expect(clear.locator('svg')).toBeVisible()
+    await expect(submit.locator('svg')).toBeVisible()
   })
 
   test('the copy control swaps its mark once the command is on the clipboard', async ({ page }) => {
@@ -304,8 +316,6 @@ test.describe('controls', () => {
     expect(await page.evaluate(() => (window as { __copied?: string[] }).__copied)).toHaveLength(1)
     const confirmed = page.getByRole('button', { name: 'Copied' }).first()
     await expect(confirmed).toBeVisible()
-    // Polled, not read once: the swap keeps both glyphs mounted while the
-    // outgoing one blurs away, which is the point of doing it that way.
     await expect.poll(async () => markOf(confirmed)).not.toEqual(idle)
   })
 })
@@ -346,4 +356,24 @@ test.describe('icon-only controls', () => {
     // Motion is never the only channel: the label changes with the glyph.
     await expect.poll(async () => markOf(toggle)).not.toEqual(idle)
   })
+})
+
+test('Sunbeam animates the search lens on focus and respects live motion preferences', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  await page.goto('/')
+  await awaitHydration(page)
+  const search = page.locator('header button[aria-keyshortcuts]')
+  const lens = search.locator('[data-sunbeam="search"] svg > path').first()
+  await expect(lens).toBeVisible()
+  await page.keyboard.press('Tab')
+  await search.focus()
+  await expect(search).toBeFocused()
+  await expect(lens).toHaveCSS('animation-name', 'sb-search')
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await expect(lens).toHaveCSS('animation-name', 'none')
+  await expect(lens).toBeVisible()
+  await page.keyboard.press('Tab')
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  await search.hover()
+  await expect(lens).toHaveCSS('animation-name', 'sb-search')
 })

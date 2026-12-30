@@ -5,16 +5,21 @@ import { drizzle } from 'drizzle-orm/d1'
 import { describe, expect, it } from 'vitest'
 import { D1ArtifactRepository } from './d1-artifact-repository.js'
 import { ListCatalogFacets } from '../../application/use-case/list-catalog-facets.js'
+import { ListSitemapEntries, SITEMAP_PAGE_SIZE } from '../../application/use-case/list-sitemap-entries.js'
 import * as schema from './schema.js'
 
 /** Minimal D1Database over node:sqlite so the real repository + real migrations run unmodified. */
-function d1Shim(sqlite: DatabaseSync): D1Database {
+function d1Shim(sqlite: DatabaseSync, returned?: number[]): D1Database {
+  function record(rows: unknown[]) {
+    returned?.push(rows.length)
+    return rows
+  }
   const prepare = (query: string) => {
     let params: unknown[] = []
     const stmt = {
       bind: (...values: unknown[]) => { params = values; return stmt },
-      all: async () => ({ results: sqlite.prepare(query).all(...(params as never[])) as unknown[], success: true, meta: {} }),
-      raw: async () => { const statement = sqlite.prepare(query); statement.setReturnArrays(true); return statement.all(...(params as never[])) as unknown[] },
+      all: async () => ({ results: record(sqlite.prepare(query).all(...(params as never[]))), success: true, meta: {} }),
+      raw: async () => { const statement = sqlite.prepare(query); statement.setReturnArrays(true); return record(statement.all(...(params as never[]))) },
       run: async () => { sqlite.prepare(query).run(...(params as never[])); return { results: [], success: true, meta: {} } },
       first: async () => (sqlite.prepare(query).get(...(params as never[])) ?? null),
     }
@@ -65,6 +70,42 @@ describe('catalog facet counts on a real migrated schema', () => {
     const repository = new D1ArtifactRepository(drizzle(d1Shim(sqlite), { schema }))
     expect(await repository.readFacetCounts()).toBeUndefined()
     await expect(new ListCatalogFacets(repository).execute()).rejects.toThrow(/never been refreshed/)
+  })
+
+  it('counts only live artifacts for the sitemap without refreshing facet counts', async () => {
+    const sqlite = migrated()
+    seed(sqlite)
+    const queries: string[] = []
+    const repository = new D1ArtifactRepository(drizzle(d1Shim(sqlite), {
+      schema,
+      logger: { logQuery: (query) => { queries.push(query) } },
+    }))
+    expect(await repository.countPublicArtifacts()).toBe(3)
+    expect(queries).toHaveLength(1)
+    expect(queries[0]).toMatch(/^select count\(\*\) from .*\bartifacts\b.* where .*\bdeprecated\b/i)
+    expect(queries[0]).not.toMatch(/\b(sum|max|join|order by|group by|limit|offset)\b/i)
+  })
+
+  it('returns one row across the D1 boundary for an index over a full sitemap page', async () => {
+    const sqlite = migrated()
+    const insert = sqlite.prepare(`
+      insert into artifacts (
+        id, kind, display_name, summary, source, source_origin, payload,
+        keywords, categories, published_at, updated_at, indexed_at, deprecated
+      ) values (?, 'bundle', 'n', 's', '{}', 'github', '{}', '[]', '[]', 1, 1, 1, 0)
+    `)
+    for (let i = 0; i < SITEMAP_PAGE_SIZE; i++) insert.run(`plugin-${i}`)
+    const returned: number[] = []
+    const repository = new D1ArtifactRepository(drizzle(d1Shim(sqlite, returned), { schema }))
+    // Reproduce the former index lookup, including its empty translation result.
+    const firstPage = await repository.listForSitemap({ limit: SITEMAP_PAGE_SIZE, offset: 0 })
+    expect(firstPage.items).toHaveLength(SITEMAP_PAGE_SIZE)
+    expect(returned).toEqual([1, SITEMAP_PAGE_SIZE, 0])
+
+    returned.length = 0
+    expect(await new ListSitemapEntries(repository).pageCount()).toBe(1)
+    expect(returned).toEqual([1])
+    sqlite.close()
   })
 
   it('refresh recomputes live-only counts and read returns them', async () => {

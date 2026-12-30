@@ -9,6 +9,7 @@ export const ASK_QUESTION_MAX_CHARS = 2000
 export interface AskArtifactInput {
   readonly artifactId: string
   readonly question: string
+  readonly signal?: AbortSignal
   readonly queryId?: string
   readonly ip: string
 }
@@ -51,9 +52,11 @@ export class AskArtifact {
       })
     }
 
+    input.signal?.throwIfAborted()
     const lease = await this.limiter.consume({ ip: input.ip, artifactId: artifact.id })
     try {
       const session = await this.ask.start({
+        ...(input.signal && { signal: input.signal }),
         repoName: `${artifact.source.owner}/${artifact.source.repo}`,
         question,
         ...(input.queryId === undefined ? {} : { queryId: input.queryId }),

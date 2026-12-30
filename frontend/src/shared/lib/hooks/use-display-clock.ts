@@ -1,138 +1,122 @@
-import { useLayoutEffect, useReducer, useRef } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
 import { useReducedMotion } from 'motion/react'
 import {
   HIDDEN_DRAIN_MS,
-  flushDisplayClock,
+  MAX_PENDING_GRAPHENES,
+  MAX_EMIT_PER_FRAME,
   segmentGraphemes,
   tickDisplayClock,
 } from '@/shared/lib/stream-display-clock'
 
 /**
- * Paint clock for a growing source string.
- *
- * `source` is the arrival clock (concatenated deltas). This hook holds a
- * grapheme queue segmented once on enqueue and releases it on animation
- * frames at a backlog-dependent rate. `flush` (stream ended, snapshot,
- * reduced motion) snaps the paint head to the arrival head in the same frame.
+ * One frame owner per stream. Enqueue never restarts a scheduled frame.
+ * Store only pending grapheme widths and use a UTF-16 offset into the source
+ * so painting one more token never joins the entire rendered prefix again.
  */
-export function useDisplayClock(
-  source: string,
-  {
-    flush = false,
-    resetKey,
-  }: {
-    flush?: boolean
-    resetKey?: string
-  } = {},
-): string {
-  const reduce = useReducedMotion() ?? false
-  const immediate = flush || reduce
-  const receivedRef = useRef<string[]>([])
-  const renderedRef = useRef(0)
-  const budgetRef = useRef(0)
-  const sourceRef = useRef('')
-  const resetKeyRef = useRef(resetKey)
-  const [, bump] = useReducer((count: number) => count + 1, 0)
+export function createDisplayQueue(paint: (offset: number) => void) {
+  let source = ''
+  let offset = 0
+  let pending: number[] = []
+  let cursor = 0
+  let budget = 0
+  let frame: number | undefined
+  let timer: ReturnType<typeof setTimeout> | undefined
+  let last = 0
 
-  const publish = () => {
-    bump()
+  function cancel() {
+    if (frame !== undefined) cancelAnimationFrame(frame)
+    if (timer !== undefined) clearTimeout(timer)
+    frame = timer = undefined
   }
 
-  useLayoutEffect(() => {
-    if (resetKeyRef.current !== resetKey) {
-      receivedRef.current = []
-      renderedRef.current = 0
-      budgetRef.current = 0
-      sourceRef.current = ''
-      resetKeyRef.current = resetKey
-    }
+  function flush() {
+    cancel()
+    pending = []
+    cursor = budget = 0
+    offset = source.length
+    paint(offset)
+  }
 
-    if (source !== sourceRef.current) {
-      if (source.startsWith(sourceRef.current)) {
-        const suffix = source.slice(sourceRef.current.length)
-        if (suffix !== '') receivedRef.current.push(...segmentGraphemes(suffix))
-      } else {
-        receivedRef.current = segmentGraphemes(source)
-        renderedRef.current = 0
-        budgetRef.current = 0
+  function step(now: number) {
+    frame = undefined
+    const next = tickDisplayClock(
+      { received: pending.length, rendered: cursor, budget },
+      (now - last) / 1000,
+    )
+    last = now
+    budget = next.budget
+    if (next.rendered === pending.length) return flush()
+    if (next.rendered > cursor) {
+      while (cursor < next.rendered) offset += pending[cursor++]!
+      paint(offset)
+      if (cursor >= MAX_EMIT_PER_FRAME) {
+        pending = pending.slice(cursor)
+        cursor = 0
       }
-      sourceRef.current = source
     }
+    frame = requestAnimationFrame(step)
+  }
 
-    if (immediate) {
-      const next = flushDisplayClock({
-        received: receivedRef.current.length,
-        rendered: renderedRef.current,
-        budget: budgetRef.current,
-      })
-      const moved = next.rendered !== renderedRef.current || next.budget !== budgetRef.current
-      renderedRef.current = next.rendered
-      budgetRef.current = next.budget
-      if (moved) publish()
+  function enqueue(value: string, snap = false) {
+    const previous = source
+    source = value
+    if (snap || !value.startsWith(previous)) return flush()
+    if (value === previous) return
+    if (document.hidden) {
+      // Do not segment text that will never be animated.
+      timer ??= setTimeout(flush, HIDDEN_DRAIN_MS)
+      return
     }
-  }, [source, resetKey, immediate])
+    for (const part of segmentGraphemes(value.slice(previous.length))) {
+      pending.push(part.length)
+      if (pending.length - cursor > MAX_PENDING_GRAPHENES) return flush()
+    }
+    if (frame === undefined) {
+      last = performance.now()
+      frame = requestAnimationFrame(step)
+    }
+  }
+
+  function visibilityChanged() {
+    if (timer !== undefined || frame !== undefined) flush()
+  }
+
+  document.addEventListener('visibilitychange', visibilityChanged)
+  return {
+    enqueue,
+    dispose() {
+      cancel()
+      document.removeEventListener('visibilitychange', visibilityChanged)
+    },
+  }
+}
+
+export function useDisplayClock(
+  source: string,
+  { flush = false, resetKey }: { flush?: boolean; resetKey?: string } = {},
+): string {
+  const reduce = useReducedMotion()
+  const immediate = flush || Boolean(reduce)
+  const queue = useRef<ReturnType<typeof createDisplayQueue> | null>(null)
+  const first = useRef(true)
+  const [offset, setOffset] = useState(source.length)
 
   useLayoutEffect(() => {
     if (immediate) return
-    if (renderedRef.current >= receivedRef.current.length) return
-
-    let raf = 0
-    let interval = 0
-    let last = performance.now()
-
-    const step = (now: number): boolean => {
-      const elapsed = Math.max(0, (now - last) / 1000)
-      last = now
-      const next = tickDisplayClock(
-        {
-          received: receivedRef.current.length,
-          rendered: renderedRef.current,
-          budget: budgetRef.current,
-        },
-        elapsed,
-      )
-      const moved = next.rendered !== renderedRef.current
-      renderedRef.current = next.rendered
-      budgetRef.current = next.budget
-      if (moved) publish()
-      return next.rendered < receivedRef.current.length
-    }
-
-    const onFrame = (now: number) => {
-      if (step(now)) raf = requestAnimationFrame(onFrame)
-    }
-
-    const startFrames = () => {
-      last = performance.now()
-      raf = requestAnimationFrame(onFrame)
-    }
-
-    const stop = () => {
-      cancelAnimationFrame(raf)
-      window.clearInterval(interval)
-      raf = 0
-      interval = 0
-    }
-
-    const syncVisibility = () => {
-      stop()
-      if (typeof document !== 'undefined' && document.hidden) {
-        last = performance.now()
-        interval = window.setInterval(() => {
-          if (!step(performance.now())) window.clearInterval(interval)
-        }, HIDDEN_DRAIN_MS)
-        return
-      }
-      startFrames()
-    }
-
-    syncVisibility()
-    document.addEventListener('visibilitychange', syncVisibility)
+    const clock = createDisplayQueue(setOffset)
+    first.current = true
+    queue.current = clock
     return () => {
-      stop()
-      document.removeEventListener('visibilitychange', syncVisibility)
+      clock.dispose()
+      queue.current = null
     }
-  }, [source, immediate])
+  }, [immediate, resetKey])
 
-  return receivedRef.current.slice(0, renderedRef.current).join('')
+  useLayoutEffect(() => {
+    // Restoring an open conversation must not replay already visible text.
+    queue.current?.enqueue(source, first.current)
+    first.current = false
+  }, [source, immediate, resetKey])
+
+  return immediate ? source : source.slice(0, offset)
 }

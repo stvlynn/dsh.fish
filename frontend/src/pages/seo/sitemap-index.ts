@@ -15,7 +15,7 @@ export async function loader({ context }: Route.LoaderArgs) {
   const { container } = context.get(hubContext)
   const { baseUrl } = container.config
 
-  const { pageCount } = await container.useCases.listSitemapEntries.execute(0)
+  const pageCount = await container.useCases.listSitemapEntries.pageCount()
 
   return xmlResponse(
     sitemapIndexXml([

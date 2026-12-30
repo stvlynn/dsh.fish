@@ -40,10 +40,16 @@ export const SITEMAP_PAGE_SIZE = 1_000
  */
 export class ListSitemapEntries {
   constructor(
-    private readonly artifacts: ArtifactRepository,
+    private readonly artifacts: Pick<ArtifactRepository, 'countPublicArtifacts' | 'listForSitemap'>,
     private readonly supportedLocales: readonly string[] = ['en'],
     private readonly localeGating = false,
   ) {}
+
+  /** The index needs only the public count. Never load page zero and its translations. */
+  async pageCount(): Promise<number> {
+    const artifactCount = await this.artifacts.countPublicArtifacts()
+    return Math.ceil(artifactCount / SITEMAP_PAGE_SIZE)
+  }
 
   async execute(pageNumber = 0): Promise<SitemapPageDto> {
     if (!Number.isInteger(pageNumber) || pageNumber < 0) {
@@ -53,30 +59,29 @@ export class ListSitemapEntries {
     const result = await this.artifacts.listForSitemap({
       limit: SITEMAP_PAGE_SIZE,
       offset: pageNumber * SITEMAP_PAGE_SIZE,
-    })
+    }, this.localeGating)
 
     return {
-      items: result.items.map((entry) => ({
-        id: entry.id as string,
-        updatedAt: entry.updatedAt.toISOString(),
-        locales: this.localeGating
-          ? [
-              { locale: 'en', updatedAt: entry.updatedAt.toISOString() },
-              ...(entry.locales ?? []).map((locale) => ({
-                locale: locale.locale,
-                updatedAt: locale.updatedAt.toISOString(),
-              })),
-            ]
-          : this.supportedLocales.map((locale) => ({
+      items: result.items.map((entry) => {
+        const updatedAt = entry.updatedAt.toISOString()
+        // English is always present. Ignore retired locale codes, and never emit
+        // a second English URL when an English translation was generated.
+        const translations = new Map(
+          entry.locales?.map((item) => [item.locale, item.updatedAt]),
+        )
+        const locales = this.supportedLocales
+          .filter((code) => !this.localeGating || code === 'en' || translations.has(code))
+          .map((locale) => {
+            const translated = translations.get(locale)
+            return {
               locale,
-              updatedAt: entry.updatedAt.toISOString(),
-            })),
-      })),
+              updatedAt: translated && translated > entry.updatedAt ? translated.toISOString() : updatedAt,
+            }
+          })
+        return { id: entry.id, updatedAt, locales }
+      }),
       total: result.total,
-      // At least one file even when the catalog is empty: a sitemap index that
-      // points at nothing is harder to diagnose than one pointing at an empty
-      // but valid file.
-      pageCount: Math.max(1, Math.ceil(result.total / SITEMAP_PAGE_SIZE)),
+      pageCount: Math.ceil(result.total / SITEMAP_PAGE_SIZE),
     }
   }
 }

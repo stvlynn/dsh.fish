@@ -1,6 +1,11 @@
 // beui.dev/components/agents/citations
 
-import { BookOpenText, ChevronDown, ExternalLink, Globe2 } from "lucide-react";
+import {
+  DocsIcon as BookOpenText,
+  ExpandIcon as ChevronDown,
+  ExternalLinkIcon as ExternalLink,
+  BrowserCategoryIcon as Globe2,
+} from "@/shared/ui/icon";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import {
   type ReactNode,
@@ -100,7 +105,7 @@ export function CitationFavicon({
           width={16}
           height={16}
           referrerPolicy="no-referrer"
-          className="size-4 rounded-sm object-contain"
+          className="art-badge size-4 rounded-sm object-contain"
         />
       ) : (
         <Globe2 className="size-3.5" />

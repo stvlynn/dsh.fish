@@ -13,7 +13,7 @@ const PARAM_ORDER = ['q', 'kind', 'category', 'topic', 'verified', 'sort', 'offs
 const SET_PARAMS: ReadonlySet<string> = new Set(['kind', 'category', 'topic'])
 
 /**
- * The `/browse` path with one value of a repeatable filter added or removed.
+ * The `/browse` path with one value of a filter added or removed.
  * Pagination resets: page five of a different listing is not a place anyone
  * meant to go.
  */
@@ -21,8 +21,10 @@ export function toggleFilterPath(params: URLSearchParams, key: string, value: st
   const next = new URLSearchParams(params)
   const existing = next.getAll(key)
   next.delete(key)
-  for (const entry of existing) {
-    if (entry !== value) next.append(key, entry)
+  if (SET_PARAMS.has(key)) {
+    for (const entry of existing) {
+      if (entry !== value) next.append(key, entry)
+    }
   }
   if (!existing.includes(value)) next.append(key, value)
   next.delete('offset')

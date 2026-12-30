@@ -1,4 +1,10 @@
-export { AskArtifactPanel, type AskRequest } from './ui/ask-artifact-panel'
+import { lazy } from 'react'
+
+export const AskArtifactPanel = lazy(() =>
+  import('./ui/ask-artifact-panel').then(({ AskArtifactPanel }) => ({ default: AskArtifactPanel })),
+)
+export const AskArtifactSheet = lazy(() => import('./ui/ask-artifact-sheet'))
+export { createAskThread } from './model/ask-thread'
 export { AskSuggestions } from './ui/ask-suggestions'
 export {
   pickSuggestedQuestions,

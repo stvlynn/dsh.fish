@@ -6,6 +6,7 @@ import { npmSource } from '../../domain/artifact/source-ref.js'
 import { slug } from '../../domain/shared/slug.js'
 import { Review } from '../../domain/review/review.js'
 import { Submission } from '../../domain/submission/submission.js'
+import { ListSitemapEntries, SITEMAP_PAGE_SIZE } from '../../application/use-case/list-sitemap-entries.js'
 import { readmeDigest } from '../../application/lib/readme-digest.js'
 import { MysqlArtifactRepository } from './mysql-artifact-repository.js'
 import { MysqlReadmeTranslationRepository } from './mysql-readme-translation-repository.js'
@@ -119,6 +120,49 @@ describe('MySQL artifact repository SQL and transaction ownership', () => {
     expect(result.total).toBe(1)
     expect(result.items[0]?.locales).toEqual([{ locale: 'ja', updatedAt: new Date(updatedAt + 2) }])
     expect(mock.calls[2]?.params).toEqual([false, 1000])
+  })
+
+  it('reads only the live count for the sitemap index without materializing the first page', async () => {
+    const timestamp = Date.parse('2025-01-01T00:00:00Z')
+    const firstPage = Array.from({ length: SITEMAP_PAGE_SIZE }, (_, i) => [`bundle-${i}`, timestamp])
+    const returned: number[] = []
+    const mock = database(({ sql }) => {
+      // Count rows crossing the driver boundary, not rows scanned by the engine.
+      const rows = sql.includes('count(*)')
+        ? [[String(firstPage.length)]]
+        : sql.includes('from `artifacts`') ? firstPage : []
+      returned.push(rows.length)
+      return rows
+    })
+    const repository = new MysqlArtifactRepository(mock.db)
+    const page = await repository.listForSitemap({ limit: SITEMAP_PAGE_SIZE, offset: 0 })
+    expect(page.items).toHaveLength(SITEMAP_PAGE_SIZE)
+    expect(returned).toEqual([1, SITEMAP_PAGE_SIZE, 0])
+
+    returned.length = 0
+    mock.calls.length = 0
+    const count = await new ListSitemapEntries(repository).pageCount()
+    expect(count).toBe(Math.ceil(page.total / SITEMAP_PAGE_SIZE))
+    expect(returned).toEqual([1])
+    expect(mock.calls).toHaveLength(1)
+    const [query] = mock.calls
+    expect(query?.connection).toBe('pool')
+    expect(query?.params).toEqual([false])
+    expect(query?.sql).toMatch(/^select count\(\*\) from `artifacts` where .*\bdeprecated\b/i)
+    expect(query?.sql).not.toMatch(/\b(sum|max|join|order by|group by|limit|offset)\b/i)
+  })
+
+  it('skips the locale join on nonempty pages when sitemap gating is off', async () => {
+    const mock = database((call) => call.sql.includes('count(*)')
+      ? [[1]]
+      : [['test-bundle', Date.parse('2025-01-01T00:00:00Z')]],
+    )
+    const result = await new MysqlArtifactRepository(mock.db).listForSitemap(
+      { limit: 1000, offset: 0 }, false,
+    )
+    expect(result.items).toHaveLength(1)
+    expect(mock.calls.filter((call) => call.sql.startsWith('select'))).toHaveLength(2)
+    expect(mock.calls.every((call) => !call.sql.includes('translations'))).toBe(true)
   })
 
   it('does not issue a locale query for an empty sitemap page', async () => {

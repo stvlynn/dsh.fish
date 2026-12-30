@@ -1,34 +1,6 @@
-// beui.dev — the deck mechanics are vendored from blocks/notification-stack
-// (grid stacking, `layout="position"` reflow, and the hover/tap/dismiss
-// gesture hooks in `shared/lib/hooks`), the toast features from
-// motion/animated-toast-stack (spring entrance, swipe dismissal, live
-// region). The surface finish is the registry's: translucent, blurred,
-// rounded-2xl.
-//
-// Why not the registry components as shipped:
-//
-// - notification-stack renders the whole stack as one <button> with inert
-//   card content and a single "view all" action. These toasts carry a real
-//   anchor and a dismiss control each, and interactive elements nested in a
-//   button are not valid HTML — so the shell here is a list, and the gesture
-//   hooks are vendored to keep its pointer model: a resting pointer's hover
-//   expands, a tap expands, and an outside tap or Escape collapses.
-// - animated-toast-stack is a flat list. A permanent stack rendered that way
-//   is a third of the viewport spent on invitations, so collapsed the deck
-//   shows the front toast in full with the rest peeking out above it.
-//
-// The reductions on the registry's toast are kept: no status vocabulary
-// (this palette has no status hues), no timers (the caller owns the list),
-// and the action is an anchor rather than a button, since every destination
-// it offers is a URL.
-//
-// The motion keeps the registry's character — spring entrance, exit toward
-// the edge it can be swiped off — with physics from `shared/lib/ease`, so
-// this surface settles like every other panel in the app.
-
-import { AnimatePresence, motion, useIsPresent, useReducedMotion } from 'motion/react'
-import { useCallback, useRef, useState, type ReactNode } from 'react'
-import { EASE_OUT, SPRING_PANEL } from '@/shared/lib/ease'
+// The deck uses the beUI hover, tap and dismissal hooks. An invitation is
+// always an anchor and its independent dismiss control remains a button.
+import { useCallback, useId, useRef, useState, type ReactNode } from 'react'
 import { useDismiss } from '@/shared/lib/hooks/use-dismiss'
 import { useHoverGesture } from '@/shared/lib/hooks/use-hover-gesture'
 import { useTapGesture } from '@/shared/lib/hooks/use-tap-gesture'
@@ -86,12 +58,6 @@ const SWIPE_DISTANCE = 72
  */
 const SWIPE_VELOCITY = 110
 
-/** Exit is faster than entrance: the system answering, not the reader deciding. */
-const EXIT_TRANSITION = { duration: 0.18, ease: EASE_OUT } as const
-
-/** The deck's reflow easing — the registry's card transition. */
-const CARD_TRANSITION = { duration: 0.32, ease: EASE_OUT } as const
-
 /** How much of each toast behind the front one sticks out of the deck, in px. */
 const PEEK = 16
 
@@ -106,35 +72,22 @@ export function ToastStack<Id extends string>({
   stagger = 0.07,
   className,
 }: ToastStackProps<Id>) {
-  // Asked once here rather than once per row: the preference is a property of
-  // the reader, not of a toast, and the stack is where the motion policy for
-  // every row it holds belongs.
-  const reduce = useReducedMotion() ?? false
   const rootRef = useRef<HTMLOListElement>(null)
-  const hasFocus = useRef(false)
   const hover = useHoverGesture()
   // What the last gesture on the stack was, and whether it was already
   // expanded when that gesture started. A click reports neither.
   const tap = useTapGesture<boolean>()
-  const [expanded, setExpanded] = useState(false)
-  // Set by the tap that expands the stack, and the reason the outside-tap
-  // dismisser exists at all — a hovering pointer has its own way out.
-  const [tapExpanded, setTapExpanded] = useState(false)
+  const [expansion, setExpansion] = useState<'hover' | 'focus' | 'tap' | null>(null)
+  const expanded = expansion !== null
+  const collapse = useCallback(() => setExpansion(null), [])
 
-  const collapse = useCallback(() => {
-    setTapExpanded(false)
-    setExpanded(false)
-  }, [])
-
-  // A pointer leaving the stack is what collapses it, and a finger never
-  // leaves: the tap that lands somewhere else stands in for it.
-  useDismiss(tapExpanded && expanded, collapse, rootRef)
+  // Touch has no pointer leave, so a tap elsewhere closes its expansion.
+  useDismiss(expansion === 'tap', collapse, rootRef)
 
   return (
     // The grid is what stacks the deck: collapsed, every row claims the same
-    // cell and the offsets below decide what peeks out; fanned open, each row
-    // takes its own track and `layout="position"` glides it there. No row is
-    // ever measured by hand — the grid knows the heights.
+    // cell and the offsets below decide what peeks out. Open from the bottom
+    // so the front card stays under the pointer throughout the first click.
     <ol
       ref={rootRef}
       aria-label={labels.region}
@@ -144,10 +97,10 @@ export function ToastStack<Id extends string>({
       // the space of one tap, springs and all. The tap has its own route
       // through the click handler.
       onPointerEnter={(event) => {
-        if (hover.enter(event)) setExpanded(true)
+        if (hover.enter(event)) setExpansion((current) => current ?? 'hover')
       }}
       onPointerLeave={(event) => {
-        if (hover.leave(event) && !hasFocus.current) collapse()
+        if (hover.leave(event) && !event.currentTarget.matches(':focus-within')) collapse()
       }}
       onPointerDown={(event) => tap.start(event, expanded)}
       // The platform can take the gesture away mid-press — a scroll, a system
@@ -162,20 +115,12 @@ export function ToastStack<Id extends string>({
         // focuses the stack on contact expands it mid-tap, and the first tap
         // would then collapse the deck it was meant to open.
         const wasExpanded = gesture ? gesture.state : expanded
-        if (!wasExpanded) {
-          setExpanded(true)
-          if (gesture && gesture.pointerType !== 'mouse') setTapExpanded(true)
-          return
-        }
-        collapse()
+        if (wasExpanded) collapse()
+        else setExpansion(gesture && gesture.pointerType !== 'mouse' ? 'tap' : 'hover')
       }}
-      onFocus={() => {
-        hasFocus.current = true
-        setExpanded(true)
-      }}
+      onFocus={() => setExpansion((current) => current ?? 'focus')}
       onBlur={(event) => {
         if (event.currentTarget.contains(event.relatedTarget)) return
-        hasFocus.current = false
         collapse()
       }}
       onKeyDown={(event) => {
@@ -185,29 +130,32 @@ export function ToastStack<Id extends string>({
         tap.drop()
         if (event.key !== 'Escape') return
         event.preventDefault()
+        const front = event.currentTarget.firstElementChild
+        if (front && !front.contains(event.target as Node)) {
+          const control = event.target instanceof HTMLButtonElement ? 'button' : 'a'
+          front.querySelector<HTMLElement>(control)?.focus({ preventScroll: true })
+        }
         collapse()
       }}
       className={cn(
-        'fixed bottom-4 right-4 z-50 grid w-[calc(100vw-2rem)] max-w-sm items-end gap-2',
+        'community-deck fixed right-3 bottom-[max(.75rem,env(safe-area-inset-bottom))] z-30 grid w-[calc(100%-1.5rem)] max-w-sm items-end gap-2 sm:right-4',
+        expanded && 'max-h-[calc(100dvh-5rem)] overflow-y-auto overscroll-contain',
         className,
       )}
     >
-      <AnimatePresence>
-        {toasts.map((toast, index) => (
-          <ToastRow
-            key={toast.id}
-            toast={toast}
-            index={index}
-            count={toasts.length}
-            expanded={expanded}
-            delay={index * stagger}
-            reduce={reduce}
-            dismissLabel={labels.dismiss}
-            onDismiss={() => onDismiss(toast.id)}
-            onAction={() => onAction(toast.id)}
-          />
-        ))}
-      </AnimatePresence>
+      {toasts.map((toast, index) => (
+        <ToastRow
+          key={toast.id}
+          toast={toast}
+          index={index}
+          count={toasts.length}
+          expanded={expanded}
+          delay={index * stagger}
+          dismissLabel={labels.dismiss}
+          onDismiss={() => onDismiss(toast.id)}
+          onAction={() => onAction(toast.id)}
+        />
+      ))}
     </ol>
   )
 }
@@ -218,7 +166,6 @@ function ToastRow<Id extends string>({
   count,
   expanded,
   delay,
-  reduce,
   dismissLabel,
   onDismiss,
   onAction,
@@ -228,98 +175,80 @@ function ToastRow<Id extends string>({
   count: number
   expanded: boolean
   delay: number
-  reduce: boolean
   dismissLabel: string
   onDismiss: () => void
   onAction: () => void
 }) {
   const { action } = toast
+  const titleId = useId()
 
-  // A card being dealt away keeps its copy — watching it leave is the point
-  // of the exit — but it is no longer anyone's to act on. Without this there
-  // are two dismiss controls and two links for as long as the exit runs, and
-  // both a keyboard and a screen reader can reach the one that is leaving.
-  const present = useIsPresent()
-
-  // Reduced motion keeps the fade — it is what says the toast is new — and
-  // drops every transform on the row itself, the swipe included. The deck's
-  // own positioning is layout, not motion, so it stays but lands instantly.
-  const enter = reduce ? { opacity: 0 } : { opacity: 0, y: 20, scale: 0.96, filter: 'blur(8px)' }
-  const settled = reduce ? { opacity: 1 } : { opacity: 1, y: 0, scale: 1, filter: 'blur(0px)' }
-  const leave = reduce
-    ? { opacity: 0, transition: EXIT_TRANSITION }
-    : { opacity: 0, x: 24, scale: 0.96, filter: 'blur(6px)', transition: EXIT_TRANSITION }
-
+  const start = useRef<{ x: number; time: number; id: number } | null>(null)
   return (
-    // Three layers, three jobs: the grid cell owns the deck's reflow and the
-    // exit, the wrapper inside it owns the collapsed peek, and the innermost
-    // one owns the entrance cascade and the swipe. Splitting them is what
-    // keeps the entrance delay off the fan and the swipe off the grid.
-    <motion.li
-      layout={!reduce ? 'position' : false}
-      initial={false}
-      exit={leave}
-      aria-hidden={present ? undefined : true}
-      inert={!present}
-      className={cn('col-start-1', !expanded && index > 0 && 'pointer-events-none')}
-      style={{ zIndex: count - index, gridRow: expanded ? index + 1 : 1 }}
+    <li
+      className={cn('col-start-1 min-w-0', !expanded && index > 0 && 'pointer-events-none')}
+      style={{ zIndex: count - index, gridRow: expanded ? count - index : 1 }}
     >
-      <motion.div
-        initial={false}
-        animate={{ y: expanded ? 0 : -index * PEEK, scale: expanded ? 1 : 1 - index * SCALE_STEP }}
-        transition={reduce ? { duration: 0 } : CARD_TRANSITION}
-        style={{ transformOrigin: 'bottom center' }}
+      <div
+        className="origin-bottom motion-safe:transition-transform"
+        style={{ transform: expanded ? undefined : `translateY(${-index * PEEK}px) scale(${1 - index * SCALE_STEP})` }}
       >
-        <motion.div
-          initial={enter}
-          animate={{ ...settled, transition: { ...(reduce ? {} : SPRING_PANEL), delay } }}
-          drag={reduce || !present ? false : 'x'}
-          dragConstraints={{ left: 0, right: 0 }}
-          // Resistance to the left, where there is nothing to dismiss toward;
-          // an easy ride to the right, which is the way it leaves.
-          dragElastic={{ left: 0.04, right: 0.6, top: 0, bottom: 0 }}
-          onDragEnd={(_, info) => {
-            if (info.offset.x > SWIPE_DISTANCE || info.velocity.x > SWIPE_VELOCITY) {
+        <div
+          className="community-card material-panel rounded-continuous-xl flex touch-pan-y items-center gap-2 p-2.5 sm:gap-3 sm:p-3"
+          style={{ animationDelay: delay + 's' }}
+          onPointerDown={(event) => {
+            if (!event.isPrimary || event.button !== 0 || (event.target as Element).closest('a, button')) return
+            if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+            event.currentTarget.setPointerCapture(event.pointerId)
+            start.current = { x: event.clientX, time: event.timeStamp, id: event.pointerId }
+          }}
+          onPointerMove={(event) => {
+            const initial = start.current
+            if (!initial || initial.id !== event.pointerId) return
+            event.currentTarget.style.translate = Math.max(0, event.clientX - initial.x) * 0.6 + 'px'
+          }}
+          onPointerUp={(event) => {
+            const initial = start.current
+            if (!initial || initial.id !== event.pointerId) return
+            const distance = event.clientX - initial.x
+            const elapsed = Math.max(1, event.timeStamp - initial.time)
+            if (distance >= SWIPE_DISTANCE || (distance > 16 && distance * 1000 / elapsed > SWIPE_VELOCITY)) {
               onDismiss()
             }
           }}
+          onLostPointerCapture={(event) => {
+            start.current = null
+            event.currentTarget.style.translate = ''
+          }}
         >
-          {/* One step above the popover's elevation, because this layer is
-              the only one that floats over content the reader did not summon.
-              The surface stays translucent and blurred — the registry's
-              finish — so the page it covers keeps it grounded in place rather
-              than reading as a dialog that escaped its modal. */}
-          <div className="flex items-center gap-3 rounded-2xl border border-border bg-card/95 p-3 shadow-2xl backdrop-blur-xl">
-            <span className="grid size-7 shrink-0 place-items-center overflow-hidden rounded-full bg-muted text-muted-foreground">
-              {toast.icon}
-            </span>
+          <span className="grid size-7 shrink-0 place-items-center overflow-hidden rounded-full text-foreground">
+            {toast.icon}
+          </span>
 
-            {/* Balanced, not pretty: one or two lines, so evening the lines
-                out beats protecting a last-line orphan. */}
-            <p className="min-w-0 flex-1 text-balance text-sm font-medium leading-5 text-foreground">
-              {toast.title}
-            </p>
+          <p id={titleId} className="material-text min-w-0 flex-1 text-balance text-sm font-medium leading-5 max-[350px]:sr-only">
+            {toast.title}
+          </p>
 
-            <a
-              href={action.href}
-              {...(action.external ? { target: '_blank', rel: 'noreferrer noopener' } : {})}
-              onClick={onAction}
-              className="press inline-flex h-7 shrink-0 items-center rounded-full bg-primary/[0.06] px-3 text-xs font-medium whitespace-nowrap text-foreground transition-colors hover:bg-primary/[0.1]"
-            >
-              {action.label}
-            </a>
+          <a
+            href={action.href}
+            {...(action.external ? { target: '_blank', rel: 'noreferrer noopener' } : {})}
+            onClick={onAction}
+            aria-describedby={titleId}
+            className="press material-face inline-flex min-h-9 min-w-0 max-w-[52%] items-center justify-center rounded-full px-3 text-center text-xs font-medium max-[350px]:ml-auto pointer-coarse:min-h-11"
+          >
+            {action.label}
+          </a>
 
-            <button
-              type="button"
-              onClick={onDismiss}
-              aria-label={dismissLabel}
-              className="press hit-area grid size-7 shrink-0 place-items-center rounded-full text-muted-foreground hover:bg-muted hover:text-foreground"
-            >
-              <CloseIcon className="size-3.5" weight="bold" />
-            </button>
-          </div>
-        </motion.div>
-      </motion.div>
-    </motion.li>
+          <button
+            type="button"
+            onClick={onDismiss}
+            aria-label={dismissLabel}
+            aria-describedby={titleId}
+            className="press hit-area grid size-8 shrink-0 place-items-center rounded-full text-muted-foreground hover:bg-muted hover:text-foreground"
+          >
+            <CloseIcon className="size-3.5" weight="bold" />
+          </button>
+        </div>
+      </div>
+    </li>
   )
 }

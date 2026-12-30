@@ -1,13 +1,13 @@
 // beui.dev/components/agents/streaming-response
 
 import {
-  Check,
-  ChevronDown,
-  Copy,
-  RotateCcw,
-  ThumbsDown,
-  ThumbsUp,
-} from "lucide-react";
+  ConfirmIcon as Check,
+  ExpandIcon as ChevronDown,
+  CopyIcon as Copy,
+  RetryIcon as RotateCcw,
+  DislikeIcon as ThumbsDown,
+  LikeIcon as ThumbsUp,
+} from "@/shared/ui/icon";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import {
   type ReactNode,
@@ -190,7 +190,7 @@ export function StreamingResponse({
                   onClick={handleCopy}
                 >
                   {copied ? (
-                    <Check className="size-3.5" />
+                    <Check state="complete" className="size-3.5" />
                   ) : (
                     <Copy className="size-3.5" />
                   )}

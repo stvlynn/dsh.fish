@@ -12,7 +12,7 @@ export function Tooltip({
   children,
   position = 'top',
   className = '',
-}: TooltipProps): JSX.Element {
+}: TooltipProps): React.JSX.Element {
   const tooltipId = useId()
   const [visible, setVisible] = useState(false)
 

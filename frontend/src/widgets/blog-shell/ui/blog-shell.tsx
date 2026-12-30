@@ -1,4 +1,6 @@
-import { LocaleLink, LocaleNavLink } from '@/shared/ui/locale-link'
+import { ArticleBody } from '@/shared/ui/article-body'
+import { EmptyState } from '@/shared/ui/empty-state'
+import { LocaleLink } from '@/shared/ui/locale-link'
 import { localeDefinition, useLocale, useT } from '@/shared/config/i18n'
 import { cn } from '@/shared/lib/utils'
 import type {
@@ -6,16 +8,6 @@ import type {
   BlogSeriesNavItem,
   BlogTocItem,
 } from '../model/types'
-
-function formatPostDate(
-  iso: string,
-  locale: ReturnType<typeof useLocale>,
-): string {
-  return new Intl.DateTimeFormat(localeDefinition(locale).tag, {
-    dateStyle: 'medium',
-    timeZone: 'UTC',
-  }).format(new Date(iso))
-}
 
 export function BlogShell({
   seriesNav,
@@ -29,66 +21,36 @@ export function BlogShell({
   children: React.ReactNode
 }) {
   const t = useT()
-  const items = toc ?? []
 
   return (
-    <div className="mx-auto flex w-full max-w-6xl gap-10 px-6 py-10 lg:py-14">
-      <div className="min-w-0 flex-1">
-        <nav
-          aria-label={t('blog.seriesNav')}
-          className="mb-8 flex flex-wrap gap-1"
-        >
-          {seriesNav.map((item) => {
-            const active =
-              item.id === 'all'
-                ? currentSeries === undefined
-                : item.id === currentSeries
-            return (
-              <LocaleNavLink
-                key={item.id}
-                to={item.href}
-                className={cn(
-                  'press inline-flex min-h-9 items-center rounded-full px-3 text-sm font-medium',
-                  active
-                    ? 'bg-muted text-foreground'
-                    : 'text-muted-foreground hover:text-foreground',
-                )}
-              >
-                {item.title}
-              </LocaleNavLink>
-            )
-          })}
-        </nav>
-        <article className="min-w-0 text-[15px] leading-7 text-foreground/90 [&_p]:[overflow-wrap:anywhere] [&_li]:[overflow-wrap:anywhere]">
-          {children}
-        </article>
-      </div>
-
-      {items.length > 0 ? (
-        <nav
-          aria-label={t('docs.onThisPage')}
-          className="sticky top-24 hidden h-fit w-44 shrink-0 xl:block"
-        >
-          <p className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
-            {t('docs.onThisPage')}
-          </p>
-          <ol className="mt-3 space-y-1.5 text-sm">
-            {items.map((item) => (
-              <li
-                key={item.url}
-                style={{ paddingInlineStart: Math.max(0, item.depth - 2) * 12 }}
-              >
-                <a
-                  href={item.url}
-                  className="text-muted-foreground transition-colors duration-150 hover:text-foreground"
-                >
-                  {item.title}
-                </a>
-              </li>
-            ))}
-          </ol>
-        </nav>
-      ) : null}
+    <div className="mx-auto w-full max-w-6xl px-4 py-6 [overflow-wrap:anywhere] sm:px-6 sm:py-10">
+      <nav
+        aria-label={t('blog.seriesNav')}
+        className="material-well rounded-continuous-xl mb-5 flex w-fit max-w-full flex-wrap gap-0.5 p-1 sm:mb-6"
+      >
+        {seriesNav.map((item) => {
+          const active =
+            item.id === 'all'
+              ? currentSeries === undefined
+              : item.id === currentSeries
+          return (
+            <LocaleLink
+              key={item.id}
+              to={item.href}
+              aria-current={active ? (toc ? 'location' : 'page') : undefined}
+              className={cn(
+                'inline-flex min-h-11 min-w-0 flex-auto items-center justify-center rounded-lg px-3 text-center text-sm sm:min-h-9',
+                active
+                  ? 'material-thumb font-medium text-foreground'
+                  : 'text-muted-foreground hover:text-foreground',
+              )}
+            >
+              {item.title}
+            </LocaleLink>
+          )
+        })}
+      </nav>
+      <ArticleBody toc={toc ?? []}>{children}</ArticleBody>
     </div>
   )
 }
@@ -97,15 +59,23 @@ export function BlogPostList({ posts }: { posts: readonly BlogPostCard[] }) {
   const t = useT()
   const locale = useLocale()
   if (posts.length === 0) {
-    return <p className="text-sm text-muted-foreground">{t('blog.empty')}</p>
+    return (
+      <EmptyState scene="book" size="panel">
+        <p>{t('blog.empty')}</p>
+      </EmptyState>
+    )
   }
 
+  const dates = new Intl.DateTimeFormat(localeDefinition(locale).tag, {
+    dateStyle: 'medium',
+    timeZone: 'UTC',
+  })
   return (
-    <ul className="grid gap-x-6 gap-y-10 sm:grid-cols-2">
+    <ul className="grid gap-x-5 gap-y-6 sm:grid-cols-2 lg:grid-cols-3">
       {posts.map((post, index) => (
-        <li key={post.url}>
-          <LocaleLink to={post.url} className="group block">
-            <div className="overflow-hidden rounded-xl border border-border bg-muted">
+        <li key={post.url} className="min-w-0">
+          <LocaleLink to={post.url} className="group block rounded-continuous-xl">
+            <div className="rounded-continuous-xl overflow-hidden bg-muted">
               <img
                 src={post.cover}
                 alt=""
@@ -113,24 +83,23 @@ export function BlogPostList({ posts }: { posts: readonly BlogPostCard[] }) {
                 height={900}
                 loading={index < 2 ? 'eager' : 'lazy'}
                 fetchPriority={index === 0 ? 'high' : 'auto'}
-                className="aspect-video w-full object-cover transition-opacity duration-150 group-hover:opacity-90"
+                className="art-cover aspect-video w-full object-cover"
               />
             </div>
-            <p className="mt-4 text-xs font-medium tracking-wide text-muted-foreground uppercase">
+            <p className="mt-2.5 text-xs text-muted-foreground">
               <time dateTime={post.date}>
-                {formatPostDate(post.date, locale)}
+                {dates.format(new Date(post.date))}
               </time>
-              <span aria-hidden="true"> · </span>
-              {post.seriesTitle}
+              {post.seriesTitle ? (
+                <>
+                  <span aria-hidden="true"> · </span>
+                  {post.seriesTitle}
+                </>
+              ) : null}
             </p>
-            <h2 className="mt-2 text-xl font-semibold tracking-tight text-balance group-hover:underline group-hover:decoration-border-strong group-hover:underline-offset-[3px]">
+            <h2 className="mt-1 text-lg leading-snug font-semibold tracking-tight text-balance group-hover:underline group-hover:underline-offset-4">
               {post.title}
             </h2>
-            {post.description === '' ? null : (
-              <p className="mt-2 text-pretty text-muted-foreground">
-                {post.description}
-              </p>
-            )}
           </LocaleLink>
         </li>
       ))}

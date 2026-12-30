@@ -87,6 +87,7 @@
     }
   },
   "devDependencies": {
+    "@astrafoundry/icons": "0.1.0",
     "@deepseek-ai/cordis": "4.0.5",
     "@deepseek-ai/dsh-client-locale": "0.2.1-rc.2",
     "@deepseek-ai/dsh-client-ui-layout": "0.2.1-rc.2",
@@ -101,11 +102,11 @@
     "@testing-library/dom": "^10",
     "@testing-library/react": "^16",
     "@types/node": "^22.10.2",
-    "@types/react": "^18.3.12",
-    "@types/react-dom": "^18",
+    "@types/react": "^19.0.2",
+    "@types/react-dom": "^19.0.2",
     "jsdom": "^26",
-    "react": "^18",
-    "react-dom": "^18",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0",
     "tsdown": "^0.15.0",
     "typescript": "^5.7.2",
     "vitest": "^4.1.10"

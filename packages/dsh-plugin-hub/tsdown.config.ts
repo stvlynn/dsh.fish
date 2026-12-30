@@ -1,3 +1,4 @@
+import { fileURLToPath } from 'node:url'
 import { defineConfig } from 'tsdown'
 
 /**
@@ -35,5 +36,10 @@ export default defineConfig([
     // React and the client packages come from the harness client bundle: a
     // second React in this chunk would be a second renderer.
     external: [/^@deepseek-ai\//, /^react(\/|$)/],
+    deps: { alwaysBundle: ['@astrafoundry/icons'] },
+    copy: {
+      from: fileURLToPath(new URL('./dist/LICENSE.txt', import.meta.resolve('@astrafoundry/icons/package.json'))),
+      to: 'lib/sunbeam-icons-LICENSE.txt',
+    },
   },
 ])

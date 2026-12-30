@@ -17,7 +17,7 @@ an agent drives.
 | Concern                   | Choice                                                                           |
 | ------------------------- | -------------------------------------------------------------------------------- |
 | Runtime                   | Node 24 on Singapore VPS; retained Cloudflare Worker adapter                     |
-| Frontend                  | React 19 + React Router 8 (SSR), Tailwind CSS 4, beui components                 |
+| Frontend                  | React 19 + React Router 8 (SSR), Tailwind CSS 4, AstraFoundry, beui                 |
 | Backend                   | Hono, layered DDD                                                                |
 | Database                  | TencentDB MySQL over the private network; frozen D1 source retained; Drizzle ORM |
 | Cache / secondary storage | Redis (Node); Cloudflare KV (retained Worker adapter)                            |
@@ -98,11 +98,18 @@ Worker globals nor durable Agent fields retain MySQL connections.
 | `entities/` | `artifact` — types re-exported from the backend DTO contract, plus `ArtifactCard`, `KindChip`, `AuthorCard`, `artifactLd`                                                                                                                                                              |
 | `shared/`   | beui components (`ui/motion/`, `ui/avatar`, `ui/animated-number`), motion tokens, `config/i18n` (locales and catalogs), `lib/seo`, `lib/analytics`, `lib/adsense`, auth client, `hub-context`                                                                                          |
 
-The account slot in the header is the whole signed-in affordance: signed out it
-is the sign-in call to action; signed in it is the portrait Better Auth cached
-from the GitHub OAuth profile, opening a beui popover that carries the dashboard
-link and sign-out. Nothing about the account is duplicated in the navigation,
-at any width. Sign-in is GitHub only; there is no email/password path.
+The header shows a sign-in link or the GitHub portrait cached by Better Auth.
+The portrait opens a native popover with the user's identity, a dashboard
+link and a sign-out action. The first link receives focus when the popover
+opens. Escape returns focus to the portrait. The panel scrolls independently
+on short screens. GitHub is the only sign-in provider.
+
+The root loader passes only the presence of a Better Auth session cookie to the
+header. With no such cookie, a public document renders the localized sign-in
+link immediately. A possible session loads the Better Auth client and verifies
+the session before displaying the portrait. Restoring a tab or a cached page
+also triggers verification because another tab may have signed the reader in.
+The hint grants no permissions. The API always verifies credentials.
 
 The plugin page header gives the repository author their own card, in the
 column the install panel occupies below: beui's Avatar, the name the catalog
@@ -158,7 +165,7 @@ is in-column chrome beside `SiteHeader`. `widgets/docs-scoring` renders
 `DescribeScoring` so the documented formula cannot drift from
 `GET /api/v1/scoring`. `widgets/docs-media` renders controlled, responsive
 video with a localized caption and transcript. `fumadocs-ui` is not a dependency: theme is the
-existing cookie on `<html>`, and the palette stays hue 263.
+existing cookie on `<html>`, and the page shares the registry palette.
 
 Two same-layer imports are allowed so the slug list exists once:
 
@@ -464,17 +471,19 @@ agent-driven install cannot drift apart.
 `packages/dsh-plugin-hub` publishes as `@dsh-fish/hub` and ships both a host
 plugin and a browser one. The host half registers the `hub_*` tools and, in a
 composition that serves a client, a same-origin API under `/api/dsh-fish`; the
-browser half is a settings section (Browse, Installed, Account) that calls it.
+browser half exposes the same views in the main market panel and Settings.
 That file is CJS wrapped in `window.__ModuleLoader__.load`, which is how the
 harness client loads plugin UI — a published ESM `client.js` never registers
 and the whole client fails to boot.
 
 Every write in that section goes through the same `PlanInstaller` the tools and
 `@dsh-fish/cli` use, so there is one installer and one lockfile no matter which
-surface started the install. Browse installs (or uninstalls) from the card
-without a plan confirmation; the button shows a spinner while the host writes.
-Clicking a card opens a README modal. Catalog search and that detail request
-forward the host locale so summaries and READMEs match the harness language.
+surface started the install. Within each market or Settings view, one inventory
+hook synchronizes cards, the README dialog and the Installed list. The UI
+serializes writes until the lockfile refresh completes. It starts installs with
+build scripts disabled and requires an explicit opt-in for the selected artifact
+when the host returns `BUILD_ALLOWANCE_REQUIRED`. Catalog and README requests
+forward the host locale and abort superseded reads.
 Two things stay host side on purpose. The device
 token lives in `$DSH_HOME/.dsh-fish-token.json` at mode 0600 and never appears
 in a response body, because a bundle running in a WebView must not be able to
@@ -563,43 +572,33 @@ With no cookie, no class is emitted and the stylesheet follows
 `prefers-color-scheme`; an explicit choice writes `light` or `dark`, and `light`
 is what lets a user override a dark OS setting.
 
-Related: the raw colour properties (`--bg`, `--fg`, …) deliberately do not share
+Related: the raw colour properties (`--background`, `--foreground`, …) deliberately do not share
 names with the `@theme inline` keys that consume them. `inline` substitutes the
 resolved value straight into each utility, so a theme key defined as
 `var(--color-background)` bakes the light value into `bg-background` and no dark
 override can reach it.
 
-### The palette is derived from the brand mark, not chosen
+### Registry design and delivery
 
-The one accent is the whale's own blue. `icons/whale-brand.png` is hue 263 over
-two thirds of the mark — `oklch(0.529 0.257 263)` for the body, the same hue at
-`0.320 0.164` for its shadow — and the plugin tiles on the social card are drawn
-in that hue too, so the accent is hue 263 at whatever lightness each theme can
-carry. The whale's cyan belly is part of the artwork and is not a second accent
-the UI may spend.
+The registry uses the material utilities and CJK stacks from
+`@astrafoundry/design`. The document body selects the raised material for every
+route and portal. The local Ocean palette in `app.css` pairs cobalt
+and mist in light mode, sky blue and navy in dark mode. The whale and six
+[empty states](../frontend/ui-patterns.md) use transparent AVIFs. CSS
+selects compact or expanded layouts while links and install commands
+remain in the initial document.
 
-Every neutral shares one cool hue, because the ground the brand is drawn on is
-cool: the social card is `oklch(0.148 0.035 242)`. An earlier palette mixed a
-warm paper ground with a cool foreground, which left the greys disagreeing with
-each other. Dark mode's ground now sits close to the card's own value, so
-arriving from a shared link is continuous rather than a step onto a lighter,
-flatter page.
+Vite builds the Node entry and React Router server separately. Each
+bundle has its own copy of the domain error class. A shared symbol lets
+the loader recognize a missing plugin across the two copies. A missing
+record serves the same HTTP 404 and recovery links as an unknown route.
+Unexpected storage errors still reach the error boundary as failures.
 
-`app/styles/palette.test.ts` holds the authored values to what a stylesheet
-cannot check for itself: that every colour is inside sRGB, that the pairs the UI
-renders meet their contrast threshold, and that the dark block — which the
-cascade forces to be written twice — says the same thing both times.
-
-The social cards inline the same tokens, so regenerate them with
-`pnpm --filter @dsh-fish/frontend run og:build` after any palette change.
-
-### One accent, and kinds are named not coloured
-
-Artifact kinds are distinguished by their label and their mark, not by a hue.
-Per-kind colours competed with the accent and encoded nothing a reader could
-learn; the chip says "Skill" in words and carries the kind's glyph, both of
-which are unambiguous, translatable and readable without colour vision. Colour
-is reserved for the primary action and the verified badge.
+The public API retains complete summaries. Listing loaders send only
+the fields needed for cards, pagination and metadata to the browser.
+Home projects the type counts separately and describes the same ordered
+set of links in its schema.org collection. Keep metadata and rendered
+items derived from one result set.
 
 ### Catalog cards use the repository Social preview as texture
 
@@ -619,13 +618,12 @@ with a `var(--card)` gradient scrim. Type stays on `--fg` / `--muted-fg`.
 Opacity, blur and the scrim are CSS variables in `app.css` — theme
 differences do not scatter as `dark:` on the component.
 
-### Counts tick through a shared NumberFlow wrapper
+### Counts in catalog rows
 
-`@number-flow/react` is wrapped in `shared/ui/animated-number.tsx`. Compact
-formatting (`1.2k`) stays in `compactNumberParts` so Cloudflare's ICU and
-the browser cannot disagree at hydration. The wrapper pins `locales="en"`
-and explicit fraction digits. First paint is static; digits only spin if
-that instance's value later changes, so scanning the grid does not animate.
+`shared/ui/animated-number.tsx` renders a native `data` element with the exact
+count and its compact text. Both server and browser use `compactNumber`.
+A changed label animates with the Web Animations API unless reduced motion is
+enabled. The initial render has no animation or per-counter shadow tree.
 
 ### Readmes are third-party content, rendered structurally
 

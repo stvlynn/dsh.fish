@@ -3,9 +3,8 @@ import type { Route } from './+types/sign-in-page'
 import { hubContext } from '@/shared/api/hub-context'
 import { authClient } from '@/shared/api/auth-client'
 import { requireLocale, translate, useT } from '@/shared/config/i18n'
-import { LocaleLink } from '@/shared/ui/locale-link'
 import { errorMeta, pageMeta } from '@/shared/lib/seo'
-import { GithubIcon, HomeIcon } from '@/shared/ui/icon'
+import { GithubIcon } from '@/shared/ui/icon'
 
 /**
  * Never indexed: an account page has nothing a search result should lead to.
@@ -37,26 +36,18 @@ export default function SignInPage() {
   const redirect = params.get('redirect') ?? '/dashboard'
 
   return (
-    <div className="mx-auto flex min-h-[70vh] max-w-sm flex-col justify-center px-6 py-12">
-      <h1 className="text-2xl font-semibold tracking-tight">{t('auth.signInTitle')}</h1>
-      <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{t('auth.signInSubtitle')}</p>
-
-      <button
-        type="button"
-        onClick={() => void authClient.signIn.social({ provider: 'github', callbackURL: redirect })}
-        className="press mt-7 inline-flex h-11 items-center justify-center gap-2 rounded-lg bg-foreground text-sm font-medium text-background"
-      >
-        <GithubIcon className="size-4" weight="fill" />
-        {t('auth.withGithub')}
-      </button>
-
-      <LocaleLink
-        to="/"
-        className="mt-8 inline-flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground"
-      >
-        <HomeIcon className="size-3.5" />
-        {t('notFound.home')}
-      </LocaleLink>
+    <div className="mx-auto grid min-h-[60svh] max-w-sm content-center px-4 py-6 [overflow-wrap:anywhere]">
+      <div className="material-panel rounded-continuous-xl p-5 text-center sm:p-7">
+        <h1 className="font-display text-3xl tracking-tight">{t('auth.signInTitle')}</h1>
+        <button
+          type="button"
+          onClick={() => void authClient.signIn.social({ provider: 'github', callbackURL: redirect })}
+          className="press material-face-primary mt-5 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-full px-4 py-2 text-sm font-medium text-brand-foreground"
+        >
+          <GithubIcon className="size-4 shrink-0" weight="fill" />
+          {t('auth.withGithub')}
+        </button>
+      </div>
     </div>
   )
 }

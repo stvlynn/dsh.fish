@@ -1,147 +1,90 @@
 import { useNavigate } from 'react-router'
-import { useEffect, useMemo, useState } from 'react'
-import { AnimatePresence, motion } from 'motion/react'
-import { EASE_OUT } from '@/shared/lib/ease'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { useDismiss } from '@/shared/lib/hooks/use-dismiss'
 import { IconSwap } from '@/shared/ui/icon-swap'
 import { LocaleLink, LocaleNavLink, useLocalePath } from '@/shared/ui/locale-link'
 import { AccountMenu } from '@/features/account-menu'
 import { CatalogSearchPalette } from '@/features/catalog-search'
 import { LocaleSwitcher } from '@/features/locale-switcher'
 import { useT } from '@/shared/config/i18n'
-import { HUB_DISCORD_URL, HUB_REPO_URL } from '@/shared/config/site'
+import { NAV, SOCIAL } from '@/shared/ui/site-links'
 import { writeThemeCookie } from '@/shared/lib/theme'
 import { cn } from '@/shared/lib/utils'
 import {
-  BrowseIcon,
   CloseIcon,
   DarkThemeIcon,
   DashboardIcon,
-  DiscordIcon,
-  DocsIcon,
-  BlogIcon,
-  GithubIcon,
   LightThemeIcon,
   MenuIcon,
   SearchIcon,
-  SubmitIcon,
-  type Icon,
 } from '@/shared/ui/icon'
 
-/**
- * The four destinations, each with the mark it keeps everywhere else: the same
- * glyph identifies a destination in the bar, in the mobile sheet, in the command
- * palette and in the footer, which is what lets a reader learn it once.
- */
-const NAV: readonly { to: string; key: string; icon: Icon }[] = [
-  { to: '/browse', key: 'nav.browse', icon: BrowseIcon },
-  { to: '/docs', key: 'nav.docs', icon: DocsIcon },
-  { to: '/blog', key: 'nav.blog', icon: BlogIcon },
-  { to: '/submit', key: 'nav.submit', icon: SubmitIcon },
-]
-
-/**
- * The project's source and its community, in the bar and in the mobile sheet.
- *
- * Both are icon-only in the bar: a logo mark that a reader already recognises
- * needs no word beside it, and the word would cost the room the destinations
- * need. The accessible name carries it for anyone the mark does not reach.
- */
-const SOCIAL: readonly { href: string; key: string; icon: Icon }[] = [
-  { href: HUB_REPO_URL, key: 'nav.github', icon: GithubIcon },
-  { href: HUB_DISCORD_URL, key: 'nav.discord', icon: DiscordIcon },
-]
-
-export function SiteHeader() {
+export function SiteHeader({ hasSessionCookie }: { hasSessionCookie: boolean }) {
   const t = useT()
   const navigate = useNavigate()
   const localePath = useLocalePath()
-  const [mobileOpen, setMobileOpen] = useState(false)
-  const [paletteOpen, setPaletteOpen] = useState(false)
+  const [overlay, setOverlay] = useState<'menu' | 'search' | null>(null)
+  const mobileOpen = overlay === 'menu'
+  const header = useRef<HTMLElement>(null)
+  const menuButton = useRef<HTMLButtonElement>(null)
+  const dismiss = useCallback(() => setOverlay(null), [])
+  useDismiss(mobileOpen, dismiss, header)
 
-  const commands = useMemo(
-    () => [
-      ...NAV.map((entry) => ({
-        id: entry.to,
-        label: t(entry.key),
-        group: t('nav.browse'),
-        icon: entry.icon,
-        onSelect: () => navigate(localePath(entry.to)),
-      })),
-      {
-        id: 'dashboard',
-        label: t('nav.dashboard'),
-        group: t('nav.dashboard'),
-        icon: DashboardIcon,
-        onSelect: () => navigate(localePath('/dashboard')),
-      },
-    ],
-    // `t` and `localePath` are both derived from the request's language, so the
-    // palette's labels and destinations change together when it does.
-    [navigate, localePath, t],
-  )
+  useEffect(() => {
+    const wide = window.matchMedia('(min-width: 48rem)')
+    const onResize = () => {
+      if (wide.matches) setOverlay((current) => current === 'menu' ? null : current)
+    }
+    const onKey = (event: KeyboardEvent) => {
+      if (event.isComposing || event.repeat || event.defaultPrevented) return
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
+        event.preventDefault()
+        setOverlay((current) => current === 'search' ? null : 'search')
+      }
+    }
+    wide.addEventListener('change', onResize)
+    window.addEventListener('keydown', onKey)
+    return () => {
+      wide.removeEventListener('change', onResize)
+      window.removeEventListener('keydown', onKey)
+    }
+  }, [])
 
   return (
-    <header className="sticky top-0 z-40 border-b border-border bg-background/80 backdrop-blur-xl">
-      <div className="mx-auto flex h-16 max-w-6xl items-center gap-3 px-4 sm:gap-4 sm:px-6">
-        <LocaleLink to="/" className="flex shrink-0 items-center gap-2 font-semibold tracking-tight">
+    <header ref={header} className="material-groove-b sticky top-0 z-40 bg-background">
+      <div
+        className="site-bar mx-auto flex h-16 max-w-6xl items-center gap-2 px-[clamp(.375rem,4vw,1rem)] sm:px-6"
+        onClickCapture={(event) => {
+          if (mobileOpen && !menuButton.current?.contains(event.target as Node)) dismiss()
+        }}
+      >
+        <LocaleLink to="/" aria-label={t('app.name')} className="material-text flex min-h-11 shrink-0 items-center gap-2 text-xl font-semibold tracking-tight">
           <img
             src="/icons/whale-brand.png"
             alt=""
-            width="24"
-            height="24"
-            className="size-6 object-contain"
+            width="32"
+            height="32"
+            className="art-mark size-8 object-contain"
             aria-hidden
           />
-          {/* The wordmark gives its seat to the controls on a phone; the mark
-              alone still says whose site this is. */}
-          <span className="hidden sm:inline">{t('app.name')}</span>
+          <span className="hidden min-[384px]:inline md:hidden lg:inline">{t('app.name')}</span>
         </LocaleLink>
 
-        <nav className="ml-4 hidden items-center gap-1 md:flex">
-          {NAV.map((entry) => (
-            <LocaleNavLink
-              key={entry.to}
-              to={entry.to}
-              className={({ isActive }) =>
-                cn(
-                  'inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-medium transition-colors',
-                  isActive
-                    ? 'bg-muted text-foreground'
-                    : 'text-muted-foreground hover:text-foreground',
-                )
-              }
-            >
-              {/* The current destination fills its mark. Colour already says
-                  which link is active; the fill says it a second way, for a
-                  reader who cannot see the first. */}
-              {({ isActive }) => (
-                <>
-                  <entry.icon className="size-4" weight={isActive ? 'fill' : 'bold'} />
-                  {t(entry.key)}
-                </>
-              )}
-            </LocaleNavLink>
-          ))}
+        <nav aria-label={t('nav.menu')} className="ml-2 hidden items-center md:flex lg:ml-4 lg:gap-1">
+          <Destinations />
         </nav>
 
-        {/* Icon-only until there is room for the field: below `lg` the full
-            search button would crush its neighbours against the small bar. */}
         <button
           type="button"
           aria-label={t('nav.search')}
-          onClick={() => setPaletteOpen(true)}
-          className="press ml-auto grid size-9 shrink-0 place-items-center rounded-lg border border-border text-muted-foreground hover:border-border-strong lg:hidden"
+          aria-haspopup="dialog"
+          aria-keyshortcuts="Control+k Meta+k"
+          onClick={() => setOverlay('search')}
+          className="press hit-area ml-auto inline-flex size-9 shrink-0 items-center justify-center gap-2 rounded-full text-sm max-[276px]:hidden max-xl:hover:bg-muted xl:material-face xl:w-auto xl:px-3 xl:text-muted-foreground"
         >
           <SearchIcon className="size-4" weight="bold" />
-        </button>
-        <button
-          type="button"
-          onClick={() => setPaletteOpen(true)}
-          className="press ml-auto hidden h-9 items-center gap-2 rounded-lg border border-border bg-card px-3 text-sm text-muted-foreground hover:border-border-strong lg:flex"
-        >
-          <SearchIcon className="size-4" weight="bold" />
-          {t('nav.search')}
-          <kbd className="ml-2 rounded border border-border px-1.5 py-0.5 font-mono text-[10px]">
+          <span className="hidden xl:inline">{t('nav.search')}</span>
+          <kbd aria-hidden className="material-kbd ml-2 hidden rounded-md px-1.5 py-0.5 font-sans text-[11px] leading-4 xl:inline">
             &#8984;K
           </kbd>
         </button>
@@ -151,9 +94,10 @@ export function SiteHeader() {
             key={entry.href}
             href={entry.href}
             aria-label={t(entry.key)}
+            title={t(entry.key)}
             rel="noreferrer noopener"
             target="_blank"
-            className="press hit-area hidden size-9 shrink-0 place-items-center rounded-lg text-muted-foreground transition-colors hover:text-foreground lg:grid"
+            className="press hit-area hidden size-9 shrink-0 place-items-center rounded-full transition-colors hover:bg-muted lg:grid"
           >
             <entry.icon className="size-4" weight="bold" />
           </a>
@@ -163,14 +107,16 @@ export function SiteHeader() {
 
         <ThemeToggle />
 
-        <AccountMenu />
+        <AccountMenu hasSessionCookie={hasSessionCookie} />
 
         <button
+          ref={menuButton}
           type="button"
           aria-label={t('nav.menu')}
+          aria-controls={mobileOpen ? 'mobile-nav' : undefined}
           aria-expanded={mobileOpen}
-          onClick={() => setMobileOpen((open) => !open)}
-          className="press hit-area grid size-9 shrink-0 place-items-center rounded-lg border border-border md:hidden"
+          onClick={() => setOverlay(mobileOpen ? null : 'menu')}
+          className="press hit-area grid size-9 shrink-0 place-items-center rounded-full hover:bg-muted aria-expanded:bg-accent aria-expanded:text-accent-foreground md:hidden"
         >
           <IconSwap swapKey={mobileOpen ? 'close' : 'menu'}>
             {mobileOpen ? (
@@ -182,84 +128,102 @@ export function SiteHeader() {
         </button>
       </div>
 
-      {/* Grows out of the bar it belongs to rather than appearing beside it. */}
-      <AnimatePresence initial={false}>
       {mobileOpen ? (
-        <motion.nav
-          initial={{ height: 0, opacity: 0 }}
-          animate={{ height: 'auto', opacity: 1 }}
-          exit={{ height: 0, opacity: 0 }}
-          transition={{ duration: 0.2, ease: EASE_OUT }}
-          className="overflow-hidden border-t border-border bg-background px-6 md:hidden"
+        <nav
+          id="mobile-nav"
+          aria-label={t('nav.menu')}
+          onKeyDown={(event) => {
+            // The global Escape handler unmounts the focused menu link.
+            if (event.key === 'Escape') menuButton.current?.focus()
+          }}
+          className="material-panel rounded-continuous-xl absolute inset-x-2 top-full ml-auto max-w-md overflow-hidden md:hidden"
         >
-          {/* Destinations only, the two outbound ones labelled because the bar
-              has no room to label them. Account actions stay in the avatar menu,
-              which is in the bar at every width. */}
-          <div className="py-3">
-          {NAV.map((entry) => (
-            <LocaleNavLink
-              key={entry.to}
-              to={entry.to}
-              onClick={() => setMobileOpen(false)}
-              className={({ isActive }) =>
-                cn(
-                  'flex min-h-11 items-center gap-2.5 text-sm font-medium',
-                  isActive ? 'text-foreground' : 'text-muted-foreground',
-                )
-              }
+          <div className="grid max-h-[calc(100dvh-5rem)] gap-x-2 overflow-y-auto overscroll-contain p-2 min-[360px]:grid-cols-2">
+            <Destinations onSelect={dismiss} />
+            {SOCIAL.map((entry) => (
+              <a
+                key={entry.href}
+                href={entry.href}
+                rel="noreferrer noopener"
+                target="_blank"
+                onClick={dismiss}
+                className="flex min-h-11 items-center gap-2.5 rounded-lg px-2 text-sm font-medium text-muted-foreground hover:bg-muted hover:text-foreground"
+              >
+                <entry.icon className="size-4 shrink-0" weight="bold" />
+                {t(entry.key)}
+              </a>
+            ))}
+            <button
+              type="button"
+              aria-haspopup="dialog"
+              className="flex min-h-11 items-center gap-2.5 rounded-lg px-2 text-sm font-medium hover:bg-muted min-[276px]:hidden"
+              onClick={() => {
+                menuButton.current?.focus()
+                setOverlay('search')
+              }}
             >
-              {({ isActive }) => (
-                <>
-                  <entry.icon className="size-4" weight={isActive ? 'fill' : 'bold'} />
-                  {t(entry.key)}
-                </>
-              )}
-            </LocaleNavLink>
-          ))}
-          {SOCIAL.map((entry) => (
-            <a
-              key={entry.href}
-              href={entry.href}
-              rel="noreferrer noopener"
-              target="_blank"
-              onClick={() => setMobileOpen(false)}
-              className="flex min-h-11 items-center gap-2.5 text-sm font-medium text-muted-foreground"
-            >
-              <entry.icon className="size-4" weight="bold" />
-              {t(entry.key)}
-            </a>
-          ))}
+              <SearchIcon className="size-4 shrink-0" weight="bold" />
+              {t('nav.search')}
+            </button>
           </div>
-        </motion.nav>
+        </nav>
       ) : null}
-      </AnimatePresence>
 
-      <CatalogSearchPalette
-        commands={commands}
-        open={paletteOpen}
-        onOpenChange={setPaletteOpen}
-      />
+      {overlay === 'search' ? (
+        <CatalogSearchPalette
+          commands={[...NAV, { to: '/dashboard', key: 'nav.dashboard', icon: DashboardIcon }].map((entry) => ({
+            id: entry.to,
+            label: t(entry.key),
+            icon: entry.icon,
+            onSelect: () => navigate(localePath(entry.to)),
+          }))}
+          onDismiss={dismiss}
+        />
+      ) : null}
     </header>
   )
 }
 
-/**
- * Theme switch. Reads and writes the same `localStorage` key the inline script
- * in `root.tsx` consults before first paint, so the two never disagree.
- */
-function ThemeToggle({ className }: { className?: string }) {
+function Destinations({ onSelect }: { onSelect?: () => void }) {
   const t = useT()
-  // Initialised from what is actually painted, which covers all three cases:
-  // an explicit class from the server, or the system preference when there is
-  // no cookie yet.
+  return NAV.map((entry) => (
+    <LocaleNavLink
+      key={entry.to}
+      to={entry.to}
+      onClick={onSelect}
+      className={({ isActive }) =>
+        cn(
+          'inline-flex min-h-11 items-center gap-2.5 rounded-lg px-2 text-sm font-medium transition-colors md:min-h-9 md:gap-1.5 md:whitespace-nowrap md:rounded-full lg:px-3 pointer-coarse:min-h-11',
+          isActive
+            ? 'bg-accent text-accent-foreground'
+            : 'text-muted-foreground hover:bg-muted hover:text-foreground',
+        )
+      }
+    >
+      {({ isActive }) => (
+        <>
+          <entry.icon className="size-4 shrink-0" weight={isActive ? 'fill' : 'bold'} />
+          {t(entry.key)}
+        </>
+      )}
+    </LocaleNavLink>
+  ))
+}
+
+/**
+ * The root loader reads the same theme cookie before first paint.
+ */
+function ThemeToggle() {
+  const t = useT()
+  // Follow OS changes until a reader explicitly chooses a theme.
   const [dark, setDark] = useState(false)
   useEffect(() => {
     const root = document.documentElement
-    setDark(
-      root.classList.contains('dark') ||
-        (!root.classList.contains('light') &&
-          window.matchMedia('(prefers-color-scheme: dark)').matches),
-    )
+    const media = window.matchMedia('(prefers-color-scheme: dark)')
+    const sync = () => setDark(root.classList.contains('dark') || (!root.classList.contains('light') && media.matches))
+    sync()
+    media.addEventListener('change', sync)
+    return () => media.removeEventListener('change', sync)
   }, [])
 
   return (
@@ -276,10 +240,7 @@ function ThemeToggle({ className }: { className?: string }) {
         root.classList.toggle('light', !next)
         writeThemeCookie(next ? 'dark' : 'light')
       }}
-      className={cn(
-        'press hit-area grid size-9 shrink-0 place-items-center rounded-lg border border-border hover:border-border-strong',
-        className,
-      )}
+      className="press hit-area grid size-9 shrink-0 place-items-center rounded-full hover:bg-muted"
     >
       <IconSwap swapKey={dark ? 'sun' : 'moon'}>
         {dark ? (

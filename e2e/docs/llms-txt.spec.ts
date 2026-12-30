@@ -127,6 +127,42 @@ test.describe('llms.txt for agents', () => {
     expect(header(localized, 'content-type')).toContain('text/markdown')
   })
 
+  test('topic aliases and negotiated listings preserve locale, filters and pagination', async ({ request }) => {
+    const path = '/ja/for/code-review'
+    const query = '?offset=24'
+    const html = await request.get(path + query, { headers: { accept: 'text/html' } })
+    expect(html.status()).toBe(200)
+    expect(header(html, 'link')).toContain(`<${E2E_ORIGIN}${path}.md${query}>; rel="alternate"`)
+    const alias = await request.get(`${path}.md${query}`)
+    expect(alias.status()).toBe(200)
+    expect(header(alias, 'x-robots-tag')).toBe('noindex, follow')
+    expect(header(alias, 'link')).toContain(`${path}.md>; rel="prev"`)
+    const negotiated = await request.get(path + query, {
+      headers: { accept: 'text/x-markdown, text/html;q=0.1' },
+    })
+    expect(header(negotiated, 'x-robots-tag')).toBe('')
+    expect(await negotiated.text()).toBe(await alias.text())
+
+    const browse = await request.get('/ja/browse?topic=code-review&sort=popular&utm_source=test')
+    expect(header(browse, 'link')).toContain(
+      `<${E2E_ORIGIN}/ja/browse.md?topic=code-review&sort=popular>; rel="alternate"`,
+    )
+  })
+
+  test('a profile changes the Markdown install command and leaves the HTML canonical clean', async ({ request }) => {
+    const path = `/a/${KITCHEN_SINK_ARTIFACT_ID}`
+    const html = await request.get(`${path}?profile=local-dsh`, { headers: { accept: 'text/html' } })
+    expect(html.status()).toBe(200)
+    expect(header(html, 'link')).toContain(`${path}.md?profile=local-dsh>; rel="alternate"`)
+    const markup = await html.text()
+    expect(markup).toContain(`rel="canonical" href="${E2E_ORIGIN}${path}"`)
+    expect(markup).toContain(`href="${E2E_ORIGIN}${path}.md?profile=local-dsh"`)
+
+    const alias = await request.get(`${path}.md?profile=local-dsh`)
+    const commands = (await alias.text()).split('\n').filter((line) => line.startsWith('npx @dsh-fish/cli add '))
+    expect(commands).toEqual([`npx @dsh-fish/cli add ${KITCHEN_SINK_ARTIFACT_ID} --profile local-dsh`])
+  })
+
   test('HTML and markdown responses advertise the covering llms.txt', async ({ request }) => {
     const browse = await request.get('/browse', { headers: { accept: 'text/html' } })
     const browseLinks = header(browse, 'link')

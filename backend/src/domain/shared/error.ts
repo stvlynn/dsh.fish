@@ -13,7 +13,12 @@ export type DomainErrorCode =
   | 'RATE_LIMITED'
   | 'UNAVAILABLE'
 
+// The Node entry and React Router SSR bundle each load their own constructor.
+// A shared symbol identifies errors across those two copies in the same process.
+const domainError = Symbol.for('@dsh-fish/backend/DomainError')
+
 export class DomainError extends Error {
+  readonly [domainError] = true
   readonly code: DomainErrorCode
   readonly details: Readonly<Record<string, unknown>>
 
@@ -62,5 +67,5 @@ export class DomainError extends Error {
 }
 
 export function isDomainError(value: unknown): value is DomainError {
-  return value instanceof DomainError
+  return value instanceof Error && domainError in value && value[domainError] === true
 }

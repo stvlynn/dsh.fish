@@ -66,6 +66,25 @@ function stubMdxTypesPackage(): Plugin {
 }
 
 export default defineConfig({
+  // Discover lazy session and Q&A dependencies before the first interaction.
+  // A late Vite re-optimization reloads active pages and discards drafts.
+  optimizeDeps: { include: ['better-auth/react', 'better-auth/client/plugins', 'motion/react'] },
+  // Keep the shared glyphs together instead of issuing a module request
+  // per icon. Leave React in the framework's shared runtime.
+  environments: {
+    client: {
+      build: {
+        rollupOptions: {
+          output: {
+            onlyExplicitManualChunks: true,
+            manualChunks(id) {
+              if (id.includes('/@astrafoundry/icons/dist/')) return 'icons'
+            },
+          },
+        },
+      },
+    },
+  },
   ssr: { noExternal: ['@dsh-fish/backend'] },
   plugins: [
     stubMdxTypesPackage(),

@@ -21,6 +21,7 @@ export {
 
 export {
   CATALOGS,
+  catalogUrl,
   translate,
   translatorFor,
   type Catalog,

@@ -138,41 +138,47 @@ export function collectionLd(
   }
 }
 
-/**
- * A dated editorial article.
- *
- * Only facts the page actually has: headline, description, date, author name.
- * No invented `wordCount` or `image` beyond the site-wide card already in the
- * Open Graph tags.
- */
-export function blogPostingLd(
-  origin: string,
-  locale: Locale,
-  input: {
-    readonly path: string
-    readonly title: string
-    readonly description: string
-    readonly datePublished: string
-    readonly author: string
-  },
-): Ld {
+interface ArticleInput {
+  readonly path: string
+  readonly title: string
+  readonly description: string
+}
+
+function articleFields(origin: string, locale: Locale, input: ArticleInput): Ld {
   const url = absoluteUrl(origin, locale, input.path)
   return {
     '@context': SCHEMA,
-    '@type': 'BlogPosting',
     '@id': `${url}#article`,
     headline: input.title,
     description: clampDescription(input.description),
-    datePublished: input.datePublished,
     inLanguage: localeDefinition(locale).tag,
     url,
     mainEntityOfPage: url,
     isPartOf: { '@id': `${origin}/#website` },
     publisher: { '@id': `${origin}/#organization` },
-    author: {
-      '@type': 'Person',
-      name: input.author,
-    },
+  }
+}
+
+/** Product guides have a publisher but no author or publication date in MDX. */
+export function techArticleLd(origin: string, locale: Locale, input: ArticleInput): Ld {
+  return { ...articleFields(origin, locale, input), '@type': 'TechArticle' }
+}
+
+export function blogPostingLd(
+  origin: string,
+  locale: Locale,
+  input: ArticleInput & {
+    readonly datePublished: string
+    readonly author: string
+    readonly cover: string
+  },
+): Ld {
+  return {
+    ...articleFields(origin, locale, input),
+    '@type': 'BlogPosting',
+    datePublished: input.datePublished,
+    image: new URL(input.cover, origin).href,
+    author: { '@type': 'Person', name: input.author },
   }
 }
 

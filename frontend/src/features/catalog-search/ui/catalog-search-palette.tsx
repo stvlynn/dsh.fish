@@ -1,66 +1,48 @@
-import { useMemo, useState } from 'react'
+import { useState } from 'react'
 import { useNavigate } from 'react-router'
 import { CommandPalette, type CommandItem } from '@/shared/ui/motion/command-palette'
+import { EmptyState } from '@/shared/ui/empty-state'
 import { useLocale, useT } from '@/shared/config/i18n'
 import { useLocalePath } from '@/shared/ui/locale-link'
-import {
-  artifactPath,
-  browseSearchPath,
-  catalogSearchItems,
-} from '../lib/catalog-search-items'
+import { artifactPath, browseSearchPath, catalogSearchItems } from '../lib/catalog-search-items'
 import { useCatalogSearch } from '../lib/use-catalog-search'
 
-/**
- * The header's search: a command palette that actually queries the catalog.
- *
- * With no query it lists the destinations the bar already has. With a query it
- * talks to `/api/v1/artifacts` and offers each hit, plus one row that takes the
- * same query to `/browse` — Enter lands on that row, which is the search the
- * control's label promised.
- */
 export function CatalogSearchPalette({
   commands,
-  open,
-  onOpenChange,
+  onDismiss,
 }: {
   commands: readonly CommandItem[]
-  open: boolean
-  onOpenChange: (open: boolean) => void
+  onDismiss: () => void
 }) {
   const t = useT()
   const locale = useLocale()
   const navigate = useNavigate()
   const localePath = useLocalePath()
   const [query, setQuery] = useState('')
-  const { hits, error } = useCatalogSearch(open ? query : '', locale)
   const text = query.trim()
+  const { hits, error, pending } = useCatalogSearch(text, locale)
 
-  const items = useMemo(
-    () =>
-      catalogSearchItems(
-        text,
-        commands,
-        hits,
-        error,
-        {
-          searchLabel: t('nav.search'),
-          searchAllLabel: t('nav.searchAll', { query: text }),
-          errorLabel: t('common.error'),
-        },
-        (q) => navigate(localePath(browseSearchPath(q))),
-        (id) => navigate(localePath(artifactPath(id))),
-      ),
-    [commands, error, hits, localePath, navigate, t, text],
+  const items = catalogSearchItems(
+    text, commands, hits, t('nav.searchAll', { query: text }),
+    (q) => navigate(localePath(browseSearchPath(q))),
+    (id) => navigate(localePath(artifactPath(id))),
   )
 
   return (
     <CommandPalette
       items={items}
-      open={open}
-      onOpenChange={onOpenChange}
+      query={query}
       onQueryChange={setQuery}
-      placeholder={t('nav.search')}
-      emptyMessage={error ? t('common.error') : t('browse.empty')}
+      onDismiss={onDismiss}
+      label={t('nav.search')}
+      closeLabel={t('common.close')}
+      status={pending ? (
+        <p className="py-4">{t('common.loading')}</p>
+      ) : text && !hits.length ? (
+        <EmptyState scene={error ? 'beacon' : 'spyglass'} size="inline">
+          {t(error ? 'common.error' : 'browse.empty')}
+        </EmptyState>
+      ) : null}
     />
   )
 }

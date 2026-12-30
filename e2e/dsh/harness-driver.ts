@@ -9,7 +9,7 @@
  */
 
 import { execFileSync } from 'node:child_process'
-import { existsSync, readFileSync, readdirSync } from 'node:fs'
+import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 
 import type { DshRuntime } from './dsh-runtime.ts'
@@ -142,7 +142,12 @@ export function installPlugin(
   profile: string,
   tarball: string,
 ): { stdout: string; stderr: string; status: number } {
-  return runDsh(runtime, home, ['plugin', '--profile', profile, 'add', tarball])
+  return runDsh(runtime, home, ['plugin', '--profile', profile, 'add', tarball], {
+    // DSH 0.4 initializes a one-package pnpm workspace per profile. pnpm 9
+    // requires explicit consent to write to its root. Scope this to the
+    // launcher child in the disposable profile, never to the repository.
+    env: { npm_config_ignore_workspace_root_check: 'true' },
+  })
 }
 
 /** Read a sandbox profile's manifest. */
@@ -247,21 +252,33 @@ export async function bootProfile(
   args: readonly string[],
 ): Promise<{ ctx: BootedContext; shutdown: () => Promise<void> }> {
   process.env['DSH_HOME'] = home
+  process.env['DSH_TELEMETRY_DISABLED'] = '1'
   // Deliberately left as the ambient value rather than cleared: an inherited
   // `$DSH_PROFILE` is exactly the stale signal that once made a booted `web`
   // profile report `desktop`, so leaving it in place lets the suite assert the
   // plugin ignores it. See `profile.ts` for why argv/environment rank below the
   // host's own `profileContext`.
 
+  // The stock URL includes a one-use credential. Keep the launch link in
+  // memory and ask the actual web runtime to omit it from test output.
+  const patch = join(home, 'test-web.patch.yml')
+  writeFileSync(patch, JSON.stringify([{
+    id: 'web-runtime',
+    config: { printUrl: false, openBrowser: false, surfaceContext: true },
+  }]))
   const booted = await profileBoot.runProfile({
     environment: appBoot.loadLayeredEnv('dsh', home),
     profile,
-    patchFiles: [],
+    patchFiles: [patch],
     args: [...args],
   })
   return {
     ctx: booted.ctx as BootedContext,
     shutdown: async () => {
+      // DSH's CLI shutdown has a 5s watchdog that can exit the entire test
+      // process mid-suite on a slow host. Dispose the root before starting it.
+      const root = booted.ctx as BootedContext
+      await root.fiber.dispose()
       await booted.shutdown.shutdown(0)
     },
   }
@@ -279,7 +296,40 @@ export interface ProfileBootModule {
 
 /** The parts of a booted cordis context this suite reads. */
 export interface BootedContext {
+  fiber: { dispose(): Promise<void> }
   get(key: string): unknown
+  emit(service: unknown, event: 'webserver/entry-url', origin: string, entries: WebEntry[]): void
+}
+
+interface WebEntry {
+  url: string
+  open?: boolean
+}
+
+/** Get the entry URL just as DSH's web runtime does. Never log the transient login URL. */
+export function localWebEntry(ctx: BootedContext): URL {
+  const server = ctx.get('webServer') as { port: number } | undefined
+  if (!server?.port) throw new Error('the booted profile exposes no webServer port')
+  const origin = `http://127.0.0.1:${server.port}`
+  const entries: WebEntry[] = []
+  ctx.emit(server, 'webserver/entry-url', origin, entries)
+  const entry = new URL(entries.find((candidate) => candidate.open)?.url ?? origin)
+  if (entry.origin !== origin) throw new Error('the sandbox login must stay on its loopback listener')
+  return entry
+}
+
+/** Exchange the sandbox launch token for a browser session on DSH versions that require it. */
+export async function localWebClient(ctx: BootedContext) {
+  const entry = localWebEntry(ctx)
+  const headers = new Headers()
+  if (entry.searchParams.has('token')) {
+    const login = await fetch(entry, { redirect: 'manual' })
+    const cookies = login.headers.getSetCookie().map((value) => value.split(';')[0])
+    if (cookies.length === 0) throw new Error(`the sandbox login issued no cookie (HTTP ${login.status})`)
+    headers.set('cookie', cookies.join('; '))
+    await login.body?.cancel()
+  }
+  return (path: string) => fetch(entry.origin + path, { headers, redirect: 'manual' })
 }
 
 /** The parts of the harness `tools` service this suite reads. */

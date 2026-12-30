@@ -1,5 +1,5 @@
 import { LOCALE_CODES, type Locale } from '@/shared/config/i18n'
-import { absoluteUrl, hreflangFor } from '@/shared/lib/seo'
+import { absoluteUrl, alternates } from '@/shared/lib/seo'
 
 /**
  * Sitemap serialisation.
@@ -86,7 +86,18 @@ export function resolveArtifactSitemapPage(
  */
 export function urlSetXml(origin: string, urls: readonly SitemapUrl[]): string {
   const body = urls
-    .flatMap((url) => (url.locales ?? LOCALE_CODES).map((locale) => urlEntry(origin, locale, url)))
+    .flatMap((url) => {
+      const locales = url.locales ?? LOCALE_CODES
+      // The alternate set is identical for all language versions of one URL.
+      const links = locales.length > 1
+        ? alternates(origin, url.path, locales)
+            .map(({ hreflang, href }) =>
+              `    <xhtml:link rel="alternate" hreflang="${hreflang}" href="${escapeXml(href)}"/>`,
+            )
+            .join('\n')
+        : undefined
+      return locales.map((locale) => urlEntry(origin, locale, url, links))
+    })
     .join('\n')
 
   return `<?xml version="1.0" encoding="UTF-8"?>
@@ -95,32 +106,19 @@ ${body}
 </urlset>`
 }
 
-function urlEntry(origin: string, locale: Locale, url: SitemapUrl): string {
-  const locales = url.locales ?? LOCALE_CODES
-  const alternates =
-    locales.length > 1
-      ? [
-          ...locales.map(
-            (code) =>
-              `    <xhtml:link rel="alternate" hreflang="${hreflangFor(code)}" href="${escapeXml(absoluteUrl(origin, code, url.path))}"/>`,
-          ),
-          ...(locales.includes('en')
-            ? [`    <xhtml:link rel="alternate" hreflang="x-default" href="${escapeXml(absoluteUrl(origin, 'en', url.path))}"/>`]
-            : []),
-        ].join('\n')
-      : undefined
-
+function urlEntry(origin: string, locale: Locale, url: SitemapUrl, links?: string): string {
+  const lastModified = url.localeLastModified?.[locale] ?? url.lastModified
   return [
     '  <url>',
     `    <loc>${escapeXml(absoluteUrl(origin, locale, url.path))}</loc>`,
-    ...((url.localeLastModified?.[locale] ?? url.lastModified) === undefined
+    ...(lastModified === undefined
       ? []
-      : [`    <lastmod>${w3cDatetime(url.localeLastModified?.[locale] ?? url.lastModified!)}</lastmod>`]),
+      : [`    <lastmod>${w3cDatetime(lastModified)}</lastmod>`]),
     ...(url.changeFrequency === undefined
       ? []
       : [`    <changefreq>${url.changeFrequency}</changefreq>`]),
     ...(url.priority === undefined ? [] : [`    <priority>${url.priority.toFixed(1)}</priority>`]),
-    ...(alternates === undefined ? [] : [alternates]),
+    ...(links === undefined ? [] : [links]),
     '  </url>',
   ].join('\n')
 }

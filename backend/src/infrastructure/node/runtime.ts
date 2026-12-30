@@ -20,7 +20,10 @@ export async function createNodeRuntime(values: NodeJS.ProcessEnv, locales: read
     disableEval: true,
     connectionLimit: 6,
     maxIdle: 6,
-    queueLimit: 16,
+    // Each page can request several connections at once. A 16-reader
+    // mixed burst exhausted 16 waiters, even for readiness. Keep the six
+    // active connections fixed and bound the backlog independently.
+    queueLimit: 48,
     waitForConnections: true,
     connectTimeout: 5_000,
     enableKeepAlive: true,
